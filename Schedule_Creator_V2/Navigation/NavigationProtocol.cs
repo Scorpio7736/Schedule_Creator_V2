@@ -9,12 +9,15 @@ namespace Schedule_Creator_V2.Navigation;
 internal sealed record AddStaffPrefill(
     string? FirstName, string? MiddleName, string? LastName, Positions? Position, string? Email);
 
+internal sealed record EditStaffPrefill(int StaffId, AddStaffPrefill Changes);
+
 internal static class NavigationProtocol
 {
     internal const string Home = "home";
     internal const string AddStaff = "add-staff";
     internal const string AddStaffPrefillPrefix = AddStaff + " ";
     internal const string EditStaff = "edit-staff";
+    internal const string EditStaffPrefillPrefix = EditStaff + " ";
     internal const string RemoveStaff = "remove-staff";
     internal const string AddAvailability = "add-availability";
     internal const string AddBelayCertification = "add-belay-certification";

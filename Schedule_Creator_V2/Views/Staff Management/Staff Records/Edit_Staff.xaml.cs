@@ -1,5 +1,6 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.Services.Database;
 using System;
@@ -15,11 +16,30 @@ namespace Schedule_Creator_V2
     public partial class Edit_Staff : Page
     {
         
-        public Edit_Staff()
+        public Edit_Staff() : this(null)
+        {
+        }
+
+        internal Edit_Staff(EditStaffPrefill? edit)
         {
             InitializeComponent();
-            FillStaffSelector();
             JobPositionComboBox.ItemsSource = Enum.GetValues<Positions>();
+            FillStaffSelector();
+
+            if (edit is null)
+            {
+                return;
+            }
+
+            var staff = StaffSelector.Items.OfType<Staff>().FirstOrDefault(item => item.id == edit.StaffId)
+                ?? throw new KeyNotFoundException($"No staff member found with ID {edit.StaffId}.");
+            StaffSelector.SelectedItem = staff;
+
+            FirstNameBox.Text = edit.Changes.FirstName ?? staff.fName;
+            MiddleNameBox.Text = edit.Changes.MiddleName ?? staff.mName;
+            LastNameBox.Text = edit.Changes.LastName ?? staff.lName;
+            JobPositionComboBox.SelectedItem = edit.Changes.Position ?? staff.position;
+            StudentEmailBox.Text = edit.Changes.Email ?? staff.email;
         }
         private PageInputsAndLabels GetInputsAndLabels()
         {

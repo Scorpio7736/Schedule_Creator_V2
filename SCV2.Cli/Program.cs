@@ -10,6 +10,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit> [options]");
     Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
     Console.WriteLine("                      [--position <position>] [--email <student-email>]");
+    Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -52,15 +53,23 @@ if (!NavigationProtocol.Pages.ContainsKey(pageName))
 string request = pageName;
 if (options.Length > 0)
 {
-    if (!pageName.Equals(NavigationProtocol.AddStaff, StringComparison.OrdinalIgnoreCase))
-    {
-        Console.Error.WriteLine("Prefill options are available for add-staff.");
-        return 2;
-    }
-
     try
     {
-        request = NavigationProtocol.AddStaffPrefillPrefix + JsonSerializer.Serialize(StaffCommand.ParseFields(options));
+        switch (pageName.ToLowerInvariant())
+        {
+            case NavigationProtocol.AddStaff:
+                request = NavigationProtocol.AddStaffPrefillPrefix
+                    + JsonSerializer.Serialize(StaffCommand.ParseFields(options));
+                break;
+            case NavigationProtocol.EditStaff:
+                var (staffId, changes) = StaffCommand.SplitEditOptions(options);
+                var fields = StaffCommand.ParseFields(changes, allowEmptyMiddleName: true);
+                request = NavigationProtocol.EditStaffPrefillPrefix
+                    + JsonSerializer.Serialize(new EditStaffPrefill(staffId, fields));
+                break;
+            default:
+                throw new ArgumentException("Prefill options are available for add-staff and edit-staff.");
+        }
     }
     catch (ArgumentException ex)
     {

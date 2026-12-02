@@ -99,6 +99,14 @@ $scv2 = '.\Schedule_Creator_V2\bin\Debug\net8.0-windows\SCV2.exe'
 
 Add Staff also accepts `--middle-name`, `--position`, and `--email`. You can supply any subset of the fields. Review the prefilled form and select **Add Staff Member** to save it.
 
+For Edit Staff, include `--staff-id` and any fields you want to prefill:
+
+```powershell
+& $scv2 open edit-staff --staff-id 26 --position "Shift Lead"
+```
+
+The app selects that staff member and shows the proposed edits. Review the form and select **Save Changes** to update the database.
+
 ### Add a staff member from PowerShell
 
 The `staff add` command writes to the database configured for the desktop app and can run with the app closed. The database must already exist.

@@ -65,24 +65,17 @@ internal static class StaffCommand
             options = options[..^1];
         }
 
-        int idIndex = Array.IndexOf(options, "--staff-id");
-        if (idIndex < 0 || idIndex % 2 != 0 || idIndex + 1 >= options.Length
-            || !int.TryParse(options[idIndex + 1], out int staffId) || staffId <= 0)
-        {
-            Console.Error.WriteLine("Staff editing requires --staff-id with a positive integer.");
-            return 2;
-        }
-
-        string[] changes = [.. options[..idIndex], .. options[(idIndex + 2)..]];
-        if (changes.Length == 0)
-        {
-            Console.Error.WriteLine("Provide at least one staff field to change.");
-            return 2;
-        }
-
+        int staffId;
+        string[] changes;
         AddStaffPrefill staff;
         try
         {
+            (staffId, changes) = SplitEditOptions(options);
+            if (changes.Length == 0)
+            {
+                throw new ArgumentException("Provide at least one staff field to change.");
+            }
+
             staff = ParseFields(changes, allowEmptyMiddleName: true);
         }
         catch (ArgumentException ex)
@@ -178,6 +171,18 @@ internal static class StaffCommand
         }
 
         Database.SetConnectionString(connectionString);
+    }
+
+    internal static (int StaffId, string[] Changes) SplitEditOptions(string[] options)
+    {
+        int index = Array.IndexOf(options, "--staff-id");
+        if (index < 0 || index % 2 != 0 || index + 1 >= options.Length
+            || !int.TryParse(options[index + 1], out int staffId) || staffId <= 0)
+        {
+            throw new ArgumentException("Staff editing requires --staff-id with a positive integer.");
+        }
+
+        return (staffId, [.. options[..index], .. options[(index + 2)..]]);
     }
 
     internal static AddStaffPrefill ParseFields(string[] options, bool allowEmptyMiddleName = false)

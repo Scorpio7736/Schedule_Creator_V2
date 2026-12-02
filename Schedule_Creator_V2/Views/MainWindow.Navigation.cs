@@ -9,13 +9,13 @@ namespace Schedule_Creator_V2;
 
 public partial class MainWindow
 {
-    private Task OpenPageAsync(string page, AddStaffPrefill? staff = null)
+    private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null)
     {
         return page.ToLowerInvariant() switch
         {
             NavigationProtocol.Home => OpenHomeAsync(),
             NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
-            NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff()),
+            NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
             NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff()),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail()),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert()),
@@ -99,31 +99,43 @@ public partial class MainWindow
 
         string page = request;
         AddStaffPrefill? staff = null;
-        if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
+        EditStaffPrefill? edit = null;
+        try
         {
-            try
+            if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
             {
                 staff = JsonSerializer.Deserialize<AddStaffPrefill>(
                     request[NavigationProtocol.AddStaffPrefillPrefix.Length..]);
                 page = NavigationProtocol.AddStaff;
             }
-            catch (JsonException)
+            else if (request.StartsWith(NavigationProtocol.EditStaffPrefillPrefix, StringComparison.Ordinal))
             {
-                await writer.WriteLineAsync("Invalid Add Staff prefill request.".AsMemory(), timeout.Token)
-                    .ConfigureAwait(false);
-                await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
-                return;
+                edit = JsonSerializer.Deserialize<EditStaffPrefill>(
+                    request[NavigationProtocol.EditStaffPrefillPrefix.Length..]);
+                if (edit is not { StaffId: > 0, Changes: not null })
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.EditStaff;
             }
         }
+        catch (JsonException)
+        {
+            await writer.WriteLineAsync("Invalid staff prefill request.".AsMemory(), timeout.Token)
+                .ConfigureAwait(false);
+            await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
+            return;
+        }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff),
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
         await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
     }
 
-    private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff)
+    private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -143,8 +155,12 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff);
+            await OpenPageAsync(page, staff, edit);
             return NavigationProtocol.Success;
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return ex.Message;
         }
         catch (Exception ex)
         {
