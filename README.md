@@ -167,6 +167,15 @@ Use these commands to review the same changes in the app before selecting **Save
 
 The GUI commands select the staff member and prepare the form. Use **Save Certification** or **Remove Certification** to apply the change. The terminal commands prompt `Continue [Y/N]: ` and accept a final `--y` to proceed or `--n` to cancel. Each command also accepts `--staff-id <id>`. Omitting a date when setting a certification uses the app's default of `2000-01-01` for certification and `2100-01-01` for expiration. Removal clears both dates.
 
+### Add days off
+
+```powershell
+& $scv2 open add-days-off --name "Availability Tester" --start 2026-12-18 --end 2026-12-20 --reason "Holiday travel"
+& $scv2 time-off add --name "Availability Tester" --date 2026-12-18 --reason "Appointment"
+```
+
+Both commands accept either `--date YYYY-MM-DD` for a single day or `--start` and `--end` for an inclusive range. The reason is optional. Use **Save Days Off** to apply the GUI draft, or confirm the terminal command with `Y`. A final `--y` proceeds immediately and `--n` cancels. Saving replaces any entries for that staff member on the selected dates.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

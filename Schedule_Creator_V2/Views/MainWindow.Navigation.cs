@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
-        BelayCertificationDraft? belay = null)
+        BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -21,7 +21,7 @@ public partial class MainWindow
             NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(remove)),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
-            NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off()),
+            NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off(daysOff)),
             NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off()),
             NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off()),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings()),
@@ -105,6 +105,7 @@ public partial class MainWindow
         RemoveStaffSelection? remove = null;
         AvailabilityPrefill? availability = null;
         BelayCertificationDraft? belay = null;
+        DaysOffDraft? daysOff = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -167,6 +168,19 @@ public partial class MainWindow
 
                 page = NavigationProtocol.AddBelayCertification;
             }
+            else if (request.StartsWith(NavigationProtocol.AddDaysOffPrefix, StringComparison.Ordinal))
+            {
+                daysOff = JsonSerializer.Deserialize<DaysOffDraft>(request[NavigationProtocol.AddDaysOffPrefix.Length..]);
+                if (daysOff is not { Staff: not null, Reason: not null }
+                    || daysOff.Start > daysOff.End || daysOff.Reason.Length > Services.Database.DatabaseDaysOff.MaxReasonLength
+                    || (daysOff.Staff is not { StaffId: > 0, Name: null }
+                        && (daysOff.Staff.StaffId is not null || string.IsNullOrWhiteSpace(daysOff.Staff.Name))))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.AddDaysOff;
+            }
         }
         catch (JsonException)
         {
@@ -176,7 +190,7 @@ public partial class MainWindow
             return;
         }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay),
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -184,7 +198,7 @@ public partial class MainWindow
     }
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
-        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay)
+        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay, DaysOffDraft? daysOff)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -204,7 +218,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability, belay);
+            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

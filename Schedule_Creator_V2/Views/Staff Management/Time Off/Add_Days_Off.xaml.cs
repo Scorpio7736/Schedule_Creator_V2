@@ -1,7 +1,7 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.Services.Database;
-using Schedule_Creator_V2.ExtensionMethods;
+using Schedule_Creator_V2.Navigation;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -12,10 +12,23 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Add_Days_Off : Page
     {
-        public Add_Days_Off()
+        public Add_Days_Off() : this(null)
+        {
+        }
+
+        internal Add_Days_Off(DaysOffDraft? draft)
         {
             InitializeComponent();
-            StaffComboBox.ItemsSource = DatabaseRead.ReadStaff();
+            var staff = DatabaseRead.ReadStaff();
+            StaffComboBox.ItemsSource = staff;
+            ReasonBox.MaxLength = DatabaseDaysOff.MaxReasonLength;
+            if (draft is not null)
+            {
+                StaffComboBox.SelectedItem = draft.Staff.Resolve(staff);
+                StartDatePicker.SelectedDate = draft.Start.ToDateTime(TimeOnly.MinValue);
+                EndDatePicker.SelectedDate = draft.End.ToDateTime(TimeOnly.MinValue);
+                ReasonBox.Text = draft.Reason;
+            }
         }
 
         private PageInputsAndLabels GetPageInputsAndLabels()
@@ -40,41 +53,28 @@ namespace Schedule_Creator_V2
 
         private void SaveBtnClick(object sender, RoutedEventArgs e)
         {
-            PageInputsAndLabels inputsAndLabels = GetPageInputsAndLabels();
-
-            if (
-                inputsAndLabels.CheckIfNulls()
-                &&
-                DateOnly.FromDateTime(StartDatePicker.SelectedDate.Value)
-                    .StartIsBeforeEnd(
-                        DateOnly.FromDateTime(EndDatePicker.SelectedDate.Value)
-                    )
-               )
-            {
-                int id = ((Staff)StaffComboBox.SelectedItem).id;
-
-                DateOnly startDate =
-                    DateOnly.FromDateTime(StartDatePicker.SelectedDate.Value);
-
-                DateOnly endDate =
-                    DateOnly.FromDateTime(EndDatePicker.SelectedDate.Value);
-
-                List<DateOnly> dateList = startDate.GetRangeOfDates(endDate);
-
-                string reason = ReasonBox.Text;
-
-                DatabaseDelete.DeleteDaysOff(id, dateList);
-                DatabaseCreate.CreateDaysOff(id, dateList, reason);
-
-                Messages.Display(
-                    new Message("Requested day(s) off", "Request made!")
-                );
-            }
-            else
+            var inputsAndLabels = GetPageInputsAndLabels();
+            if (StaffComboBox.SelectedItem is not Staff staff
+                || StartDatePicker.SelectedDate is not DateTime start
+                || EndDatePicker.SelectedDate is not DateTime end)
             {
                 new ErrorMaker(inputsAndLabels).MakeError();
+                return;
             }
+
+            if (start.Date > end.Date)
+            {
+                Messages.Display(new Message("The end date must be on or after the start date.", "Invalid Dates"));
+                return;
+            }
+
+            bool saved = DatabaseDaysOff.Save(staff.id,
+                DateOnly.FromDateTime(start), DateOnly.FromDateTime(end), ReasonBox.Text);
+            Messages.Display(saved
+                ? new Message("Requested day(s) off", "Request made!")
+                : new Message("That staff member is no longer in the database.", "Staff Not Found"));
         }
+
         private void CancelBtnClick(object sender, RoutedEventArgs e)
         {
             GetPageInputsAndLabels().ResetAll();
