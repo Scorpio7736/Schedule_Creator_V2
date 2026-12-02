@@ -31,49 +31,20 @@ internal static class StaffCommand
         }
 
         string middleName = staff.MiddleName ?? string.Empty;
-        if (firstName.Length > 50 || middleName.Length > 50 || lastName.Length > 50 || email.Length > 50)
+        if (!ValidateFields(staff))
         {
-            Console.Error.WriteLine("Each name and the email must be 50 characters or fewer.");
-            return 2;
-        }
-
-        if (!MailAddress.TryCreate(email, out var address) || address.Address != email)
-        {
-            Console.Error.WriteLine("Provide a valid student email address.");
             return 2;
         }
 
         string name = middleName.Length == 0 ? $"{firstName} {lastName}" : $"{firstName} {middleName} {lastName}";
-        Console.Error.WriteLine($"Warning: Adding {name} ({position}, {email}) is a database write that cannot be undone.");
-        if (!confirmed)
+        if (!ConfirmWrite($"Adding {name} ({position}, {email})", confirmed))
         {
-            if (Console.IsInputRedirected)
-            {
-                Console.Error.WriteLine("Confirmation requires an interactive terminal. Append --y to confirm explicitly.");
-                return 1;
-            }
-
-            Console.Error.Write("Continue [Y/N]: ");
-            if (!string.Equals(Console.ReadLine()?.Trim(), "Y", StringComparison.OrdinalIgnoreCase))
-            {
-                Console.Error.WriteLine("Cancelled. No staff record was added.");
-                return 1;
-            }
+            return 1;
         }
 
         try
         {
-            var config = ConfigurationManager.OpenMappedExeConfiguration(new ExeConfigurationFileMap
-            {
-                ExeConfigFilename = typeof(DatabaseCreate).Assembly.Location + ".config"
-            }, ConfigurationUserLevel.None);
-            string? connectionString = config.ConnectionStrings.ConnectionStrings["LocalDbConnection"]?.ConnectionString;
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new InvalidOperationException("The desktop app configuration has no LocalDbConnection.");
-            }
-
-            Database.SetConnectionString(connectionString);
+            ConfigureDatabase();
             DatabaseCreate.CreateStaff(firstName, middleName, lastName, position,
                 profilePicture: null, email: email, isBelayCertified: false);
             Console.WriteLine($"Added staff member {name}.");
@@ -86,7 +57,130 @@ internal static class StaffCommand
         }
     }
 
-    internal static AddStaffPrefill ParseFields(string[] options)
+    internal static int Edit(string[] options)
+    {
+        bool confirmed = options is [.., "--y"];
+        if (confirmed)
+        {
+            options = options[..^1];
+        }
+
+        int idIndex = Array.IndexOf(options, "--staff-id");
+        if (idIndex < 0 || idIndex % 2 != 0 || idIndex + 1 >= options.Length
+            || !int.TryParse(options[idIndex + 1], out int staffId) || staffId <= 0)
+        {
+            Console.Error.WriteLine("Staff editing requires --staff-id with a positive integer.");
+            return 2;
+        }
+
+        string[] changes = [.. options[..idIndex], .. options[(idIndex + 2)..]];
+        if (changes.Length == 0)
+        {
+            Console.Error.WriteLine("Provide at least one staff field to change.");
+            return 2;
+        }
+
+        AddStaffPrefill staff;
+        try
+        {
+            staff = ParseFields(changes, allowEmptyMiddleName: true);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        if (!ValidateFields(staff))
+        {
+            return 2;
+        }
+
+        string preview = string.Join(", ", changes.Chunk(2)
+            .Select(change => $"{change[0][2..]}: {(change[1].Length == 0 ? "(clear)" : change[1])}"));
+        if (!ConfirmWrite($"Editing staff ID {staffId} ({preview})", confirmed))
+        {
+            return 1;
+        }
+
+        try
+        {
+            ConfigureDatabase();
+            if (!DatabaseUpdate.UpdateStaffFields(staffId, staff.FirstName, staff.MiddleName, staff.LastName,
+                staff.Position, staff.Email))
+            {
+                Console.Error.WriteLine($"No staff member found with ID {staffId}.");
+                return 1;
+            }
+
+            Console.WriteLine($"Updated staff member {staffId}.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException or ArgumentException)
+        {
+            Console.Error.WriteLine($"Could not complete staff edit. {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static bool ValidateFields(AddStaffPrefill staff)
+    {
+        if (staff.FirstName?.Length > 50 || staff.MiddleName?.Length > 50
+            || staff.LastName?.Length > 50 || staff.Email?.Length > 50)
+        {
+            Console.Error.WriteLine("Each name and the email must be 50 characters or fewer.");
+            return false;
+        }
+
+        if (staff.Email is { } email && (!MailAddress.TryCreate(email, out var address) || address.Address != email))
+        {
+            Console.Error.WriteLine("Provide a valid student email address.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool ConfirmWrite(string operation, bool confirmed)
+    {
+        Console.Error.WriteLine($"Warning: {operation} is a database write that cannot be undone.");
+        if (confirmed)
+        {
+            return true;
+        }
+
+        if (Console.IsInputRedirected)
+        {
+            Console.Error.WriteLine("Confirmation requires an interactive terminal. Append --y to confirm explicitly.");
+            return false;
+        }
+
+        Console.Error.Write("Continue [Y/N]: ");
+        if (string.Equals(Console.ReadLine()?.Trim(), "Y", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        Console.Error.WriteLine("Cancelled. No changes were saved.");
+        return false;
+    }
+
+    private static void ConfigureDatabase()
+    {
+        var config = ConfigurationManager.OpenMappedExeConfiguration(new ExeConfigurationFileMap
+        {
+            ExeConfigFilename = typeof(DatabaseCreate).Assembly.Location + ".config"
+        }, ConfigurationUserLevel.None);
+        string? connectionString = config.ConnectionStrings.ConnectionStrings["LocalDbConnection"]?.ConnectionString;
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("The desktop app configuration has no LocalDbConnection.");
+        }
+
+        Database.SetConnectionString(connectionString);
+    }
+
+    internal static AddStaffPrefill ParseFields(string[] options, bool allowEmptyMiddleName = false)
     {
         var fields = new Dictionary<string, string>();
         for (int i = 0; i < options.Length; i += 2)
@@ -94,11 +188,12 @@ internal static class StaffCommand
             string option = options[i];
             if (option is not ("--first-name" or "--middle-name" or "--last-name" or "--position" or "--email"))
             {
-                throw new ArgumentException($"Unknown Add Staff option '{option}'. Run SCV2 --help for usage.");
+                throw new ArgumentException($"Unknown staff option '{option}'. Run SCV2 --help for usage.");
             }
 
-            if (i + 1 == options.Length || string.IsNullOrWhiteSpace(options[i + 1])
-                || options[i + 1].StartsWith("--", StringComparison.Ordinal))
+            if (i + 1 == options.Length || options[i + 1].StartsWith("--", StringComparison.Ordinal)
+                || (string.IsNullOrWhiteSpace(options[i + 1])
+                    && !(allowEmptyMiddleName && option == "--middle-name" && options[i + 1].Length == 0)))
             {
                 throw new ArgumentException($"Expected a value for {option}.");
             }

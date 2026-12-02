@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Models.Enums;
+using System.Data;
 
 namespace Schedule_Creator_V2.Services.Database
 {
@@ -8,16 +9,24 @@ namespace Schedule_Creator_V2.Services.Database
 
         public static void UpdateStaff(int id, string fName, string mName, string lName, Positions position, string studentEmail)
         {
-            ExecuteNonQuery(
+            UpdateStaffFields(id, fName, mName, lName, position, studentEmail);
+        }
+
+        internal static bool UpdateStaffFields(int id, string? firstName, string? middleName, string? lastName,
+            Positions? position, string? email)
+        {
+            return ExecuteNonQuery(
                 Queries.UpdateStaff,
                 new SqlParameter("@id", id),
-                new SqlParameter("@fName", fName),
-                new SqlParameter("@mName", mName),
-                new SqlParameter("@lName", lName),
-                new SqlParameter("@position", position.ToString()),
-                new SqlParameter("@email", studentEmail)
-                );
+                StaffField("@fName", firstName),
+                StaffField("@mName", middleName),
+                StaffField("@lName", lastName),
+                StaffField("@position", position?.ToString()),
+                StaffField("@email", email)) > 0;
         }
+
+        private static SqlParameter StaffField(string name, string? value) =>
+            new(name, SqlDbType.NVarChar) { Value = (object?)value ?? DBNull.Value };
 
         public static void UpdateBelayCert(int id, bool isBelayCertified, DateOnly? certifiedOn = null, DateOnly? expiresOn = null)
         {

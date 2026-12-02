@@ -7,11 +7,12 @@ using Schedule_Creator_V2.Navigation;
 
 if (args.Length == 0 || args is ["--help"])
 {
-    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff add [options]");
+    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit> [options]");
     Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
     Console.WriteLine("                      [--position <position>] [--email <student-email>]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
+    Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
     Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
     return 0;
 }
@@ -29,6 +30,11 @@ if (args is ["pages"])
 if (args is ["staff", "add", .. var staffOptions])
 {
     return StaffCommand.Add(staffOptions);
+}
+
+if (args is ["staff", "edit", .. var editOptions])
+{
+    return StaffCommand.Edit(editOptions);
 }
 
 if (args is not ["open", var pageName, .. var options])

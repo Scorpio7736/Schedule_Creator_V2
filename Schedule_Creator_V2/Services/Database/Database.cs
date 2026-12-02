@@ -50,14 +50,14 @@ namespace Schedule_Creator_V2.Services.Database
         /// <summary>
         /// Executes a command and disposes its connection, including on failure.
         /// </summary>
-        public static void ExecuteNonQuery(string commandText, params SqlParameter[] getParameters)
+        public static int ExecuteNonQuery(string commandText, params SqlParameter[] getParameters)
         {
             using var connection = new SqlConnection(GetConnectionString());
             using var command = connection.CreateCommand();
             command.CommandText = commandText;
             command.Parameters.AddRange(getParameters);
             connection.Open();
-            command.ExecuteNonQuery();
+            return command.ExecuteNonQuery();
         }
 
         /// <summary>

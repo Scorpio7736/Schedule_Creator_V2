@@ -109,6 +109,16 @@ The `staff add` command writes to the database configured for the desktop app an
 
 The command shows the record and asks `Continue [Y/N]: `. Enter `Y` to write or `N` to cancel. Append `--y` to skip the prompt, including when running from automation. The warning appears either way. Exit code `0` means the insert succeeded, `2` means the arguments were invalid, and `1` means the command was cancelled, required confirmation, or encountered an error.
 
+### Edit a staff member from PowerShell
+
+Use `staff edit` with the staff ID and any of `--first-name`, `--middle-name`, `--last-name`, `--position`, or `--email`. Fields you omit keep their current values. Pass an empty value to `--middle-name` to clear it.
+
+```powershell
+& $scv2 staff edit --staff-id 42 --position "Shift Lead" --email updated@example.com
+```
+
+The command shows the ID and proposed changes before asking `Continue [Y/N]: `. Append `--y` to skip the prompt. The desktop app can stay closed.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

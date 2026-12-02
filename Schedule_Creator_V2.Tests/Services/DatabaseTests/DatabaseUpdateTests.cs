@@ -119,6 +119,28 @@ namespace Schedule_Creator_V2.Tests.Services.Database
 
 
         [Fact]
+        public void UpdateStaffFields_ChangesOnlySuppliedFields()
+        {
+            string email = CreateUniqueEmail();
+            int staffId = InsertTestStaff("Original", "M", "Person", Positions.Attendant, email, true);
+
+            Assert.True(DatabaseUpdateService.UpdateStaffFields(
+                staffId, null, string.Empty, null, Positions.Shift_Lead, null));
+
+            using SqlDataReader reader = DatabaseBase.ExecuteReader(
+                "SELECT fName, mName, lName, position, email, belayCert FROM [UWGB].[Staff] WHERE id = @id;",
+                new SqlParameter("@id", staffId));
+
+            Assert.True(reader.Read());
+            Assert.Equal("Original", reader["fName"]);
+            Assert.Equal(string.Empty, reader["mName"]);
+            Assert.Equal("Person", reader["lName"]);
+            Assert.Equal(Positions.Shift_Lead.ToString(), reader["position"]);
+            Assert.Equal(email, reader["email"]);
+            Assert.Equal(true.ToString(), reader["belayCert"]);
+        }
+
+        [Fact]
         public void UpdateStaff_ExistingStaff_DoesNotChangeBelayCertification()
         {
             // Arrange
