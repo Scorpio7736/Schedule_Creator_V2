@@ -1,7 +1,10 @@
 using System.Configuration;
 using System.Net.Mail;
+using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.ExtensionMethods;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 
@@ -9,6 +12,188 @@ namespace SCV2.Cli;
 
 internal static class StaffCommand
 {
+    internal const string LookupFields = "staff-id, first-name, middle-name, last-name, position, email, "
+        + "belay-certified, certified-on, expires-on, availability";
+    private static readonly string[] LookupFieldNames = LookupFields.Split(", ");
+
+    internal static int Lookup(string[] options)
+    {
+        bool json = false;
+        var fields = new List<string>();
+        var selectorOptions = new List<string>();
+        RemoveStaffSelection selection;
+        try
+        {
+            for (int i = 0; i < options.Length; i++)
+            {
+                string option = options[i];
+                if (option == "--json" && !json)
+                {
+                    json = true;
+                    continue;
+                }
+
+                if (option is not ("--name" or "--staff-id" or "--field")
+                    || i + 1 >= options.Length || options[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    throw new ArgumentException($"Invalid lookup option '{option}'. Run SCV2 --help for usage.");
+                }
+
+                string value = options[++i];
+                if (option == "--field")
+                {
+                    string field = value.ToLowerInvariant();
+                    if (!LookupFieldNames.Contains(field) || fields.Contains(field))
+                    {
+                        throw new ArgumentException($"Unknown or repeated field '{value}'. Available fields: {LookupFields}.");
+                    }
+
+                    fields.Add(field);
+                }
+                else
+                {
+                    selectorOptions.Add(option);
+                    selectorOptions.Add(value);
+                }
+            }
+
+            selection = ParseSelection(selectorOptions.ToArray());
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            ConfigureDatabase();
+            var staff = selection.Resolve(DatabaseRead.ReadStaff());
+            var availability = fields.Count == 0 || fields.Contains("availability")
+                ? DatabaseRead.ReadAvailForStaffByID(staff.id).OrderBy(range => ((int)range.dayOfTheWeek + 6) % 7)
+                    .ThenBy(range => range.startTime).ThenBy(range => range.endTime).ToArray()
+                : [];
+
+            if (fields.Count > 0)
+            {
+                PrintLookupFields(staff, availability, fields, json);
+                return 0;
+            }
+
+            if (json)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    staffId = staff.id,
+                    firstName = staff.fName,
+                    middleName = staff.mName,
+                    lastName = staff.lName,
+                    position = staff.position.GetDescription(),
+                    email = staff.email,
+                    belayCertified = staff.isBelayCertified,
+                    staff.certifiedOn,
+                    staff.expiresOn,
+                    availability = FormatAvailability(availability)
+                }));
+                return 0;
+            }
+
+            string name = string.Join(" ", new[] { staff.fName, staff.mName, staff.lName }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            Console.WriteLine($"{name} (staff ID {staff.id})");
+            Console.WriteLine($"Position: {staff.position.GetDescription()}");
+            Console.WriteLine($"Email: {staff.email}");
+            Console.WriteLine(staff.isBelayCertified ? "Belay: Certified" : "Belay: Not certified");
+            if (staff.certifiedOn is DateOnly certifiedOn)
+            {
+                Console.WriteLine(FormattableString.Invariant($"Certified on: {certifiedOn:yyyy-MM-dd}"));
+            }
+
+            if (staff.expiresOn is DateOnly expiresOn)
+            {
+                Console.WriteLine(FormattableString.Invariant($"Expires on: {expiresOn:yyyy-MM-dd}"));
+            }
+            Console.WriteLine("Weekly availability:");
+            if (availability.Length == 0)
+            {
+                Console.WriteLine("  No saved availability.");
+            }
+
+            foreach (var range in availability)
+            {
+                Console.WriteLine(FormattableString.Invariant(
+                    $"  {range.dayOfTheWeek}: {range.startTime:HH:mm}-{range.endTime:HH:mm}"));
+            }
+
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    private static IEnumerable<object> FormatAvailability(IEnumerable<Availability> availability) =>
+        availability.Select(range => new
+        {
+            day = range.dayOfTheWeek.ToString(),
+            start = range.startTime,
+            end = range.endTime
+        });
+
+    private static void PrintLookupFields(Staff staff, Availability[] availability, List<string> fields, bool json)
+    {
+        var values = new Dictionary<string, object?>();
+        foreach (string field in fields)
+        {
+            (string Key, object? Value) item = field switch
+            {
+                "staff-id" => ("staffId", staff.id),
+                "first-name" => ("firstName", staff.fName),
+                "middle-name" => ("middleName", staff.mName),
+                "last-name" => ("lastName", staff.lName),
+                "position" => ("position", staff.position.GetDescription()),
+                "email" => ("email", staff.email),
+                "belay-certified" => ("belayCertified", staff.isBelayCertified),
+                "certified-on" => ("certifiedOn", staff.certifiedOn),
+                "expires-on" => ("expiresOn", staff.expiresOn),
+                "availability" => ("availability", FormatAvailability(availability)),
+                _ => throw new ArgumentException($"Unknown lookup field '{field}'.")
+            };
+
+            if (json)
+            {
+                values.Add(item.Key, item.Value);
+            }
+            else if (field == "availability")
+            {
+                Console.WriteLine(availability.Length == 0 ? "availability: No saved availability." : "availability:");
+                foreach (var range in availability)
+                {
+                    Console.WriteLine(FormattableString.Invariant(
+                        $"  {range.dayOfTheWeek}: {range.startTime:HH:mm}-{range.endTime:HH:mm}"));
+                }
+            }
+            else
+            {
+                string text = item.Value switch
+                {
+                    DateOnly date => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    bool certified => certified ? "true" : "false",
+                    _ => item.Value?.ToString() ?? "(not set)"
+                };
+                Console.WriteLine($"{field}: {text}");
+            }
+        }
+
+        if (json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(values));
+        }
+    }
+
     internal static int Add(string[] options)
     {
         bool confirmed = options is [.., "--y"];

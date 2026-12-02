@@ -20,10 +20,13 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
     Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
     Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
+    Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
     Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
+    Console.WriteLine("  SCV2 staff lookup (--staff-id <id> | --name <display-name>) [--field <field> ...] [--json]");
+    Console.WriteLine($"       Fields: {StaffCommand.LookupFields}");
     Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
     Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
     Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
@@ -67,6 +70,11 @@ if (args is ["staff", "edit", .. var editOptions])
 if (args is ["staff", "remove", .. var removeOptions])
 {
     return StaffCommand.Remove(removeOptions);
+}
+
+if (args is ["staff", "lookup", .. var lookupOptions])
+{
+    return StaffCommand.Lookup(lookupOptions);
 }
 
 if (args is ["availability", var availabilityAction, .. var availabilityOptions])
@@ -173,6 +181,10 @@ if (options.Length > 0)
             case NavigationProtocol.ViewSchedule:
                 request = NavigationProtocol.ViewSchedulePrefix
                     + JsonSerializer.Serialize(ScheduleCommand.ParseViewName(options));
+                break;
+            case NavigationProtocol.StaffLookup:
+                request = NavigationProtocol.StaffLookupPrefix
+                    + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

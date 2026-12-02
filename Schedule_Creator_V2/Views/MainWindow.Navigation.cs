@@ -10,7 +10,7 @@ namespace Schedule_Creator_V2;
 public partial class MainWindow
 {
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
-        RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
+        RemoveStaffSelection? staffSelection = null, AvailabilityPrefill? availability = null,
         BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,
         JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null, string? viewScheduleName = null)
     {
@@ -19,7 +19,7 @@ public partial class MainWindow
             NavigationProtocol.Home => OpenHomeAsync(),
             NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
             NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
-            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(remove)),
+            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(staffSelection)),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off(daysOff)),
@@ -28,7 +28,7 @@ public partial class MainWindow
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings(jobHours)),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),
-            NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff()),
+            NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff(staffSelection)),
             NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List()),
             NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email()),
             _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page.")
@@ -103,7 +103,7 @@ public partial class MainWindow
         string page = request;
         AddStaffPrefill? staff = null;
         EditStaffPrefill? edit = null;
-        RemoveStaffSelection? remove = null;
+        RemoveStaffSelection? staffSelection = null;
         AvailabilityPrefill? availability = null;
         BelayCertificationDraft? belay = null;
         DaysOffDraft? daysOff = null;
@@ -130,17 +130,17 @@ public partial class MainWindow
 
                 page = NavigationProtocol.EditStaff;
             }
-            else if (request.StartsWith(NavigationProtocol.RemoveStaffPrefillPrefix, StringComparison.Ordinal))
+            else if (request.StartsWith(NavigationProtocol.RemoveStaffPrefillPrefix, StringComparison.Ordinal)
+                || request.StartsWith(NavigationProtocol.StaffLookupPrefix, StringComparison.Ordinal))
             {
-                remove = JsonSerializer.Deserialize<RemoveStaffSelection>(
-                    request[NavigationProtocol.RemoveStaffPrefillPrefix.Length..]);
-                if (remove is not { StaffId: > 0, Name: null }
-                    && (remove is not { StaffId: null } || string.IsNullOrWhiteSpace(remove.Name)))
+                int separator = request.IndexOf(' ');
+                page = request[..separator];
+                staffSelection = JsonSerializer.Deserialize<RemoveStaffSelection>(request[(separator + 1)..]);
+                if (staffSelection is not { StaffId: > 0, Name: null }
+                    && (staffSelection is not { StaffId: null } || string.IsNullOrWhiteSpace(staffSelection.Name)))
                 {
                     throw new JsonException();
                 }
-
-                page = NavigationProtocol.RemoveStaff;
             }
             else if (request.StartsWith(NavigationProtocol.AvailabilityPrefillPrefix, StringComparison.Ordinal))
             {
@@ -250,7 +250,7 @@ public partial class MainWindow
         }
 
         string response = await Dispatcher.InvokeAsync(
-                () => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter,
+                () => NavigateFromTerminalAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter,
                     jobHours, buildSchedule, viewScheduleName),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
@@ -259,7 +259,7 @@ public partial class MainWindow
     }
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
-        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
+        RemoveStaffSelection? staffSelection, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
         DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule,
         string? viewScheduleName)
     {
@@ -281,7 +281,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule,
+            await OpenPageAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule,
                 viewScheduleName);
             return NavigationProtocol.Success;
         }

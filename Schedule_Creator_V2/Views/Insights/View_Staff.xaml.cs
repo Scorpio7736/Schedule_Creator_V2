@@ -1,5 +1,6 @@
 ﻿using Schedule_Creator_V2.ExtensionMethods;
 using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,10 +13,19 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class View_Staff : Page
     {
-        public View_Staff()
+        public View_Staff() : this(null)
+        {
+        }
+
+        internal View_Staff(RemoveStaffSelection? selection)
         {
             InitializeComponent();
-            StaffSelector.ItemsSource = DatabaseRead.ReadStaff();
+            var staff = DatabaseRead.ReadStaff();
+            StaffSelector.ItemsSource = staff;
+            if (selection is not null)
+            {
+                StaffSelector.SelectedItem = selection.Resolve(staff);
+            }
         }
        
         private void DisplayData(Staff staff, List<Availability> avaList)

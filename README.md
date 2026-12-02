@@ -249,6 +249,25 @@ To choose the folder and filename in Windows Save As, use `--save-dialog` in pla
 & $scv2 schedule export --name "Winter Schedule" --save-dialog
 ```
 
+### Look up a staff member
+
+```powershell
+& $scv2 open staff-lookup --name "Availability Tester"
+& $scv2 staff lookup --name "Availability Tester"
+& $scv2 staff lookup --name "Availability Tester" --json
+```
+
+These commands read staff details, belay status, and weekly availability. Use `--staff-id <id>` instead of `--name` if the display name is shared.
+
+Use one `--field` for a single value or repeat it to select multiple values. Omit it for the full record.
+
+```powershell
+& $scv2 staff lookup --name "Availability Tester" --field email
+& $scv2 staff lookup --staff-id 27 --field position --field availability --json
+```
+
+Fields are `staff-id`, `first-name`, `middle-name`, `last-name`, `position`, `email`, `belay-certified`, `certified-on`, `expires-on`, and `availability`.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:
