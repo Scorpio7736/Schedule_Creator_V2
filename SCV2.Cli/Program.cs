@@ -1,0 +1,144 @@
+using SCV2.Cli;
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text.Json;
+using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Navigation;
+
+if (args.Length == 0 || args is ["--help"])
+{
+    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff add [options]");
+    Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
+    Console.WriteLine("                      [--position <position>] [--email <student-email>]");
+    Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
+    Console.WriteLine("                 --position <position> --email <student-email> [--y]");
+    Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
+    return 0;
+}
+
+if (args is ["pages"])
+{
+    foreach (var page in NavigationProtocol.Pages)
+    {
+        Console.WriteLine($"{page.Key}\t{page.Value}");
+    }
+
+    return 0;
+}
+
+if (args is ["staff", "add", .. var staffOptions])
+{
+    return StaffCommand.Add(staffOptions);
+}
+
+if (args is not ["open", var pageName, .. var options])
+{
+    Console.Error.WriteLine("Invalid command. Run SCV2 --help for usage.");
+    return 2;
+}
+
+if (!NavigationProtocol.Pages.ContainsKey(pageName))
+{
+    Console.Error.WriteLine($"Unknown page '{pageName}'. Run SCV2 pages for valid page names.");
+    return 2;
+}
+
+string request = pageName;
+if (options.Length > 0)
+{
+    if (!pageName.Equals(NavigationProtocol.AddStaff, StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine("Prefill options are available for add-staff.");
+        return 2;
+    }
+
+    try
+    {
+        request = NavigationProtocol.AddStaffPrefillPrefix + JsonSerializer.Serialize(StaffCommand.ParseFields(options));
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+}
+
+try
+{
+    // Serialize concurrent CLI launches so they cannot both start the desktop app.
+    using var launchLock = new Mutex(false, NavigationProtocol.EndpointName + ".Launch");
+    try
+    {
+        if (!launchLock.WaitOne(TimeSpan.FromSeconds(35)))
+        {
+            throw new TimeoutException("Another SCV2 command is still waiting for the desktop app.");
+        }
+    }
+    catch (AbandonedMutexException)
+    {
+        // The previous owner exited. This command now owns the mutex.
+    }
+
+    try
+    {
+        using var pipe = new NamedPipeClientStream(".", NavigationProtocol.EndpointName,
+            PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        try
+        {
+            pipe.Connect(500);
+        }
+        catch (TimeoutException)
+        {
+            string appPath = Path.Combine(AppContext.BaseDirectory, "Schedule_Creator_V2.exe");
+            using var app = Process.Start(new ProcessStartInfo(appPath)
+            {
+                WorkingDirectory = AppContext.BaseDirectory
+            }) ?? throw new InvalidOperationException("Could not start the SCV2 desktop app.");
+            var startup = Stopwatch.StartNew();
+            while (!pipe.IsConnected)
+            {
+                if (app.HasExited)
+                {
+                    throw new InvalidOperationException(
+                        $"The SCV2 desktop app exited before it was ready (exit code {app.ExitCode}).");
+                }
+
+                try
+                {
+                    pipe.Connect(500);
+                }
+                catch (TimeoutException) when (startup.Elapsed < TimeSpan.FromSeconds(20))
+                {
+                    // The desktop app is still starting.
+                }
+            }
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var writer = new StreamWriter(pipe, leaveOpen: true);
+        using var reader = new StreamReader(pipe, leaveOpen: true);
+        writer.WriteLineAsync(request.AsMemory(), timeout.Token).GetAwaiter().GetResult();
+        writer.FlushAsync(timeout.Token).GetAwaiter().GetResult();
+        string? response = reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult();
+        if (response != NavigationProtocol.Success)
+        {
+            Console.Error.WriteLine(response ?? "The desktop app closed the connection before confirming navigation.");
+            return 1;
+        }
+
+        Console.WriteLine($"Opened {NavigationProtocol.Pages[pageName]}.");
+        return 0;
+    }
+    finally
+    {
+        launchLock.ReleaseMutex();
+    }
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException
+    or OperationCanceledException or System.ComponentModel.Win32Exception or InvalidOperationException)
+{
+    Console.Error.WriteLine(ex is TimeoutException or OperationCanceledException
+        ? $"SCV2 did not complete navigation in time. {ex.Message}"
+        : ex.Message);
+    return 1;
+}

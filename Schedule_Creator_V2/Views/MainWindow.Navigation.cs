@@ -1,0 +1,155 @@
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Text.Json;
+using System.Threading;
+using Schedule_Creator_V2.Navigation;
+
+namespace Schedule_Creator_V2;
+
+public partial class MainWindow
+{
+    private Task OpenPageAsync(string page, AddStaffPrefill? staff = null)
+    {
+        return page.ToLowerInvariant() switch
+        {
+            NavigationProtocol.Home => OpenHomeAsync(),
+            NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
+            NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff()),
+            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff()),
+            NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail()),
+            NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert()),
+            NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off()),
+            NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off()),
+            NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off()),
+            NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings()),
+            NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule()),
+            NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule()),
+            NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff()),
+            NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List()),
+            NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email()),
+            _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page.")
+        };
+    }
+
+    private Task OpenHomeAsync()
+    {
+        if (HomeDashboard.Visibility == System.Windows.Visibility.Visible)
+        {
+            PlayHomeAnimations();
+            return Task.CompletedTask;
+        }
+
+        return NavigateHomeAsync();
+    }
+
+    private void StartNavigationListener()
+    {
+        var shutdown = new CancellationTokenSource();
+        Closed += (_, _) => shutdown.Cancel();
+        _ = ListenForNavigationAsync(shutdown);
+    }
+
+    private async Task ListenForNavigationAsync(CancellationTokenSource shutdown)
+    {
+        using (shutdown)
+        {
+            try
+            {
+                while (!shutdown.IsCancellationRequested)
+                {
+                    try
+                    {
+                        using var pipe = new NamedPipeServerStream(NavigationProtocol.EndpointName,
+                            PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+
+                        await pipe.WaitForConnectionAsync(shutdown.Token).ConfigureAwait(false);
+                        await HandleNavigationRequestAsync(pipe, shutdown.Token).ConfigureAwait(false);
+                    }
+                    catch (IOException ex)
+                    {
+                        Debug.WriteLine(ex);
+                        await Task.Delay(250, shutdown.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!shutdown.IsCancellationRequested)
+                    {
+                        // An idle client exceeded the request timeout.
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
+            {
+            }
+        }
+    }
+
+    private async Task HandleNavigationRequestAsync(NamedPipeServerStream pipe, CancellationToken shutdown)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        using var reader = new StreamReader(pipe, leaveOpen: true);
+        using var writer = new StreamWriter(pipe, leaveOpen: true);
+
+        string? request = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false);
+        if (request is null)
+        {
+            return;
+        }
+
+        string page = request;
+        AddStaffPrefill? staff = null;
+        if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
+        {
+            try
+            {
+                staff = JsonSerializer.Deserialize<AddStaffPrefill>(
+                    request[NavigationProtocol.AddStaffPrefillPrefix.Length..]);
+                page = NavigationProtocol.AddStaff;
+            }
+            catch (JsonException)
+            {
+                await writer.WriteLineAsync("Invalid Add Staff prefill request.".AsMemory(), timeout.Token)
+                    .ConfigureAwait(false);
+                await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
+                return;
+            }
+        }
+
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff),
+                System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
+            .WaitAsync(timeout.Token).ConfigureAwait(false);
+        await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
+        await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
+    }
+
+    private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff)
+    {
+        if (!NavigationProtocol.Pages.ContainsKey(page))
+        {
+            return "Unknown page.";
+        }
+
+        if (_isNavigating)
+        {
+            return "SCV2 is already navigating. Try again.";
+        }
+
+        try
+        {
+            if (WindowState == System.Windows.WindowState.Minimized)
+            {
+                WindowState = System.Windows.WindowState.Normal;
+            }
+
+            Activate();
+            await OpenPageAsync(page, staff);
+            return NavigationProtocol.Success;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            return $"SCV2 could not open {NavigationProtocol.Pages[page]}.";
+        }
+    }
+}

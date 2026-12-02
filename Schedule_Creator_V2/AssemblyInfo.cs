@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 
 
 [assembly: InternalsVisibleTo("Schedule_Creator_V2.Tests")]
+[assembly: InternalsVisibleTo("SCV2")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None,            //where theme specific resource dictionaries are located

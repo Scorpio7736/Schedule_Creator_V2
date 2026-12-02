@@ -1,5 +1,6 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.Services.Database;
 using System.Windows;
@@ -17,6 +18,20 @@ namespace Schedule_Creator_V2
         {
             InitializeComponent();
             JobPositionComboBox.ItemsSource = Enum.GetValues<Positions>();
+        }
+
+        internal Add_Staff(AddStaffPrefill? staff) : this()
+        {
+            if (staff is null)
+            {
+                return;
+            }
+
+            FirstNameBox.Text = staff.FirstName ?? string.Empty;
+            MiddleNameBox.Text = staff.MiddleName ?? string.Empty;
+            LastNameBox.Text = staff.LastName ?? string.Empty;
+            StudentEmailBox.Text = staff.Email ?? string.Empty;
+            JobPositionComboBox.SelectedItem = staff.Position;
         }
 
         private PageInputsAndLabels GetInputsAndLabels()

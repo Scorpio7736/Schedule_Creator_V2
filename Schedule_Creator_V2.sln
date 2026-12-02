@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Schedule_Creator_V2", "Sche
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Schedule_Creator_V2.Tests", "Schedule_Creator_V2.Tests\Schedule_Creator_V2.Tests.csproj", "{3A4BB97B-37CB-41BE-8ABB-062BC5B8D620}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SCV2.Cli", "SCV2.Cli\SCV2.Cli.csproj", "{8A210D84-12B2-416A-82B8-7F2AE29A6E60}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{3A4BB97B-37CB-41BE-8ABB-062BC5B8D620}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3A4BB97B-37CB-41BE-8ABB-062BC5B8D620}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3A4BB97B-37CB-41BE-8ABB-062BC5B8D620}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A210D84-12B2-416A-82B8-7F2AE29A6E60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A210D84-12B2-416A-82B8-7F2AE29A6E60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A210D84-12B2-416A-82B8-7F2AE29A6E60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A210D84-12B2-416A-82B8-7F2AE29A6E60}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

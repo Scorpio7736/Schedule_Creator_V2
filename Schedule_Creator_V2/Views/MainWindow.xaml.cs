@@ -1,5 +1,6 @@
 ﻿using Schedule_Creator_V2.Services.Database;
 using System;
+using Schedule_Creator_V2.Navigation;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,6 +22,7 @@ namespace Schedule_Creator_V2
             ShowHome();
 
             Loaded += MainWindow_Loaded;
+            StartNavigationListener();
         }
 
         // =========================================================
@@ -361,125 +363,105 @@ namespace Schedule_Creator_V2
             object sender,
             RoutedEventArgs e)
         {
-            if (HomeDashboard.Visibility == Visibility.Visible)
-            {
-                PlayHomeAnimations();
-                return;
-            }
-
-            await NavigateHomeAsync();
+            await OpenPageAsync(NavigationProtocol.Home);
         }
 
         private async void Send_Email_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Send_Email());
+            await OpenPageAsync(NavigationProtocol.SendEmail);
         }
 
         private async void Build_Schedule_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Build_Schedule());
+            await OpenPageAsync(NavigationProtocol.BuildSchedule);
         }
 
         private async void View_Schedule_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new View_Schedule());
+            await OpenPageAsync(NavigationProtocol.ViewSchedule);
         }
 
         private async void View_Email_List_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new View_Email_List());
+            await OpenPageAsync(NavigationProtocol.AvailableStaffEmails);
         }
 
         private async void View_Days_Off_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new View_Days_Off());
+            await OpenPageAsync(NavigationProtocol.ViewDaysOff);
         }
 
         private async void Add_Belay_Cert_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Add_Belay_Cert());
+            await OpenPageAsync(NavigationProtocol.AddBelayCertification);
         }
 
         private async void Remove_Staff_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Remove_Staff());
+            await OpenPageAsync(NavigationProtocol.RemoveStaff);
         }
 
         private async void Remove_Days_Off_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Remove_Days_Off());
+            await OpenPageAsync(NavigationProtocol.RemoveDaysOff);
         }
 
         private async void Add_Days_Off_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Add_Days_Off());
+            await OpenPageAsync(NavigationProtocol.AddDaysOff);
         }
 
         private async void Add_Staff_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Add_Staff());
+            await OpenPageAsync(NavigationProtocol.AddStaff);
         }
 
         private async void Add_Avail_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Add_Avail());
+            await OpenPageAsync(NavigationProtocol.AddAvailability);
         }
 
         private async void Add_Collection_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Add_Job_Settings());
+            await OpenPageAsync(NavigationProtocol.JobHours);
         }
 
         private async void Staff_Lookup_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new View_Staff());
+            await OpenPageAsync(NavigationProtocol.StaffLookup);
         }
 
         private async void Edit_Staff_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
-            await NavigateToPageAsync(
-                new Edit_Staff());
+            await OpenPageAsync(NavigationProtocol.EditStaff);
         }
     }
 }

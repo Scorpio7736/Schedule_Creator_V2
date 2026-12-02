@@ -83,6 +83,32 @@ dotnet build Schedule_Creator_V2.sln
 
 The application targets `net8.0-windows` and requires Windows for normal WPF execution.
 
+### Open pages from PowerShell
+
+Building the solution puts `SCV2.exe` beside the desktop executable. From the repository root after a Debug build, run:
+
+```powershell
+$scv2 = '.\Schedule_Creator_V2\bin\Debug\net8.0-windows\SCV2.exe'
+& $scv2 --help
+& $scv2 pages
+& $scv2 open build-schedule
+& $scv2 open add-staff --first-name Test --last-name Testing
+```
+
+`open` uses the running desktop app from the same build folder or starts it if needed. It returns exit code `0` after the app confirms navigation, `2` for invalid commands or page names, and `1` if navigation fails.
+
+Add Staff also accepts `--middle-name`, `--position`, and `--email`. You can supply any subset of the fields. Review the prefilled form and select **Add Staff Member** to save it.
+
+### Add a staff member from PowerShell
+
+The `staff add` command writes to the database configured for the desktop app and can run with the app closed. The database must already exist.
+
+```powershell
+& $scv2 staff add --first-name Test --middle-name Morgan --last-name Testing --position Attendant --email test.testing@example.com
+```
+
+The command shows the record and asks `Continue [Y/N]: `. Enter `Y` to write or `N` to cancel. Append `--y` to skip the prompt, including when running from automation. The warning appears either way. Exit code `0` means the insert succeeded, `2` means the arguments were invalid, and `1` means the command was cancelled, required confirmation, or encountered an error.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

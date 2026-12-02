@@ -1,0 +1,62 @@
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Schedule_Creator_V2.Models.Enums;
+
+namespace Schedule_Creator_V2.Navigation;
+
+internal sealed record AddStaffPrefill(
+    string? FirstName, string? MiddleName, string? LastName, Positions? Position, string? Email);
+
+internal static class NavigationProtocol
+{
+    internal const string Home = "home";
+    internal const string AddStaff = "add-staff";
+    internal const string AddStaffPrefillPrefix = AddStaff + " ";
+    internal const string EditStaff = "edit-staff";
+    internal const string RemoveStaff = "remove-staff";
+    internal const string AddAvailability = "add-availability";
+    internal const string AddBelayCertification = "add-belay-certification";
+    internal const string AddDaysOff = "add-days-off";
+    internal const string RemoveDaysOff = "remove-days-off";
+    internal const string ViewDaysOff = "view-days-off";
+    internal const string JobHours = "job-hours";
+    internal const string BuildSchedule = "build-schedule";
+    internal const string ViewSchedule = "view-schedule";
+    internal const string StaffLookup = "staff-lookup";
+    internal const string AvailableStaffEmails = "available-staff-emails";
+    internal const string SendEmail = "send-email";
+
+    internal static IReadOnlyDictionary<string, string> Pages { get; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Home] = "Home",
+            [AddStaff] = "Add Staff",
+            [EditStaff] = "Edit Staff",
+            [RemoveStaff] = "Remove Staff",
+            [AddAvailability] = "Add Availability",
+            [AddBelayCertification] = "Add Belay Certification",
+            [AddDaysOff] = "Add Days Off",
+            [RemoveDaysOff] = "Remove Days Off",
+            [ViewDaysOff] = "View Days Off",
+            [JobHours] = "Job Hours",
+            [BuildSchedule] = "Build Schedule",
+            [ViewSchedule] = "View Schedule",
+            [StaffLookup] = "Staff Lookup",
+            [AvailableStaffEmails] = "Available Staff Emails",
+            [SendEmail] = "Send Email",
+        };
+
+    internal const string Success = "OK";
+
+    internal static string EndpointName { get; } = GetEndpointName();
+
+    private static string GetEndpointName()
+    {
+        using var process = Process.GetCurrentProcess();
+        string directory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).ToUpperInvariant();
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directory)));
+        return $"SCV2.Navigation.{process.SessionId}.{hash}";
+    }
+}
