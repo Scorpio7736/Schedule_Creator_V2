@@ -9,6 +9,30 @@ namespace Schedule_Creator_V2;
 
 public partial class MainWindow
 {
+    private static void RegisterCliEnvironmentVariable()
+    {
+        const string name = "SCV2";
+        string cliPath = Path.Combine(AppContext.BaseDirectory, "SCV2.exe");
+        if (!File.Exists(cliPath))
+        {
+            return;
+        }
+
+        try
+        {
+            if (Environment.GetEnvironmentVariable(name) is null
+                && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) is null
+                && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine) is null)
+            {
+                Environment.SetEnvironmentVariable(name, cliPath, EnvironmentVariableTarget.User);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Debug.WriteLine($"Could not register the SCV2 environment variable: {ex.Message}");
+        }
+    }
+
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? staffSelection = null, AvailabilityPrefill? availability = null,
         BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,

@@ -18,6 +18,7 @@ namespace Schedule_Creator_V2
             InitializeComponent();
 
             DataMigragtion.EnsureDatabaseExists();
+            RegisterCliEnvironmentVariable();
 
             ShowHome();
 

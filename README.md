@@ -85,6 +85,13 @@ The application targets `net8.0-windows` and requires Windows for normal WPF exe
 
 ### Open pages from PowerShell
 
+After the desktop app checks its database on startup, it registers the adjacent `SCV2.exe` as the Windows user environment variable `SCV2` if the variable is absent. Open a new PowerShell session to use it:
+
+```powershell
+& $env:SCV2 --help
+& $env:SCV2 pages
+```
+
 Building the solution puts `SCV2.exe` beside the desktop executable. From the repository root after a Debug build, run:
 
 ```powershell
