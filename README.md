@@ -185,6 +185,17 @@ Both commands accept either `--date YYYY-MM-DD` for a single day or `--start` an
 
 Both commands accept a name or `--staff-id <id>`, and either a single date or an inclusive range. The GUI opens a draft for review. The terminal shows `Continue [Y/N]: ` and accepts a final `--y` to proceed or `--n` to cancel. Removal affects only the selected staff member's saved days off in the requested dates.
 
+### View days off
+
+```powershell
+& $scv2 open view-days-off --name "Availability Tester"
+& $scv2 open view-days-off --date 2026-12-18
+& $scv2 time-off view --name "Availability Tester"
+& $scv2 time-off view --date 2026-12-18
+```
+
+Filter by one staff member or one date. Use `--staff-id <id>` in place of `--name` if the display name is shared. These commands read saved entries and need no confirmation.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

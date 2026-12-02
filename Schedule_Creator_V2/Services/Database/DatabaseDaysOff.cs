@@ -1,11 +1,34 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
+using Schedule_Creator_V2.Models;
 
 namespace Schedule_Creator_V2.Services.Database;
 
 internal sealed class DatabaseDaysOff : Database
 {
     internal const int MaxReasonLength = 50;
+
+    internal static List<DaysOffLine> Read(int? staffId, DateOnly? date)
+    {
+        using var reader = ExecuteReader(
+            """
+            SELECT staff.fName, staff.lName, days.[Date], days.reason
+            FROM [UWGB].[DaysOff] AS days
+            INNER JOIN [UWGB].[Staff] AS staff ON staff.id = days.id
+            WHERE (@id IS NULL OR days.id = @id) AND (@date IS NULL OR days.[Date] = @date)
+            ORDER BY days.[Date], staff.lName, staff.fName, days.id, days.reason;
+            """,
+            new SqlParameter("@id", SqlDbType.Int) { Value = (object?)staffId ?? DBNull.Value },
+            new SqlParameter("@date", SqlDbType.Date) { Value = (object?)date?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value });
+        var rows = new List<DaysOffLine>();
+        while (reader.Read())
+        {
+            rows.Add(new DaysOffLine(reader.GetString(0), reader.GetString(1),
+                DateOnly.FromDateTime(reader.GetDateTime(2)), reader.GetString(3)));
+        }
+
+        return rows;
+    }
 
     internal static int Remove(int staffId, DateOnly start, DateOnly end) => Write(staffId, start, end, null);
 

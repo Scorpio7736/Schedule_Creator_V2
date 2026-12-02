@@ -42,6 +42,11 @@ public sealed class SaveDaysOffTests : IClassFixture<DatabaseCreateTestFixture>
         Assert.False(reader.Read());
         reader.Close();
 
+        Assert.Equal(3, DatabaseDaysOff.Read(id, null).Count);
+        Assert.Contains(DatabaseDaysOff.Read(null, first),
+            row => row.fName == "Time" && row.lName == "Off" && row.date == first && row.reason == "Original");
+        Assert.Equal("Updated", Assert.Single(DatabaseDaysOff.Read(id, second)).reason);
+
         Assert.Equal(2, DatabaseDaysOff.Remove(id, second, third));
         Assert.Equal(0, DatabaseDaysOff.Remove(id, second, third));
         Assert.Equal(1, DatabaseBase.ExecuteScalar<int>(

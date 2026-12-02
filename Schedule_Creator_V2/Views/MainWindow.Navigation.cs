@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
-        BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null)
+        BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -23,7 +23,7 @@ public partial class MainWindow
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off(daysOff)),
             NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off(daysOff)),
-            NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off()),
+            NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off(daysOffFilter)),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings()),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule()),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule()),
@@ -106,6 +106,7 @@ public partial class MainWindow
         AvailabilityPrefill? availability = null;
         BelayCertificationDraft? belay = null;
         DaysOffDraft? daysOff = null;
+        DaysOffFilter? daysOffFilter = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -183,6 +184,19 @@ public partial class MainWindow
                     throw new JsonException();
                 }
             }
+            else if (request.StartsWith(NavigationProtocol.ViewDaysOffPrefix, StringComparison.Ordinal))
+            {
+                daysOffFilter = JsonSerializer.Deserialize<DaysOffFilter>(
+                    request[NavigationProtocol.ViewDaysOffPrefix.Length..]);
+                if (daysOffFilter is null || (daysOffFilter.Staff is null) == (daysOffFilter.Date is null)
+                    || (daysOffFilter.Staff is { } selector && selector is not { StaffId: > 0, Name: null }
+                        && (selector.StaffId is not null || string.IsNullOrWhiteSpace(selector.Name))))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.ViewDaysOff;
+            }
         }
         catch (JsonException)
         {
@@ -192,7 +206,8 @@ public partial class MainWindow
             return;
         }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff),
+        string response = await Dispatcher.InvokeAsync(
+                () => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -200,7 +215,8 @@ public partial class MainWindow
     }
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
-        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay, DaysOffDraft? daysOff)
+        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
+        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -220,7 +236,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff);
+            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

@@ -29,6 +29,7 @@ internal sealed record RemoveStaffSelection(int? StaffId, string? Name)
 internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly End);
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
 internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
+internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
 internal sealed record BelayCertificationDraft(RemoveStaffSelection Staff, DateOnly? CertifiedOn, DateOnly? ExpiresOn)
 {
     internal static readonly DateOnly DefaultCertifiedOn = new(2000, 1, 1);
@@ -54,6 +55,7 @@ internal static class NavigationProtocol
     internal const string RemoveDaysOff = "remove-days-off";
     internal const string RemoveDaysOffPrefix = RemoveDaysOff + " ";
     internal const string ViewDaysOff = "view-days-off";
+    internal const string ViewDaysOffPrefix = ViewDaysOff + " ";
     internal const string JobHours = "job-hours";
     internal const string BuildSchedule = "build-schedule";
     internal const string ViewSchedule = "view-schedule";

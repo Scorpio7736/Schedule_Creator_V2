@@ -8,6 +8,61 @@ namespace SCV2.Cli;
 
 internal static class DaysOffCommand
 {
+    internal static int View(string[] options)
+    {
+        DaysOffFilter filter;
+        try
+        {
+            filter = ParseFilter(options);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            StaffCommand.ConfigureDatabase();
+            int? id = filter.Staff?.Resolve(DatabaseRead.ReadStaff()).id;
+            var entries = DatabaseDaysOff.Read(id, filter.Date);
+            if (entries.Count == 0)
+            {
+                Console.WriteLine("No saved days off match the filter.");
+                return 0;
+            }
+
+            Console.WriteLine("Date\tStaff\tReason");
+            foreach (var entry in entries)
+            {
+                Console.WriteLine(FormattableString.Invariant($"{entry.date:yyyy-MM-dd}\t{entry.fName} {entry.lName}\t{entry.reason}"));
+            }
+
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    internal static DaysOffFilter ParseFilter(string[] options)
+    {
+        if (options is ["--date", var value] && TryDate(value, out var date))
+        {
+            return new DaysOffFilter(null, date);
+        }
+
+        if (options is ["--name" or "--staff-id", _])
+        {
+            return new DaysOffFilter(StaffCommand.ParseSelection(options), null);
+        }
+
+        throw new ArgumentException("Choose one filter: --name, --staff-id, or --date YYYY-MM-DD.");
+    }
+
     internal static int Run(string[] options, bool remove)
     {
         string? decision = options.LastOrDefault() is "--y" or "--n" ? options[^1] : null;
