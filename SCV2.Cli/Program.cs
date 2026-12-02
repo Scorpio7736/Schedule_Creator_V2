@@ -21,6 +21,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
     Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
     Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
+    Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -185,6 +186,21 @@ if (options.Length > 0)
             case NavigationProtocol.StaffLookup:
                 request = NavigationProtocol.StaffLookupPrefix
                     + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
+                break;
+            case NavigationProtocol.AvailableStaffEmails:
+                string? filter = options switch
+                {
+                    ["--no-availability"] => NavigationProtocol.NoAvailability,
+                    ["--day", var day] => NavigationProtocol.AvailableStaffEmailFilters.FirstOrDefault(value =>
+                        value != NavigationProtocol.NoAvailability && value.Equals(day, StringComparison.OrdinalIgnoreCase)),
+                    _ => null
+                };
+                if (filter is null)
+                {
+                    throw new ArgumentException("Choose --day Monday through Sunday or --no-availability.");
+                }
+
+                request = NavigationProtocol.AvailableStaffEmailsPrefix + JsonSerializer.Serialize(filter);
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

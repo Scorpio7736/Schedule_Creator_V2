@@ -268,6 +268,15 @@ Use one `--field` for a single value or repeat it to select multiple values. Omi
 
 Fields are `staff-id`, `first-name`, `middle-name`, `last-name`, `position`, `email`, `belay-certified`, `certified-on`, `expires-on`, and `availability`.
 
+### Open Available Staff Emails
+
+```powershell
+& $scv2 open available-staff-emails --day Friday
+& $scv2 open available-staff-emails --no-availability
+```
+
+Each command applies the filter and loads the results in the desktop page. Omit the filter to choose it in the app.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

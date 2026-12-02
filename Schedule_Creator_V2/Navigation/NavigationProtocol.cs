@@ -80,6 +80,10 @@ internal static class NavigationProtocol
     internal const string StaffLookup = "staff-lookup";
     internal const string StaffLookupPrefix = StaffLookup + " ";
     internal const string AvailableStaffEmails = "available-staff-emails";
+    internal const string AvailableStaffEmailsPrefix = AvailableStaffEmails + " ";
+    internal const string NoAvailability = "No Availability";
+    internal static IReadOnlyList<string> AvailableStaffEmailFilters { get; } = Array.AsReadOnly(
+        new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", NoAvailability });
     internal const string SendEmail = "send-email";
 
     internal static IReadOnlyDictionary<string, string> Pages { get; } =

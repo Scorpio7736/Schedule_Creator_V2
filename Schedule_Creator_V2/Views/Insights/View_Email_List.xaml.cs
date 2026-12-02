@@ -1,6 +1,6 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services.Database;
-using System.Collections;
+using Schedule_Creator_V2.Navigation;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -14,22 +14,18 @@ namespace Schedule_Creator_V2
         private readonly List<int> matchingStaffIds = new();
         private bool hasSelectedAvailabilityDay;
 
-        public View_Email_List()
+        public View_Email_List() : this(null)
+        {
+        }
+
+        internal View_Email_List(string? filter)
         {
             InitializeComponent();
-            ArrayList AvailSelectorValues = new ArrayList()
+            AvailabilityComboBox.ItemsSource = NavigationProtocol.AvailableStaffEmailFilters;
+            if (filter is not null)
             {
-                "Monday",
-                "Tuesday",
-                "Wednesday",
-                "Thursday",
-                "Friday",
-                "Saturday",
-                "Sunday",
-                "No Availability"
-            };
-
-            AvailabilityComboBox.ItemsSource = AvailSelectorValues;
+                AvailabilityComboBox.SelectedItem = filter;
+            }
         }
 
 
