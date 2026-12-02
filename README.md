@@ -176,6 +176,15 @@ The GUI commands select the staff member and prepare the form. Use **Save Certif
 
 Both commands accept either `--date YYYY-MM-DD` for a single day or `--start` and `--end` for an inclusive range. The reason is optional. Use **Save Days Off** to apply the GUI draft, or confirm the terminal command with `Y`. A final `--y` proceeds immediately and `--n` cancels. Saving replaces any entries for that staff member on the selected dates.
 
+### Remove days off
+
+```powershell
+& $scv2 open remove-days-off --name "Availability Tester" --start 2026-12-18 --end 2026-12-20
+& $scv2 time-off remove --name "Availability Tester" --date 2026-12-18
+```
+
+Both commands accept a name or `--staff-id <id>`, and either a single date or an inclusive range. The GUI opens a draft for review. The terminal shows `Continue [Y/N]: ` and accepts a final `--y` to proceed or `--n` to cancel. Removal affects only the selected staff member's saved days off in the requested dates.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

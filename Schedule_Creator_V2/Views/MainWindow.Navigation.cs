@@ -22,7 +22,7 @@ public partial class MainWindow
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off(daysOff)),
-            NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off()),
+            NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off(daysOff)),
             NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off()),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings()),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule()),
@@ -168,18 +168,20 @@ public partial class MainWindow
 
                 page = NavigationProtocol.AddBelayCertification;
             }
-            else if (request.StartsWith(NavigationProtocol.AddDaysOffPrefix, StringComparison.Ordinal))
+            else if (request.StartsWith(NavigationProtocol.AddDaysOffPrefix, StringComparison.Ordinal)
+                || request.StartsWith(NavigationProtocol.RemoveDaysOffPrefix, StringComparison.Ordinal))
             {
-                daysOff = JsonSerializer.Deserialize<DaysOffDraft>(request[NavigationProtocol.AddDaysOffPrefix.Length..]);
+                int separator = request.IndexOf(' ');
+                page = request[..separator];
+                daysOff = JsonSerializer.Deserialize<DaysOffDraft>(request[(separator + 1)..]);
                 if (daysOff is not { Staff: not null, Reason: not null }
                     || daysOff.Start > daysOff.End || daysOff.Reason.Length > Services.Database.DatabaseDaysOff.MaxReasonLength
+                    || (page == NavigationProtocol.RemoveDaysOff && daysOff.Reason.Length != 0)
                     || (daysOff.Staff is not { StaffId: > 0, Name: null }
                         && (daysOff.Staff.StaffId is not null || string.IsNullOrWhiteSpace(daysOff.Staff.Name))))
                 {
                     throw new JsonException();
                 }
-
-                page = NavigationProtocol.AddDaysOff;
             }
         }
         catch (JsonException)

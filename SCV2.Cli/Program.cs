@@ -15,6 +15,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
     Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
     Console.WriteLine("  SCV2 open add-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>]");
+    Console.WriteLine("  SCV2 open remove-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD)");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -26,6 +27,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
     Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
     Console.WriteLine("  SCV2 time-off add <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>] [--y|--n]");
+    Console.WriteLine("  SCV2 time-off remove <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--y|--n]");
     Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
     return 0;
 }
@@ -65,9 +67,9 @@ if (args is ["belay", var belayAction, .. var belayOptions])
     return BelayCommand.Run(belayAction, belayOptions);
 }
 
-if (args is ["time-off", "add", .. var timeOffOptions])
+if (args is ["time-off", ("add" or "remove") and var timeOffAction, .. var timeOffOptions])
 {
-    return DaysOffCommand.Add(timeOffOptions);
+    return DaysOffCommand.Run(timeOffOptions, remove: timeOffAction == "remove");
 }
 
 if (args is not ["open", var pageName, .. var options])
@@ -113,6 +115,10 @@ if (options.Length > 0)
                 break;
             case NavigationProtocol.AddDaysOff:
                 request = NavigationProtocol.AddDaysOffPrefix + JsonSerializer.Serialize(DaysOffCommand.Parse(options));
+                break;
+            case NavigationProtocol.RemoveDaysOff:
+                request = NavigationProtocol.RemoveDaysOffPrefix
+                    + JsonSerializer.Serialize(DaysOffCommand.Parse(options, remove: true));
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

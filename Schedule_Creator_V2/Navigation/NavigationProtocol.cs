@@ -52,6 +52,7 @@ internal static class NavigationProtocol
     internal const string AddDaysOff = "add-days-off";
     internal const string AddDaysOffPrefix = AddDaysOff + " ";
     internal const string RemoveDaysOff = "remove-days-off";
+    internal const string RemoveDaysOffPrefix = RemoveDaysOff + " ";
     internal const string ViewDaysOff = "view-days-off";
     internal const string JobHours = "job-hours";
     internal const string BuildSchedule = "build-schedule";

@@ -40,5 +40,12 @@ public sealed class SaveDaysOffTests : IClassFixture<DatabaseCreateTestFixture>
         }
 
         Assert.False(reader.Read());
+        reader.Close();
+
+        Assert.Equal(2, DatabaseDaysOff.Remove(id, second, third));
+        Assert.Equal(0, DatabaseDaysOff.Remove(id, second, third));
+        Assert.Equal(1, DatabaseBase.ExecuteScalar<int>(
+            "SELECT COUNT(*) FROM [UWGB].[DaysOff] WHERE id = @id AND [Date] = @date;",
+            new SqlParameter("@id", id), new SqlParameter("@date", first)));
     }
 }

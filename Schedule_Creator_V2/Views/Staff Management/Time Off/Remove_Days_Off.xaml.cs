@@ -2,6 +2,7 @@
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.Services.Database;
+using Schedule_Creator_V2.Navigation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,10 +14,21 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Remove_Days_Off : Page
     {
-        public Remove_Days_Off()
+        public Remove_Days_Off() : this(null)
+        {
+        }
+
+        internal Remove_Days_Off(DaysOffDraft? draft)
         {
             InitializeComponent();
-            StaffComboBox.ItemsSource = DatabaseRead.ReadStaff();
+            var staff = DatabaseRead.ReadStaff();
+            StaffComboBox.ItemsSource = staff;
+            if (draft is not null)
+            {
+                StaffComboBox.SelectedItem = draft.Staff.Resolve(staff);
+                StartDatePicker.SelectedDate = draft.Start.ToDateTime(TimeOnly.MinValue);
+                EndDatePicker.SelectedDate = draft.End.ToDateTime(TimeOnly.MinValue);
+            }
         }
 
         private void ErrorLabel(Label label)
@@ -68,14 +80,13 @@ namespace Schedule_Creator_V2
             {
                 int id = ((Staff)StaffComboBox.SelectedItem).id;
 
-                List<DateOnly> dateList =
-                    startDate.Value.GetRangeOfDates(endDate.Value);
-
-                DatabaseDelete.DeleteDaysOff(id, dateList);
-
-                Messages.Display(
-                    new Message("Removed day(s) off", "Deletion made!")
-                );
+                int removed = DatabaseDaysOff.Remove(id, startDate!.Value, endDate!.Value);
+                Messages.Display(removed switch
+                {
+                    < 0 => new Message("That staff member is no longer in the database.", "Staff Not Found"),
+                    0 => new Message("No saved days off match those dates.", "Days Off"),
+                    _ => new Message($"Removed {removed} day-off entries.", "Days Off Removed")
+                });
             }
             else
             {

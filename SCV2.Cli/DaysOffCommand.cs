@@ -8,13 +8,13 @@ namespace SCV2.Cli;
 
 internal static class DaysOffCommand
 {
-    internal static int Add(string[] options)
+    internal static int Run(string[] options, bool remove)
     {
         string? decision = options.LastOrDefault() is "--y" or "--n" ? options[^1] : null;
         DaysOffDraft draft;
         try
         {
-            draft = Parse(decision is null ? options : options[..^1]);
+            draft = Parse(decision is null ? options : options[..^1], remove);
         }
         catch (ArgumentException ex)
         {
@@ -36,19 +36,28 @@ internal static class DaysOffCommand
             string dates = draft.Start == draft.End
                 ? FormattableString.Invariant($"{draft.Start:yyyy-MM-dd}")
                 : FormattableString.Invariant($"{draft.Start:yyyy-MM-dd} through {draft.End:yyyy-MM-dd}");
-            if (!StaffCommand.ConfirmWrite($"Saving days off for {target} on {dates} (replacing any entries on those dates)",
-                decision == "--y"))
+            string operation = remove
+                ? $"Removing saved days off for {target} on {dates}"
+                : $"Saving days off for {target} on {dates} (replacing any entries on those dates)";
+            if (!StaffCommand.ConfirmWrite(operation, decision == "--y"))
             {
                 return 1;
             }
 
-            if (!DatabaseDaysOff.Save(staff.id, draft.Start, draft.End, draft.Reason))
+            int affected = remove
+                ? DatabaseDaysOff.Remove(staff.id, draft.Start, draft.End)
+                : DatabaseDaysOff.Save(staff.id, draft.Start, draft.End, draft.Reason) ? 1 : -1;
+            if (affected < 0)
             {
                 Console.Error.WriteLine($"No staff member found with ID {staff.id}.");
                 return 1;
             }
 
-            Console.WriteLine($"Saved days off for {target} on {dates}.");
+            Console.WriteLine(remove
+                ? affected == 0
+                    ? $"No saved days off for {target} on {dates}."
+                    : $"Removed {affected} day-off entries for {target} on {dates}."
+                : $"Saved days off for {target} on {dates}.");
             return 0;
         }
         catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
@@ -59,7 +68,7 @@ internal static class DaysOffCommand
         }
     }
 
-    internal static DaysOffDraft Parse(string[] options)
+    internal static DaysOffDraft Parse(string[] options, bool remove = false)
     {
         var staff = StaffCommand.ParseSelection(options.Take(2).ToArray());
         var fields = new Dictionary<string, string>();
@@ -93,6 +102,11 @@ internal static class DaysOffCommand
         }
 
         string reason = fields.GetValueOrDefault("--reason") ?? string.Empty;
+        if (remove && fields.ContainsKey("--reason"))
+        {
+            throw new ArgumentException("Remove Days Off accepts dates only. Omit --reason.");
+        }
+
         if (reason.Length > DatabaseDaysOff.MaxReasonLength)
         {
             throw new ArgumentException($"The reason must be {DatabaseDaysOff.MaxReasonLength} characters or fewer.");
