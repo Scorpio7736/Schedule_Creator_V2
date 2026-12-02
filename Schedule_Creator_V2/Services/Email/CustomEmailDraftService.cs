@@ -1,13 +1,16 @@
 using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Navigation;
 using System.IO;
+using System.Net.Mail;
 
 namespace Schedule_Creator_V2.Services.Email;
 
 internal static class CustomEmailDraftService
 {
     internal const string TemplateName = "Custom";
+    internal const string InterviewOfferTemplate = "Interview Offer";
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
         new[] { "--organization", "--header-label", "--header-subtitle", "--header-image",
             "--signature-closing", "--sender-name", "--sender-title", "--sender-organization", "--sender-email", "--sender-phone",
@@ -22,10 +25,20 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide valid staff recipients.");
         }
 
-        if (requireComplete && (string.IsNullOrWhiteSpace(draft.Subject)
-            || string.IsNullOrWhiteSpace(draft.Body) || draft.To.Length == 0))
+        if (draft.Template is not (TemplateName or InterviewOfferTemplate))
         {
-            throw new ArgumentException("A terminal draft requires --subject, --body, and at least one --to or --to-id.");
+            throw new ArgumentException("Unknown email draft preset.");
+        }
+
+        bool interview = draft.Template == InterviewOfferTemplate;
+        if (requireComplete && draft.To.Length == 0 && (draft.ToAddresses?.Length ?? 0) == 0)
+        {
+            throw new ArgumentException("Provide at least one To recipient.");
+        }
+
+        if (requireComplete && !interview && (string.IsNullOrWhiteSpace(draft.Subject) || string.IsNullOrWhiteSpace(draft.Body)))
+        {
+            throw new ArgumentException("A Custom terminal draft requires --subject and --body.");
         }
 
         if (draft.Subject?.IndexOfAny(['\r', '\n', '\0']) >= 0)
@@ -45,23 +58,64 @@ internal static class CustomEmailDraftService
         }
 
         CustomEmailSections.Validate(draft.Sections ?? [], requireComplete);
+        if (interview)
+        {
+            if (draft.Sections is { Length: > 0 } || draft.Appearance?.Keys.Any(flag => flag.StartsWith("--footer-", StringComparison.Ordinal)) == true)
+            {
+                throw new ArgumentException("Interview Offer uses its built-in sections and footer.");
+            }
+
+            if (draft.Jobs is { Length: > 0 } jobs && InterviewJobCatalog.Resolve(jobs).Count != jobs.Length)
+            {
+                throw new ArgumentException("Provide distinct, valid job titles. Run SCV2 --help to see the available positions.");
+            }
+
+            foreach (string address in (draft.ToAddresses ?? []).Concat(draft.CcAddresses ?? []))
+            {
+                if (string.IsNullOrWhiteSpace(address) || address.IndexOfAny(['\r', '\n', '\0']) >= 0
+                    || !MailAddress.TryCreate(address, out var parsed) || !string.Equals(address, parsed.Address, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException("Provide a valid email address for --to-email or --cc-email.");
+                }
+            }
+        }
+        else if (draft.Jobs is { Length: > 0 } || draft.ToAddresses is { Length: > 0 } || draft.CcAddresses is { Length: > 0 })
+        {
+            throw new ArgumentException("Job and direct email address options apply to Interview Offer.");
+        }
     }
 
     internal static (Staff[] To, Staff[] Cc) ResolveRecipients(CustomEmailDraft draft, IEnumerable<Staff> roster)
     {
-        var to = draft.To.Select(selector => selector.Resolve(roster)).DistinctBy(staff => staff.id).ToArray();
+        var addressRecipients = new Dictionary<string, Staff>(StringComparer.OrdinalIgnoreCase);
+        Staff ResolveAddress(string address)
+        {
+            if (!addressRecipients.TryGetValue(address, out var recipient))
+            {
+                recipient = roster.FirstOrDefault(staff => string.Equals(staff.email?.Trim(), address, StringComparison.OrdinalIgnoreCase))
+                    ?? new Staff(-1 - addressRecipients.Count, address, "", "", Positions.Unknown, address, false, null, null);
+                addressRecipients.Add(address, recipient);
+            }
+
+            return recipient;
+        }
+
+        var to = draft.To.Select(selector => selector.Resolve(roster)).Concat((draft.ToAddresses ?? []).Select(ResolveAddress))
+            .DistinctBy(staff => staff.id).ToArray();
         var toIds = to.Select(staff => staff.id).ToHashSet();
-        var cc = draft.Cc.Select(selector => selector.Resolve(roster)).DistinctBy(staff => staff.id)
-            .Where(staff => !toIds.Contains(staff.id)).ToArray();
+        var cc = draft.Cc.Select(selector => selector.Resolve(roster)).Concat((draft.CcAddresses ?? []).Select(ResolveAddress))
+            .DistinctBy(staff => staff.id).Where(staff => !toIds.Contains(staff.id)).ToArray();
         return (to, cc);
     }
 
     internal static EmailType Apply(EmailType custom, CustomEmailDraft draft)
     {
-        custom.inputs.OfType<EmailDetailsInputs>().Single().Subject = draft.Subject ?? string.Empty;
+        bool interview = draft.Template == InterviewOfferTemplate;
+        var details = custom.inputs.OfType<EmailDetailsInputs>().Single();
+        details.Subject = draft.Subject ?? details.Subject;
         var header = custom.inputs.OfType<CustomHeaderInputs>().Single();
         string? Appearance(string flag) => draft.Appearance?.GetValueOrDefault(flag);
-        header.EmailHeading = draft.Heading ?? draft.Subject ?? string.Empty;
+        header.EmailHeading = draft.Heading ?? (interview ? header.EmailHeading : draft.Subject ?? header.EmailHeading);
         header.OrganizationName = Appearance("--organization") ?? header.OrganizationName;
         header.HeaderLabel = Appearance("--header-label") ?? header.HeaderLabel;
         header.HeaderSubtitle = Appearance("--header-subtitle") ?? header.HeaderSubtitle;
@@ -91,6 +145,18 @@ internal static class CustomEmailDraftService
         };
 
         int footerIndex = custom.inputs.FindIndex(input => input is CustomFooterInputs);
+        if (interview && draft.Jobs is { Length: > 0 })
+        {
+            var selected = custom.inputs.OfType<InterviewJobSelectionInputs>().Single().SelectedJobs;
+            selected.Clear();
+            selected.AddRange(InterviewJobCatalog.Resolve(draft.Jobs).Select(job => job.Title));
+        }
+
+        if (footerIndex < 0)
+        {
+            return custom;
+        }
+
         var footer = (CustomFooterInputs)custom.inputs[footerIndex];
         custom.inputs[footerIndex] = footer with
         {

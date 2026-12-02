@@ -310,6 +310,15 @@ Add one or more optional sections with repeated `--section <name>`. Each section
 
 The Attachments section lists filenames in the body. Attach files separately in the mail client. A terminal Image section requires `--image-source`, and a Request button requires both its text and link.
 
+### Draft an Interview Offer
+
+```powershell
+& $scv2 open send-email interview-offer --to-email "applicant@example.com" --job "Climbing Tower Attendant" --greeting "Hi Alex,"
+& $scv2 email draft interview-offer --to-email "applicant@example.com" --job "Climbing Tower Attendant" --greeting "Hi Alex," --body "Are you available for a 30-minute interview on December 10 at 2 PM Central?" --out ".\interview-offer.eml"
+```
+
+Repeat `--job` for multiple positions. Use `--to-email` or `--cc-email` for applicants or other recipients outside the staff roster. The staff name and ID flags still work. The preset supplies its default subject, header, body, and position when you omit them. Review the invitation availability placeholders in the default body or replace the body with `--body` before using the draft. Terminal export creates an unsent `.eml`.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

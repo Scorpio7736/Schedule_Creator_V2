@@ -75,6 +75,8 @@ namespace Schedule_Creator_V2
             {
                 var (to, cc) = CustomEmailDraftService.ResolveRecipients(
                     draft, RecipientSelections.Select(recipient => recipient.Staff));
+                RecipientSelections.AddRange(to.Concat(cc).Where(staff => staff.id < 0)
+                    .Select(staff => new EmailRecipientSelection(staff)));
                 var toIds = to.Select(staff => staff.id).ToHashSet();
                 var ccIds = cc.Select(staff => staff.id).ToHashSet();
                 foreach (var recipient in RecipientSelections)
@@ -97,7 +99,7 @@ namespace Schedule_Creator_V2
             if (draft is not null)
             {
                 currentEmailType = CustomEmailDraftService.Apply(
-                    EmailTypes.Single(type => type.displayName == CustomEmailDraftService.TemplateName), draft);
+                    EmailTypes.Single(type => type.displayName == draft.Template), draft);
                 if (draft.Appearance?.GetValueOrDefault("--header-image") is { } headerImage)
                 {
                     EmailInputFormService.RegisterPrefilledImage(currentEmailType.inputs.OfType<CustomHeaderInputs>().Single(),
@@ -194,7 +196,7 @@ namespace Schedule_Creator_V2
                 .BuildEmailInputControls(
                     EmailInputFieldsPanel,
                     currentEmailType,
-                    RecipientSelections.Select(recipient => recipient.Staff));
+                    RecipientSelections.Where(recipient => recipient.Staff.id > 0).Select(recipient => recipient.Staff));
 
             bool canEditSections =
                 EmailSectionService

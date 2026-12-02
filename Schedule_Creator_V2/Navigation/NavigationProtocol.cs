@@ -33,7 +33,8 @@ internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, 
 internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
 internal sealed record CustomEmailDraft(string? Subject, string? Body, string? Heading, string? Greeting,
     RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null,
-    CustomEmailSectionDraft[]? Sections = null);
+    CustomEmailSectionDraft[]? Sections = null, string Template = "Custom", string[]? Jobs = null,
+    string[]? ToAddresses = null, string[]? CcAddresses = null);
 internal sealed record CustomEmailSectionDraft(string Name, Dictionary<string, string[]> Inputs);
 internal sealed record BuildScheduleDraft(string Name, bool Generate, AutoGenShiftTemplate[] Templates, int[] ExcludedStaffIds);
 internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
@@ -90,6 +91,7 @@ internal static class NavigationProtocol
         new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", NoAvailability });
     internal const string SendEmail = "send-email";
     internal const string CustomEmailPrefix = SendEmail + " custom ";
+    internal const string InterviewOfferPrefix = SendEmail + " interview-offer ";
 
     internal static IReadOnlyDictionary<string, string> Pages { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

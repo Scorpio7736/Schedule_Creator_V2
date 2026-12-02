@@ -7,13 +7,13 @@ namespace SCV2.Cli;
 
 internal static class CustomEmailCommand
 {
-    internal static int Export(string[] options)
+    internal static int Export(string[] options, bool interviewOffer = false)
     {
         CustomEmailDraft draft;
         string? output;
         try
         {
-            (draft, output) = Parse(options, export: true);
+            (draft, output) = Parse(options, export: true, interviewOffer: interviewOffer);
         }
         catch (ArgumentException ex)
         {
@@ -30,9 +30,15 @@ internal static class CustomEmailCommand
                 return 1;
             }
 
-            StaffCommand.ConfigureDatabase();
-            var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, EmailStaffService.LoadStaff());
-            var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == CustomEmailDraftService.TemplateName);
+            var roster = new List<Schedule_Creator_V2.Models.Staff>();
+            if (draft.To.Length > 0 || draft.Cc.Length > 0)
+            {
+                StaffCommand.ConfigureDatabase();
+                roster = EmailStaffService.LoadStaff();
+            }
+
+            var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, roster);
+            var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == draft.Template);
             CustomEmailDraftService.Apply(custom, draft);
             EmlEmailService.SaveNewDraft(path, to, cc, EmailContentService.BuildSubject(custom),
                 EmailContentService.BuildHtmlBody(custom));
@@ -47,7 +53,7 @@ internal static class CustomEmailCommand
         }
     }
 
-    internal static (CustomEmailDraft Draft, string? Output) Parse(string[] options, bool export = false)
+    internal static (CustomEmailDraft Draft, string? Output) Parse(string[] options, bool export = false, bool interviewOffer = false)
     {
         var fields = new Dictionary<string, string>();
         var appearance = new Dictionary<string, string>();
@@ -55,6 +61,9 @@ internal static class CustomEmailCommand
         var sectionInputs = new Dictionary<string, List<string>>();
         var to = new List<RemoveStaffSelection>();
         var cc = new List<RemoveStaffSelection>();
+        var jobs = new List<string>();
+        var toAddresses = new List<string>();
+        var ccAddresses = new List<string>();
         for (int i = 0; i < options.Length; i += 2)
         {
             string option = options[i];
@@ -68,7 +77,15 @@ internal static class CustomEmailCommand
             }
 
             string value = options[i + 1];
-            if (option == "--section")
+            if (option == "--job" && interviewOffer)
+            {
+                jobs.Add(value.Trim());
+            }
+            else if ((option is "--to-email" or "--cc-email") && interviewOffer)
+            {
+                (option == "--to-email" ? toAddresses : ccAddresses).Add(value.Trim());
+            }
+            else if (option == "--section")
             {
                 string name = value.Trim().ToLowerInvariant();
                 if (!CustomEmailSections.Fields.ContainsKey(name) || !sections.Add(name))
@@ -126,7 +143,9 @@ internal static class CustomEmailCommand
                 .ToDictionary(flag => flag, flag => sectionInputs[flag].ToArray()))).ToArray();
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
-            fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections);
+            fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
+            interviewOffer ? CustomEmailDraftService.InterviewOfferTemplate : CustomEmailDraftService.TemplateName,
+            jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray());
         CustomEmailDraftService.Validate(draft, requireComplete: export);
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
