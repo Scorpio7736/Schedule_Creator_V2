@@ -249,7 +249,7 @@ namespace Schedule_Creator_V2.Services.Email
         }
 
 
-        private static string ResolveImageSource(
+        internal static string ResolveImageSource(
             string imageSource)
         {
             string trimmedSource =
@@ -1571,9 +1571,10 @@ namespace Schedule_Creator_V2.Services.Email
                     StringComparison.OrdinalIgnoreCase);
 
             string footerImageSource =
-                isLetsGlow
-                    ? EmailImageSources.LetsGlow_FooterImage
-                    : EmailImageSources.Default_FooterImage;
+                string.IsNullOrWhiteSpace(footerInputs.FooterLogoSource)
+                || string.Equals(footerInputs.FooterLogoSource, EmailImageSources.Default_FooterImage, StringComparison.Ordinal)
+                    ? isLetsGlow ? EmailImageSources.LetsGlow_FooterImage : EmailImageSources.Default_FooterImage
+                    : ResolveImageSource(footerInputs.FooterLogoSource);
 
 
             return $$"""

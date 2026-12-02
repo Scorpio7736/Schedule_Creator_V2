@@ -1,0 +1,104 @@
+using System.Configuration;
+using Microsoft.Data.SqlClient;
+using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Email;
+
+namespace SCV2.Cli;
+
+internal static class CustomEmailCommand
+{
+    internal static int Export(string[] options)
+    {
+        CustomEmailDraft draft;
+        string? output;
+        try
+        {
+            (draft, output) = Parse(options, export: true);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            string path = Path.GetFullPath(output!);
+            if (File.Exists(path))
+            {
+                Console.Error.WriteLine($"A file already exists at '{path}'. Choose another --out path.");
+                return 1;
+            }
+
+            StaffCommand.ConfigureDatabase();
+            var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, EmailStaffService.LoadStaff());
+            var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == CustomEmailDraftService.TemplateName);
+            CustomEmailDraftService.Apply(custom, draft);
+            EmlEmailService.SaveNewDraft(path, to, cc, EmailContentService.BuildSubject(custom),
+                EmailContentService.BuildHtmlBody(custom));
+            Console.WriteLine(path);
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException or IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not save the email draft. {ex.Message}");
+            return 1;
+        }
+    }
+
+    internal static (CustomEmailDraft Draft, string? Output) Parse(string[] options, bool export = false)
+    {
+        var fields = new Dictionary<string, string>();
+        var appearance = new Dictionary<string, string>();
+        var to = new List<RemoveStaffSelection>();
+        var cc = new List<RemoveStaffSelection>();
+        for (int i = 0; i < options.Length; i += 2)
+        {
+            string option = options[i];
+            if (option == "--headerimg")
+            {
+                option = "--header-image";
+            }
+            if (i + 1 >= options.Length || string.IsNullOrWhiteSpace(options[i + 1]))
+            {
+                throw new ArgumentException($"Expected a value for '{option}'.");
+            }
+
+            string value = options[i + 1];
+            if (option is "--to" or "--to-id" or "--cc" or "--cc-id")
+            {
+                string selector = option.EndsWith("-id", StringComparison.Ordinal) ? "--staff-id" : "--name";
+                (option.StartsWith("--to", StringComparison.Ordinal) ? to : cc)
+                    .Add(StaffCommand.ParseSelection([selector, value]));
+            }
+            else if (CustomEmailDraftService.AppearanceFlags.Contains(option))
+            {
+                string setting = option is "--header-image" or "--footer-image"
+                    ? CustomEmailDraftService.NormalizeImageArgument(value)
+                    : value;
+                if (!appearance.TryAdd(option, setting))
+                {
+                    throw new ArgumentException($"Option '{option}' can only be supplied once.");
+                }
+            }
+            else if ((option is not ("--subject" or "--body" or "--heading" or "--greeting")
+                && !(export && option == "--out")) || !fields.TryAdd(option, value))
+            {
+                throw new ArgumentException($"Invalid or repeated option '{option}'. Run SCV2 --help for usage.");
+            }
+        }
+
+        var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
+            fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
+            fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance);
+        CustomEmailDraftService.Validate(draft, requireComplete: export);
+        string? output = fields.GetValueOrDefault("--out");
+        if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Provide --out with an .eml file path.");
+        }
+
+        return (draft, output);
+    }
+}

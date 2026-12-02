@@ -21,6 +21,27 @@ namespace Schedule_Creator_V2.Services.Email
     string subject,
     string htmlBody)
         {
+            string emlContent = BuildDraftContent(toStaffMembers, ccStaffMembers, subject, htmlBody);
+            string emailDirectory = GetEmailDirectory();
+            DeleteOldEmailFiles(emailDirectory);
+            string emlFilePath = CreateEmlFilePath(emailDirectory, subject);
+            WriteEmlFile(emlFilePath, emlContent);
+            OpenEmlFile(emlFilePath);
+            return emlFilePath;
+        }
+
+        internal static void SaveNewDraft(string path, IEnumerable<Staff> toStaffMembers,
+            IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody)
+        {
+            string content = BuildDraftContent(toStaffMembers, ccStaffMembers, subject, htmlBody);
+            using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            writer.Write(content);
+        }
+
+        private static string BuildDraftContent(IEnumerable<Staff> toStaffMembers,
+            IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody)
+        {
             ArgumentNullException.ThrowIfNull(
                 toStaffMembers);
 
@@ -46,32 +67,7 @@ namespace Schedule_Creator_V2.Services.Email
                             StringComparer.OrdinalIgnoreCase))
                     .ToList();
 
-            string emailDirectory =
-                GetEmailDirectory();
-
-            DeleteOldEmailFiles(
-                emailDirectory);
-
-            string emlContent =
-                BuildEmlContent(
-                    toAddresses,
-                    ccAddresses,
-                    subject,
-                    htmlBody);
-
-            string emlFilePath =
-                CreateEmlFilePath(
-                    emailDirectory,
-                    subject);
-
-            WriteEmlFile(
-                emlFilePath,
-                emlContent);
-
-            OpenEmlFile(
-                emlFilePath);
-
-            return emlFilePath;
+            return BuildEmlContent(toAddresses, ccAddresses, subject, htmlBody);
         }
 
         private static string BuildEmlContent(

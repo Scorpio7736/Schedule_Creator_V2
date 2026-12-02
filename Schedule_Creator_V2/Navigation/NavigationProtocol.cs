@@ -31,6 +31,8 @@ internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
 internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
 internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
+internal sealed record CustomEmailDraft(string? Subject, string? Body, string? Heading, string? Greeting,
+    RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null);
 internal sealed record BuildScheduleDraft(string Name, bool Generate, AutoGenShiftTemplate[] Templates, int[] ExcludedStaffIds);
 internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
 {
@@ -85,6 +87,7 @@ internal static class NavigationProtocol
     internal static IReadOnlyList<string> AvailableStaffEmailFilters { get; } = Array.AsReadOnly(
         new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", NoAvailability });
     internal const string SendEmail = "send-email";
+    internal const string CustomEmailPrefix = SendEmail + " custom ";
 
     internal static IReadOnlyDictionary<string, string> Pages { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

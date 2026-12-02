@@ -55,6 +55,11 @@ namespace Schedule_Creator_V2.Services.Email
                     "SignatureClosing"
                 };
 
+        internal static void RegisterPrefilledImage(IEmailInputs input, string propertyName, string source, string defaultValue)
+        {
+            ImagePickerStates.GetOrCreateValue(input)[propertyName] = new ImagePickerState(defaultValue, source);
+        }
+
 
         // =========================================================
         // FORM BUILDING

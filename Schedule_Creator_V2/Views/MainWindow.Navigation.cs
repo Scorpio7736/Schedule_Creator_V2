@@ -13,7 +13,7 @@ public partial class MainWindow
         RemoveStaffSelection? staffSelection = null, AvailabilityPrefill? availability = null,
         BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,
         JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null, string? viewScheduleName = null,
-        string? availableStaffEmailFilter = null)
+        string? availableStaffEmailFilter = null, CustomEmailDraft? customEmail = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -31,7 +31,7 @@ public partial class MainWindow
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),
             NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff(staffSelection)),
             NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List(availableStaffEmailFilter)),
-            NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email()),
+            NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email(null, customEmail)),
             _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page.")
         };
     }
@@ -113,6 +113,7 @@ public partial class MainWindow
         BuildScheduleDraft? buildSchedule = null;
         string? viewScheduleName = null;
         string? availableStaffEmailFilter = null;
+        CustomEmailDraft? customEmail = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -254,8 +255,15 @@ public partial class MainWindow
 
                 page = NavigationProtocol.AvailableStaffEmails;
             }
+            else if (request.StartsWith(NavigationProtocol.CustomEmailPrefix, StringComparison.Ordinal))
+            {
+                customEmail = JsonSerializer.Deserialize<CustomEmailDraft>(
+                    request[NavigationProtocol.CustomEmailPrefix.Length..]) ?? throw new JsonException();
+                Services.Email.CustomEmailDraftService.Validate(customEmail, requireComplete: false);
+                page = NavigationProtocol.SendEmail;
+            }
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
         {
             await writer.WriteLineAsync("Invalid page prefill request.".AsMemory(), timeout.Token)
                 .ConfigureAwait(false);
@@ -265,7 +273,7 @@ public partial class MainWindow
 
         string response = await Dispatcher.InvokeAsync(
                 () => NavigateFromTerminalAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter,
-                    jobHours, buildSchedule, viewScheduleName, availableStaffEmailFilter),
+                    jobHours, buildSchedule, viewScheduleName, availableStaffEmailFilter, customEmail),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -275,7 +283,7 @@ public partial class MainWindow
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
         RemoveStaffSelection? staffSelection, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
         DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule,
-        string? viewScheduleName, string? availableStaffEmailFilter)
+        string? viewScheduleName, string? availableStaffEmailFilter, CustomEmailDraft? customEmail)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -296,7 +304,7 @@ public partial class MainWindow
 
             Activate();
             await OpenPageAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule,
-                viewScheduleName, availableStaffEmailFilter);
+                viewScheduleName, availableStaffEmailFilter, customEmail);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

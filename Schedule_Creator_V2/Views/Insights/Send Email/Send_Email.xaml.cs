@@ -1,5 +1,7 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
+using Schedule_Creator_V2.Models.Constants;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Email;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -41,6 +43,11 @@ namespace Schedule_Creator_V2
         }
 
         public Send_Email(IEnumerable<int>? preselectedStaffIds)
+            : this(preselectedStaffIds, null)
+        {
+        }
+
+        internal Send_Email(IEnumerable<int>? preselectedStaffIds, CustomEmailDraft? draft)
         {
             InitializeComponent();
 
@@ -64,6 +71,19 @@ namespace Schedule_Creator_V2
                 EmailTypeService
                     .CreateEmailTypes();
 
+            if (draft is not null)
+            {
+                var (to, cc) = CustomEmailDraftService.ResolveRecipients(
+                    draft, RecipientSelections.Select(recipient => recipient.Staff));
+                var toIds = to.Select(staff => staff.id).ToHashSet();
+                var ccIds = cc.Select(staff => staff.id).ToHashSet();
+                foreach (var recipient in RecipientSelections)
+                {
+                    recipient.IsTo = toIds.Contains(recipient.Staff.id);
+                    recipient.IsCc = ccIds.Contains(recipient.Staff.id);
+                }
+            }
+
             DataContext =
                 this;
 
@@ -73,6 +93,26 @@ namespace Schedule_Creator_V2
             EmailInputFormService
                 .ShowNoEmailTypeSelectedMessage(
                     EmailInputFieldsPanel);
+
+            if (draft is not null)
+            {
+                currentEmailType = CustomEmailDraftService.Apply(
+                    EmailTypes.Single(type => type.displayName == CustomEmailDraftService.TemplateName), draft);
+                if (draft.Appearance?.GetValueOrDefault("--header-image") is { } headerImage)
+                {
+                    EmailInputFormService.RegisterPrefilledImage(currentEmailType.inputs.OfType<CustomHeaderInputs>().Single(),
+                        nameof(CustomHeaderInputs.HeaderImageUrl), headerImage, EmailImageSources.Default_HeaderImage);
+                }
+
+                if (draft.Appearance?.GetValueOrDefault("--footer-image") is { } footerImage)
+                {
+                    EmailInputFormService.RegisterPrefilledImage(currentEmailType.inputs.OfType<CustomFooterInputs>().Single(),
+                        nameof(CustomFooterInputs.FooterLogoSource), footerImage, EmailImageSources.Default_FooterImage);
+                }
+
+                EmailTypeComboBox.SelectedItem = currentEmailType;
+                RebuildEmailEditor();
+            }
         }
 
 

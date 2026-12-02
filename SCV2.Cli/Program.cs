@@ -22,6 +22,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
     Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
     Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
+    Console.WriteLine("  SCV2 open send-email custom [--to <display-name>] [--subject <text>] [--body <text>]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -44,6 +45,10 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
     Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
     Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
+    Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
+    Console.WriteLine("       Custom options: --to-id <id>, --cc <display-name>, --cc-id <id>, --heading <text>, --greeting <text>");
+    Console.WriteLine("       Custom layout: " + string.Join(", ", Schedule_Creator_V2.Services.Email.CustomEmailDraftService.AppearanceFlags));
+    Console.WriteLine("       --headerimg is an alias for --header-image. Images accept a local file or HTTP(S) URL.");
     Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
     return 0;
 }
@@ -116,6 +121,11 @@ if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var sched
 if (args is ["schedule", "export", .. var scheduleExportOptions])
 {
     return ScheduleCommand.Export(scheduleExportOptions);
+}
+
+if (args is ["email", "draft", "custom", .. var customEmailOptions])
+{
+    return CustomEmailCommand.Export(customEmailOptions);
 }
 
 if (args is not ["open", var pageName, .. var options])
@@ -201,6 +211,9 @@ if (options.Length > 0)
                 }
 
                 request = NavigationProtocol.AvailableStaffEmailsPrefix + JsonSerializer.Serialize(filter);
+                break;
+            case NavigationProtocol.SendEmail when options[0] == "custom":
+                request = NavigationProtocol.CustomEmailPrefix + JsonSerializer.Serialize(CustomEmailCommand.Parse(options[1..]).Draft);
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

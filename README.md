@@ -277,6 +277,23 @@ Fields are `staff-id`, `first-name`, `middle-name`, `last-name`, `position`, `em
 
 Each command applies the filter and loads the results in the desktop page. Omit the filter to choose it in the app.
 
+### Draft a custom email
+
+```powershell
+& $scv2 open send-email custom --to "Availability Tester" --subject "Tower update" --body "Thanks for covering Friday."
+& $scv2 email draft custom --to "Availability Tester" --subject "Tower update" --body "Thanks for covering Friday." --out ".\tower-update.eml"
+```
+
+The GUI opens the Custom editor with the supplied fields for review. The terminal creates an unsent `.eml` file without opening a mail client. Repeat `--to` or `--cc` for multiple staff. Use `--to-id` or `--cc-id` to select by staff ID. `--heading` and `--greeting` override the template defaults. The heading defaults to the subject.
+
+Both commands also accept:
+
+- Header: `--organization`, `--header-label`, `--header-subtitle`, `--header-image` (alias `--headerimg`).
+- Signature: `--signature-closing`, `--sender-name`, `--sender-title`, `--sender-organization`, `--sender-email`, `--sender-phone`.
+- Footer: `--footer-organization`, `--footer-website-label`, `--footer-website-url`, `--footer-text`, `--footer-image`.
+
+Image flags accept a local image file or an HTTP(S) URL. Optional sections such as announcements and requests can be added in the editor.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:
