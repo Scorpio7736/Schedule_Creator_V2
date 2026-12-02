@@ -1,0 +1,94 @@
+using Schedule_Creator_V2.Models.Records;
+using Schedule_Creator_V2.Navigation;
+
+namespace Schedule_Creator_V2.Services.Email;
+
+internal static class CustomEmailSections
+{
+    internal static IReadOnlyDictionary<string, string[]> Fields { get; } =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["image"] = ["--image-source", "--image-alt-text"],
+            ["announcements"] = ["--announcements-label", "--announcements-intro", "--announcement"],
+            ["request"] = ["--request-label", "--request-title", "--request-body", "--request-button", "--request-link"],
+            ["attachments"] = ["--attachments-label", "--attachments-intro", "--attachment"]
+        };
+
+    internal static bool CanRepeat(string option) => option is "--announcement" or "--attachment";
+
+    internal static void Validate(CustomEmailSectionDraft[] sections, bool requireComplete)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var section in sections)
+        {
+            if (section is null || section.Name is null || !Fields.TryGetValue(section.Name, out var fields)
+                || !seen.Add(section.Name) || section.Inputs is null)
+            {
+                throw new ArgumentException("Add each Custom Email section at most once. Available sections: image, announcements, request, attachments.");
+            }
+
+            foreach (var (flag, values) in section.Inputs)
+            {
+                if (!fields.Contains(flag) || values is not { Length: > 0 }
+                    || (!CanRepeat(flag) && values.Length != 1)
+                    || values.Any(value => string.IsNullOrWhiteSpace(value)
+                        || value.TrimStart().StartsWith("[[RICH_TEXT_HTML]]", StringComparison.Ordinal)))
+                {
+                    throw new ArgumentException($"Invalid value for '{flag}' in the {section.Name} section.");
+                }
+            }
+
+            if (requireComplete && section.Name == "image" && !section.Inputs.ContainsKey("--image-source"))
+            {
+                throw new ArgumentException("Supply --image-source when exporting an Image section.");
+            }
+
+            if (requireComplete && section.Name == "request"
+                && section.Inputs.ContainsKey("--request-button") != section.Inputs.ContainsKey("--request-link"))
+            {
+                throw new ArgumentException("A request button requires both --request-button and --request-link.");
+            }
+        }
+    }
+
+    internal static void Apply(EmailType custom, CustomEmailSectionDraft[] sections)
+    {
+        foreach (var section in sections)
+        {
+            var option = EmailSectionService.GetAvailableSections(custom).Single(item =>
+                string.Equals(item.DisplayName, section.Name, StringComparison.OrdinalIgnoreCase));
+            EmailSectionService.AddSection(custom, option);
+            int index = custom.inputs.FindIndex(input => option.InputType.IsInstanceOfType(input));
+            string? Value(string flag) => section.Inputs.GetValueOrDefault(flag)?[0];
+            custom.inputs[index] = custom.inputs[index] switch
+            {
+                CustomImageInputs image => image with
+                {
+                    ImageSource = Value("--image-source") ?? image.ImageSource,
+                    ImageAltText = Value("--image-alt-text") ?? image.ImageAltText
+                },
+                CustomAnnouncementsInputs announcements => announcements with
+                {
+                    AnnouncementsLabel = Value("--announcements-label") ?? announcements.AnnouncementsLabel,
+                    AnnouncementsIntro = Value("--announcements-intro") ?? announcements.AnnouncementsIntro,
+                    AnnouncementsList = section.Inputs.GetValueOrDefault("--announcement")?.ToList() ?? announcements.AnnouncementsList
+                },
+                CustomRequestInputs request => request with
+                {
+                    RequestLabel = Value("--request-label") ?? request.RequestLabel,
+                    RequestTitle = Value("--request-title") ?? request.RequestTitle,
+                    RequestBody = Value("--request-body") ?? request.RequestBody,
+                    RequestButton = Value("--request-button") ?? request.RequestButton,
+                    RequestLink = Value("--request-link") ?? request.RequestLink
+                },
+                CustomAttachmentsInputs attachments => attachments with
+                {
+                    AttachmentsLabel = Value("--attachments-label") ?? attachments.AttachmentsLabel,
+                    AttachmentsIntro = Value("--attachments-intro") ?? attachments.AttachmentsIntro,
+                    AttachmentsList = section.Inputs.GetValueOrDefault("--attachment")?.ToList() ?? attachments.AttachmentsList
+                },
+                _ => throw new InvalidOperationException($"Unsupported section '{section.Name}'.")
+            };
+        }
+    }
+}

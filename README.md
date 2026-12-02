@@ -292,7 +292,23 @@ Both commands also accept:
 - Signature: `--signature-closing`, `--sender-name`, `--sender-title`, `--sender-organization`, `--sender-email`, `--sender-phone`.
 - Footer: `--footer-organization`, `--footer-website-label`, `--footer-website-url`, `--footer-text`, `--footer-image`.
 
-Image flags accept a local image file or an HTTP(S) URL. Optional sections such as announcements and requests can be added in the editor.
+Image flags accept a local image file or an HTTP(S) URL.
+
+Add one or more optional sections with repeated `--section <name>`. Each section can appear once. Its input flags can appear anywhere in the command.
+
+| Section | Input flags |
+| --- | --- |
+| `image` | `--image-source`, `--image-alt-text` |
+| `announcements` | `--announcements-label`, `--announcements-intro`, repeatable `--announcement` |
+| `request` | `--request-label`, `--request-title`, `--request-body`, `--request-button`, `--request-link` |
+| `attachments` | `--attachments-label`, `--attachments-intro`, repeatable `--attachment` |
+
+```powershell
+& $scv2 open send-email custom --subject "Tower update" --section announcements --announcement "Training is Friday" --section request --request-title "Please RSVP"
+& $scv2 email draft custom --to "Availability Tester" --subject "Tower update" --body "Updates for this week." --section attachments --attachment "Training handout.pdf" --out ".\tower-update.eml"
+```
+
+The Attachments section lists filenames in the body. Attach files separately in the mail client. A terminal Image section requires `--image-source`, and a Request button requires both its text and link.
 
 ### Database setup
 

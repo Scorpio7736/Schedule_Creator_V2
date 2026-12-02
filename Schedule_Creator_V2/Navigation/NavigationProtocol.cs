@@ -32,7 +32,9 @@ internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection S
 internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
 internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
 internal sealed record CustomEmailDraft(string? Subject, string? Body, string? Heading, string? Greeting,
-    RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null);
+    RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null,
+    CustomEmailSectionDraft[]? Sections = null);
+internal sealed record CustomEmailSectionDraft(string Name, Dictionary<string, string[]> Inputs);
 internal sealed record BuildScheduleDraft(string Name, bool Generate, AutoGenShiftTemplate[] Templates, int[] ExcludedStaffIds);
 internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
 {

@@ -51,6 +51,8 @@ internal static class CustomEmailCommand
     {
         var fields = new Dictionary<string, string>();
         var appearance = new Dictionary<string, string>();
+        var sections = new HashSet<string>(StringComparer.Ordinal);
+        var sectionInputs = new Dictionary<string, List<string>>();
         var to = new List<RemoveStaffSelection>();
         var cc = new List<RemoveStaffSelection>();
         for (int i = 0; i < options.Length; i += 2)
@@ -66,7 +68,29 @@ internal static class CustomEmailCommand
             }
 
             string value = options[i + 1];
-            if (option is "--to" or "--to-id" or "--cc" or "--cc-id")
+            if (option == "--section")
+            {
+                string name = value.Trim().ToLowerInvariant();
+                if (!CustomEmailSections.Fields.ContainsKey(name) || !sections.Add(name))
+                {
+                    throw new ArgumentException($"Unknown or repeated section '{value}'. Choose image, announcements, request, or attachments.");
+                }
+            }
+            else if (CustomEmailSections.Fields.Values.Any(flags => flags.Contains(option)))
+            {
+                if (!sectionInputs.TryGetValue(option, out var values))
+                {
+                    values = [];
+                    sectionInputs.Add(option, values);
+                }
+                else if (!CustomEmailSections.CanRepeat(option))
+                {
+                    throw new ArgumentException($"Option '{option}' can only be supplied once.");
+                }
+
+                values.Add(option == "--image-source" ? CustomEmailDraftService.NormalizeImageArgument(value) : value);
+            }
+            else if (option is "--to" or "--to-id" or "--cc" or "--cc-id")
             {
                 string selector = option.EndsWith("-id", StringComparison.Ordinal) ? "--staff-id" : "--name";
                 (option.StartsWith("--to", StringComparison.Ordinal) ? to : cc)
@@ -89,9 +113,20 @@ internal static class CustomEmailCommand
             }
         }
 
+        foreach (var (section, flags) in CustomEmailSections.Fields)
+        {
+            if (!sections.Contains(section) && flags.Any(sectionInputs.ContainsKey))
+            {
+                throw new ArgumentException($"Add --section {section} to use its input options.");
+            }
+        }
+
+        var selectedSections = sections.Select(section => new CustomEmailSectionDraft(section,
+            CustomEmailSections.Fields[section].Where(sectionInputs.ContainsKey)
+                .ToDictionary(flag => flag, flag => sectionInputs[flag].ToArray()))).ToArray();
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
-            fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance);
+            fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections);
         CustomEmailDraftService.Validate(draft, requireComplete: export);
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))

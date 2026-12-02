@@ -43,6 +43,8 @@ internal static class CustomEmailDraftService
         {
             throw new ArgumentException("Unknown Custom Email appearance option.");
         }
+
+        CustomEmailSections.Validate(draft.Sections ?? [], requireComplete);
     }
 
     internal static (Staff[] To, Staff[] Cc) ResolveRecipients(CustomEmailDraft draft, IEnumerable<Staff> roster)
@@ -99,6 +101,7 @@ internal static class CustomEmailDraftService
             FooterLogoSource = Appearance("--footer-image") is { } logoImage
                 ? EmailContentService.ResolveImageSource(logoImage) : footer.FooterLogoSource
         };
+        CustomEmailSections.Apply(custom, draft.Sections ?? []);
         return custom;
     }
 
