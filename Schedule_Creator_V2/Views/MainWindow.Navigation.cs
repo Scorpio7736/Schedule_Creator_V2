@@ -12,7 +12,7 @@ public partial class MainWindow
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
         BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,
-        JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null)
+        JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null, string? viewScheduleName = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -27,7 +27,7 @@ public partial class MainWindow
             NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off(daysOffFilter)),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings(jobHours)),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
-            NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule()),
+            NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),
             NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff()),
             NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List()),
             NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email()),
@@ -110,6 +110,7 @@ public partial class MainWindow
         DaysOffFilter? daysOffFilter = null;
         JobHoursDraft? jobHours = null;
         BuildScheduleDraft? buildSchedule = null;
+        string? viewScheduleName = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -228,6 +229,17 @@ public partial class MainWindow
 
                 page = NavigationProtocol.BuildSchedule;
             }
+            else if (request.StartsWith(NavigationProtocol.ViewSchedulePrefix, StringComparison.Ordinal))
+            {
+                viewScheduleName = JsonSerializer.Deserialize<string>(request[NavigationProtocol.ViewSchedulePrefix.Length..]);
+                if (string.IsNullOrWhiteSpace(viewScheduleName)
+                    || viewScheduleName.Trim().Length > Services.Scheduling.ScheduleService.MaxScheduleNameLength)
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.ViewSchedule;
+            }
         }
         catch (JsonException)
         {
@@ -239,7 +251,7 @@ public partial class MainWindow
 
         string response = await Dispatcher.InvokeAsync(
                 () => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter,
-                    jobHours, buildSchedule),
+                    jobHours, buildSchedule, viewScheduleName),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -248,7 +260,8 @@ public partial class MainWindow
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
         RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
-        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule)
+        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule,
+        string? viewScheduleName)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -268,7 +281,8 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule);
+            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule,
+                viewScheduleName);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

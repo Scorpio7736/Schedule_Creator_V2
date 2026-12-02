@@ -76,6 +76,7 @@ internal static class NavigationProtocol
     internal const string BuildSchedule = "build-schedule";
     internal const string BuildSchedulePrefix = BuildSchedule + " ";
     internal const string ViewSchedule = "view-schedule";
+    internal const string ViewSchedulePrefix = ViewSchedule + " ";
     internal const string StaffLookup = "staff-lookup";
     internal const string AvailableStaffEmails = "available-staff-emails";
     internal const string SendEmail = "send-email";

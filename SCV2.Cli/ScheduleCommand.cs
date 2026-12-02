@@ -12,6 +12,159 @@ namespace SCV2.Cli;
 
 internal static class ScheduleCommand
 {
+    internal static int Export(string[] options)
+    {
+        string name;
+        string? requestedPath;
+        bool useSaveDialog;
+        try
+        {
+            (name, requestedPath, useSaveDialog) = options switch
+            {
+                ["--name", var value, "--out", var path] => (ParseViewName(["--name", value]), path, false),
+                ["--out", var path, "--name", var value] => (ParseViewName(["--name", value]), path, false),
+                ["--name", var value, "--save-dialog"] => (ParseViewName(["--name", value]), null, true),
+                ["--save-dialog", "--name", var value] => (ParseViewName(["--name", value]), null, true),
+                _ when options.Contains("--save-dialog") =>
+                    throw new ArgumentException("Use --name <schedule> --save-dialog without --out."),
+                _ => (ParseViewName(options), null, false)
+            };
+            if (requestedPath is not null && (string.IsNullOrWhiteSpace(requestedPath)
+                || requestedPath.StartsWith("--", StringComparison.Ordinal)
+                || !string.Equals(Path.GetExtension(requestedPath), ".png", StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ArgumentException("Provide a .png file path for --out.");
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            StaffCommand.ConfigureDatabase();
+            name = ScheduleService.ResolveScheduleName(name, ScheduleService.GetScheduleNames());
+            string currentDirectory = Directory.GetCurrentDirectory();
+            string? output = useSaveDialog
+                ? null
+                : Path.GetFullPath(requestedPath ?? ScheduleImageExportService.BuildFileName(name), currentDirectory);
+            if (output is not null && File.Exists(output))
+            {
+                Console.Error.WriteLine($"A file already exists at '{output}'. Choose another --out path.");
+                return 1;
+            }
+
+            var result = new TaskCompletionSource<(string Path, byte[] Png)?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var renderer = new Thread(() =>
+            {
+                try
+                {
+                    string? chosenPath = useSaveDialog
+                        ? ScheduleImageExportService.ChooseNewPngPath(name, currentDirectory)
+                        : output;
+                    result.SetResult(chosenPath is null ? null
+                        : (chosenPath, ScheduleImageExportService.CreateSavedSchedulePng(name)));
+                }
+                catch (Exception ex)
+                {
+                    result.SetException(ex);
+                }
+            });
+            renderer.SetApartmentState(ApartmentState.STA);
+            renderer.Start();
+            if (result.Task.GetAwaiter().GetResult() is not { } export)
+            {
+                Console.Error.WriteLine("Cancelled. No image was saved.");
+                return 1;
+            }
+
+            using (var file = new FileStream(export.Path, FileMode.CreateNew, FileAccess.Write))
+            {
+                file.Write(export.Png);
+            }
+
+            Console.WriteLine(export.Path);
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException or IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not export the schedule. {ex.Message}");
+            return 1;
+        }
+    }
+
+    internal static int Read(string action, string[] options)
+    {
+        string? requestedName;
+        try
+        {
+            requestedName = action == "view" ? ParseViewName(options) : null;
+            if (requestedName is null && options.Length != 0)
+            {
+                throw new ArgumentException("Schedule list takes no options.");
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            StaffCommand.ConfigureDatabase();
+            var names = ScheduleService.GetScheduleNames();
+            if (requestedName is null)
+            {
+                Console.WriteLine(names.Count == 0
+                    ? "No saved schedules."
+                    : string.Join(Environment.NewLine, names.Order(StringComparer.OrdinalIgnoreCase)));
+                return 0;
+            }
+
+            string name = ScheduleService.ResolveScheduleName(requestedName, names);
+            var shifts = ScheduleService.GetSchedule(name);
+            if (shifts.Count == 0)
+            {
+                throw new KeyNotFoundException($"No saved shifts found for '{name}'.");
+            }
+
+            var staffNames = shifts.Where(shift => shift.staffID.HasValue).Select(shift => shift.staffID!.Value)
+                .Distinct().ToDictionary(id => id, ScheduleService.GetStaffDisplayName);
+            Console.WriteLine($"{name} ({shifts.Count} shifts)");
+            Console.WriteLine("Day\tStart\tEnd\tStaff");
+            foreach (var shift in shifts.OrderBy(row => ((int)row.dayOfWeek + 6) % 7)
+                .ThenBy(row => row.startTime).ThenBy(row => row.endTime).ThenBy(row => row.staffID))
+            {
+                string staff = shift.staffID is int id ? staffNames[id] : "Unassigned";
+                Console.WriteLine(FormattableString.Invariant(
+                    $"{shift.dayOfWeek}\t{shift.startTime:HH:mm}\t{shift.endTime:HH:mm}\t{staff}"));
+            }
+
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    internal static string ParseViewName(string[] options)
+    {
+        if (options is not ["--name", var name] || name.StartsWith("--", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Provide --name with the saved schedule name. Run SCV2 schedule list to see saved names.");
+        }
+
+        ScheduleService.ValidateScheduleName(name);
+        return name.Trim();
+    }
+
     internal static int Generate(string[] options)
     {
         string? decision = options.LastOrDefault() is "--y" or "--n" or "--dry-run" ? options[^1] : null;

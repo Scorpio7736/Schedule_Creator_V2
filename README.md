@@ -225,6 +225,30 @@ The first GUI command fills the schedule name for manual editing. The second gen
 
 Generation uses the app's default shift templates and saved Job Hours. To supply your own templates, repeat `--shift` with values such as `leadership=14:45-17:45` and `any-staff=14:45-18:15`. Add `--exclude-staff-id <id>` for each staff member to exclude.
 
+### View a saved schedule
+
+```powershell
+& $scv2 schedule list
+& $scv2 open view-schedule --name "Winter Schedule"
+& $scv2 schedule view --name "Winter Schedule"
+```
+
+Use a name from `schedule list`. The GUI opens the selected saved schedule. The terminal prints each shift's day, hours, and assigned staff, with open shifts marked **Unassigned**. These commands are read-only.
+
+To save a PNG without opening the app:
+
+```powershell
+& $scv2 schedule export --name "Winter Schedule" --out ".\winter-schedule.png"
+```
+
+Omit `--out` to save a PNG named after the schedule in the current directory. The command prints the full output path and preserves existing files. In the GUI, use **Download Image** on the View Schedule page.
+
+To choose the folder and filename in Windows Save As, use `--save-dialog` in place of `--out`:
+
+```powershell
+& $scv2 schedule export --name "Winter Schedule" --save-dialog
+```
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

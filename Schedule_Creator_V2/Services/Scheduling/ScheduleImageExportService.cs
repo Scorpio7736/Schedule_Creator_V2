@@ -3,11 +3,57 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 
 namespace Schedule_Creator_V2.Services.Scheduling
 {
     public static class ScheduleImageExportService
     {
+        internal static SaveFileDialog CreateSaveDialog(string? scheduleName) => new()
+        {
+            Title = "Save Schedule Image",
+            Filter = "PNG Image (*.png)|*.png",
+            DefaultExt = ".png",
+            AddExtension = true,
+            FileName = BuildFileName(scheduleName)
+        };
+
+        internal static string? ChooseNewPngPath(string scheduleName, string initialDirectory)
+        {
+            var dialog = CreateSaveDialog(scheduleName);
+            dialog.InitialDirectory = initialDirectory;
+            dialog.OverwritePrompt = false;
+            dialog.FileOk += (_, args) =>
+            {
+                string? problem = !string.Equals(Path.GetExtension(dialog.FileName), ".png", StringComparison.OrdinalIgnoreCase)
+                    ? "Choose a filename ending in .png."
+                    : File.Exists(dialog.FileName) ? "A file with that name already exists. Choose a different filename." : null;
+                if (problem is not null)
+                {
+                    args.Cancel = true;
+                    MessageBox.Show(problem, dialog.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
+
+            return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
+        internal static byte[] CreateSavedSchedulePng(string scheduleName)
+        {
+            var page = new View_Schedule(scheduleName);
+            var grid = page.ScheduleGrid;
+            if (grid.Items.Count == 0)
+            {
+                throw new KeyNotFoundException($"No saved shifts found for '{scheduleName}'.");
+            }
+
+            double width = grid.Columns
+                .Where(column => column.Visibility == Visibility.Visible)
+                .Sum(column => Math.Max(column.MinWidth, 220));
+            ArrangeGridForExport(grid, width, CalculateImageHeight(grid));
+            return CreatePng(grid);
+        }
+
         // =========================================================
         // CREATE PNG
         // =========================================================

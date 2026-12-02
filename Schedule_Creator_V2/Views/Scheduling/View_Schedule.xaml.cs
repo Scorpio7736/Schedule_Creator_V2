@@ -1,5 +1,4 @@
-﻿using Microsoft.Win32;
-using Schedule_Creator_V2.Models;
+﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services.Scheduling;
 using System.IO;
@@ -16,13 +15,22 @@ namespace Schedule_Creator_V2
         private readonly Dictionary<int, string>
             _staffNameCache = new();
 
-        public View_Schedule()
+        public View_Schedule() : this(null)
+        {
+        }
+
+        internal View_Schedule(string? name)
         {
             InitializeComponent();
 
-            ScheduleComboBox.ItemsSource = ScheduleService.GetScheduleNames();
+            var names = ScheduleService.GetScheduleNames();
+            ScheduleComboBox.ItemsSource = names;
 
             HideAllScheduleColumns();
+            if (name is not null)
+            {
+                ScheduleComboBox.SelectedItem = ScheduleService.ResolveScheduleName(name, names);
+            }
         }
 
         /// <summary>
@@ -409,27 +417,7 @@ namespace Schedule_Creator_V2
                 return;
             }
 
-            SaveFileDialog saveDialog =
-                new SaveFileDialog
-                {
-                    Title =
-                        "Save Schedule Image",
-
-                    Filter =
-                        "PNG Image (*.png)|*.png",
-
-                    DefaultExt =
-                        ".png",
-
-                    AddExtension =
-                        true,
-
-                    FileName =
-    ScheduleImageExportService
-        .BuildFileName(
-            ScheduleComboBox.SelectedItem
-                as string)
-                };
+            var saveDialog = ScheduleImageExportService.CreateSaveDialog(ScheduleComboBox.SelectedItem as string);
 
             if (saveDialog.ShowDialog() !=
                 true)

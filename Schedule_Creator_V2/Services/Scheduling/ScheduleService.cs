@@ -29,6 +29,14 @@ namespace Schedule_Creator_V2.Services.Scheduling
                 .ReadAllScheduleNames();
         }
 
+        internal static string ResolveScheduleName(string name, IReadOnlyList<string> names)
+        {
+            string requested = name.Trim();
+            return names.FirstOrDefault(saved => string.Equals(saved, requested, StringComparison.Ordinal))
+                ?? names.FirstOrDefault(saved => string.Equals(saved, requested, StringComparison.OrdinalIgnoreCase))
+                ?? throw new KeyNotFoundException($"No saved schedule named '{requested}'.");
+        }
+
 
         public static bool ScheduleNameExists(
             string scheduleName)
