@@ -196,6 +196,22 @@ Both commands accept a name or `--staff-id <id>`, and either a single date or an
 
 Filter by one staff member or one date. Use `--staff-id <id>` in place of `--name` if the display name is shared. These commands read saved entries and need no confirmation.
 
+### Job hours
+
+```powershell
+& $scv2 open job-hours
+& $scv2 open job-hours set --range Monday=09:00-17:00
+& $scv2 open job-hours remove --day Monday
+& $scv2 open job-hours reset
+
+& $scv2 job-hours list
+& $scv2 job-hours set --range Monday=09:00-17:00
+& $scv2 job-hours remove --day Monday
+& $scv2 job-hours reset
+```
+
+The GUI commands open the Job Hours page and show any proposed changes for review before saving. Terminal `set` updates the specified days, `remove` clears the specified days, and `reset` clears the whole week. Repeat `--range` or `--day` to change multiple days. Terminal writes prompt `Continue [Y/N]: ` and accept a final `--y` or `--n`.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

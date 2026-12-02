@@ -30,6 +30,19 @@ internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
 internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
 internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
+internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
+{
+    internal bool IsValid => Hours is not null && Days is not null && (Action switch
+    {
+        "set" => Hours.Length > 0 && Days.Length == 0
+            && Hours.All(row => row is not null && Enum.IsDefined(row.dayOfWeek) && row.openingTime < row.closingTime)
+            && Hours.Select(row => row.dayOfWeek).Distinct().Count() == Hours.Length,
+        "remove" => Hours.Length == 0 && Days.Length > 0
+            && Days.All(day => Enum.IsDefined(day)) && Days.Distinct().Count() == Days.Length,
+        "reset" => Hours.Length == 0 && Days.Length == 0,
+        _ => false
+    });
+}
 internal sealed record BelayCertificationDraft(RemoveStaffSelection Staff, DateOnly? CertifiedOn, DateOnly? ExpiresOn)
 {
     internal static readonly DateOnly DefaultCertifiedOn = new(2000, 1, 1);
@@ -57,6 +70,7 @@ internal static class NavigationProtocol
     internal const string ViewDaysOff = "view-days-off";
     internal const string ViewDaysOffPrefix = ViewDaysOff + " ";
     internal const string JobHours = "job-hours";
+    internal const string JobHoursPrefix = JobHours + " ";
     internal const string BuildSchedule = "build-schedule";
     internal const string ViewSchedule = "view-schedule";
     internal const string StaffLookup = "staff-lookup";

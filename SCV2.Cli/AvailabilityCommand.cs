@@ -116,19 +116,24 @@ internal static class AvailabilityCommand
                 throw new ArgumentException("Expected --range followed by a day and time range.");
             }
 
-            var parts = options[i + 1].Split(['=', '-']);
-            if (parts.Length != 3
-                || !Enum.GetNames<DayOfWeek>().Contains(parts[0], StringComparer.OrdinalIgnoreCase)
-                || !TimeOnly.TryParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
-                || !TimeOnly.TryParseExact(parts[2], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
-                || start >= end)
-            {
-                throw new ArgumentException($"Invalid range '{options[i + 1]}'. Use Monday=09:00-12:00 with the start before the end.");
-            }
-
-            ranges.Add(new AvailabilityRange(Enum.Parse<DayOfWeek>(parts[0], ignoreCase: true), start, end));
+            ranges.Add(ParseRange(options[i + 1]));
         }
 
         return new AvailabilityPrefill(action, selection, ranges.ToArray());
+    }
+
+    internal static AvailabilityRange ParseRange(string value)
+    {
+        var parts = value.Split(['=', '-']);
+        if (parts.Length != 3
+            || !Enum.GetNames<DayOfWeek>().Contains(parts[0], StringComparer.OrdinalIgnoreCase)
+            || !TimeOnly.TryParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            || !TimeOnly.TryParseExact(parts[2], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
+            || start >= end)
+        {
+            throw new ArgumentException($"Invalid range '{value}'. Use Monday=09:00-12:00 with the start before the end.");
+        }
+
+        return new AvailabilityRange(Enum.Parse<DayOfWeek>(parts[0], ignoreCase: true), start, end);
     }
 }
