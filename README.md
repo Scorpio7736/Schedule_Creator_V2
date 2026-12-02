@@ -337,6 +337,16 @@ Repeat `--announcement` to replace the preset's sample list. Use `--announcement
 
 `--schedule` fills the default subject and renders the saved schedule as an embedded PNG. You can instead supply `--image-source` and your own `--subject`. The date flags replace the subtitle placeholders. Use `--request-link` to activate the preset's **View Schedule** button. The built-in image and request fields need no `--section` flag. Terminal export creates an unsent draft.
 
+### Choose how to open an email draft
+
+Finish an `open send-email <preset>` command with one of these flags:
+
+- `--preview` opens the SCV2 editor and its preview window.
+- `--preview-only` opens only the preview window. The command finishes when you close it.
+- `--outlook` opens an unsent message through the same Windows `.eml` association as **Generate Email**. Use Outlook (new) as the default app for `.eml` files.
+
+These options also work with `email draft <preset>` in place of `--out`. Preview modes can run without recipients. Outlook requires a To recipient.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

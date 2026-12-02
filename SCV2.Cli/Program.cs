@@ -53,6 +53,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
     Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
     Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
+    Console.WriteLine("       Finish an email command with --preview, --preview-only, or --outlook to open it instead of using --out.");
     Console.WriteLine("       Schedule Announcement also accepts --image-source, --image-alt-text and the request fields below.");
     Console.WriteLine("       Interview Offer positions: " + string.Join(", ", Schedule_Creator_V2.Models.Records.InterviewJobCatalog.Jobs.Select(job => job.Title)));
     Console.WriteLine("       Custom options: --to-id <id>, --cc <display-name>, --cc-id <id>, --heading <text>, --greeting <text>");
@@ -141,7 +142,12 @@ if (args is ["schedule", "export", .. var scheduleExportOptions])
 if (args is ["email", "draft", var emailPreset, .. var emailOptions]
     && CustomEmailDraftService.GetTemplateName(emailPreset) is { } emailTemplate)
 {
-    return CustomEmailCommand.Export(emailTemplate, emailOptions);
+    if (!CustomEmailCommand.IsLaunchOption(emailOptions.LastOrDefault()))
+    {
+        return CustomEmailCommand.Export(emailTemplate, emailOptions);
+    }
+
+    args = ["open", "send-email", emailPreset, .. emailOptions];
 }
 
 if (args is not ["open", var pageName, .. var options])
@@ -231,8 +237,15 @@ if (options.Length > 0)
             case NavigationProtocol.SendEmail:
                 string template = CustomEmailDraftService.GetTemplateName(options[0])
                     ?? throw new ArgumentException("Choose custom, interview-offer, announcements, or schedule-announcement.");
-                request = NavigationProtocol.EmailDraftPrefix + options[0] + " "
-                    + JsonSerializer.Serialize(CustomEmailCommand.Parse(template, options[1..]).Draft);
+                string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
+                string[] emailFields = launch is null ? options[1..] : options[1..^1];
+                if (launch is "--preview-only" or "--outlook")
+                {
+                    return CustomEmailCommand.Export(template, emailFields, launch);
+                }
+
+                request = NavigationProtocol.EmailDraftPrefix + (launch == "--preview" ? "preview " : string.Empty) + options[0] + " "
+                    + JsonSerializer.Serialize(CustomEmailCommand.Parse(template, emailFields, launch: launch).Draft);
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

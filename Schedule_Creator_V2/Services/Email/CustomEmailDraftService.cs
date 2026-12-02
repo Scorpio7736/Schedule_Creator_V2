@@ -28,7 +28,7 @@ internal static class CustomEmailDraftService
             "--signature-closing", "--sender-name", "--sender-title", "--sender-organization", "--sender-email", "--sender-phone",
             "--footer-organization", "--footer-website-label", "--footer-website-url", "--footer-text", "--footer-image" });
 
-    internal static void Validate(CustomEmailDraft draft, bool requireComplete)
+    internal static void Validate(CustomEmailDraft draft, bool requireComplete, bool requireRecipient = true)
     {
         if (draft.To is null || draft.Cc is null || draft.To.Concat(draft.Cc).Any(selector =>
             selector is not { StaffId: > 0, Name: null }
@@ -43,7 +43,7 @@ internal static class CustomEmailDraftService
         }
 
         bool interview = draft.Template == InterviewOfferTemplate;
-        if (requireComplete && draft.To.Length == 0 && (draft.ToAddresses?.Length ?? 0) == 0)
+        if (requireComplete && requireRecipient && draft.To.Length == 0 && (draft.ToAddresses?.Length ?? 0) == 0)
         {
             throw new ArgumentException("Provide at least one To recipient.");
         }

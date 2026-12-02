@@ -465,26 +465,7 @@ namespace Schedule_Creator_V2
                     .ApplyInputValues(
                         EmailInputFieldsPanel);
 
-                string subject =
-                    EmailContentService
-                        .BuildSubject(
-                            selectedEmailType);
-
-                string htmlBody =
-                    BuildRenderedHtmlBody(
-                        selectedEmailType);
-
-                EmailPreviewWindow previewWindow =
-                    new EmailPreviewWindow(
-                        subject,
-                        htmlBody)
-                    {
-                        Owner =
-                            Window.GetWindow(
-                                this)
-                    };
-
-                previewWindow.Show();
+                ShowDraftPreview(Window.GetWindow(this));
             }
             catch (Exception exception)
             {
@@ -495,6 +476,16 @@ namespace Schedule_Creator_V2
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+        }
+
+        internal void ShowDraftPreview(Window? owner)
+        {
+            var email = currentEmailType ?? throw new InvalidOperationException("Select an email type before previewing.");
+            var preview = new EmailPreviewWindow(EmailContentService.BuildSubject(email), BuildRenderedHtmlBody(email))
+            {
+                Owner = owner
+            };
+            preview.Show();
         }
 
 

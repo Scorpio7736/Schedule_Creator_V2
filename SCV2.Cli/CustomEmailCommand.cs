@@ -8,13 +8,15 @@ namespace SCV2.Cli;
 
 internal static class CustomEmailCommand
 {
-    internal static int Export(string template, string[] options)
+    internal static bool IsLaunchOption(string? option) => option is "--preview" or "--preview-only" or "--outlook";
+
+    internal static int Export(string template, string[] options, string? launch = null)
     {
         CustomEmailDraft draft;
         string? output;
         try
         {
-            (draft, output) = Parse(template, options, export: true);
+            (draft, output) = Parse(template, options, export: launch is null, launch: launch);
         }
         catch (ArgumentException ex)
         {
@@ -24,15 +26,15 @@ internal static class CustomEmailCommand
 
         try
         {
-            string path = Path.GetFullPath(output!);
-            if (File.Exists(path))
+            string? path = output is null ? null : Path.GetFullPath(output);
+            if (path is not null && File.Exists(path))
             {
                 Console.Error.WriteLine($"A file already exists at '{path}'. Choose another --out path.");
                 return 1;
             }
 
             var roster = new List<Schedule_Creator_V2.Models.Staff>();
-            if (draft.To.Length > 0 || draft.Cc.Length > 0)
+            if (draft.To.Length > 0 || draft.Cc.Length > 0 || draft.Schedule?.Name is not null)
             {
                 StaffCommand.ConfigureDatabase();
                 roster = EmailStaffService.LoadStaff();
@@ -41,20 +43,33 @@ internal static class CustomEmailCommand
             var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, roster);
             var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == draft.Template);
             CustomEmailDraftService.Apply(custom, draft);
-            EmlEmailService.SaveNewDraft(path, to, cc, EmailContentService.BuildSubject(custom),
-                EmailContentService.BuildHtmlBody(custom));
-            Console.WriteLine(path);
+            string subject = EmailContentService.BuildSubject(custom);
+            string html = EmailContentService.BuildHtmlBody(custom);
+            if (launch == "--preview-only")
+            {
+                Schedule_Creator_V2.EmailPreviewWindow.ShowStandalone(subject, html);
+            }
+            else if (launch == "--outlook")
+            {
+                Console.WriteLine(EmlEmailService.CreateAndOpenEmail(to, cc, subject, html));
+            }
+            else
+            {
+                EmlEmailService.SaveNewDraft(path!, to, cc, subject, html);
+                Console.WriteLine(path);
+            }
             return 0;
         }
         catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
             or ArgumentException or KeyNotFoundException or IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Could not save the email draft. {ex.Message}");
+            Console.Error.WriteLine($"Could not complete the email action. {ex.Message}");
             return 1;
         }
     }
 
-    internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false)
+    internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false,
+        string? launch = null)
     {
         bool interviewOffer = template == CustomEmailDraftService.InterviewOfferTemplate;
         bool scheduleAnnouncement = template == CustomEmailDraftService.ScheduleAnnouncementTemplate;
@@ -162,8 +177,9 @@ internal static class CustomEmailCommand
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
-            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule);
-        CustomEmailDraftService.Validate(draft, requireComplete: export);
+            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule, OpenPreview: launch == "--preview");
+        CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
+            requireRecipient: export || launch == "--outlook");
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
         {

@@ -257,21 +257,29 @@ public partial class MainWindow
             }
             else if (request.StartsWith(NavigationProtocol.EmailDraftPrefix, StringComparison.Ordinal))
             {
-                int separator = request.IndexOf(' ', NavigationProtocol.EmailDraftPrefix.Length);
+                int presetStart = NavigationProtocol.EmailDraftPrefix.Length;
+                bool preview = request.AsSpan(presetStart).StartsWith("preview ", StringComparison.Ordinal);
+                if (preview)
+                {
+                    presetStart += "preview ".Length;
+                }
+
+                int separator = request.IndexOf(' ', presetStart);
                 if (separator < 0)
                 {
                     throw new JsonException();
                 }
 
-                string preset = request[NavigationProtocol.EmailDraftPrefix.Length..separator];
+                string preset = request[presetStart..separator];
                 string template = Services.Email.CustomEmailDraftService.GetTemplateName(preset) ?? throw new JsonException();
                 customEmail = JsonSerializer.Deserialize<CustomEmailDraft>(request[(separator + 1)..]) ?? throw new JsonException();
-                if (customEmail.Template != template)
+                if (customEmail.Template != template || customEmail.OpenPreview != preview)
                 {
                     throw new JsonException();
                 }
 
-                Services.Email.CustomEmailDraftService.Validate(customEmail, requireComplete: false);
+                Services.Email.CustomEmailDraftService.Validate(customEmail,
+                    requireComplete: customEmail.OpenPreview, requireRecipient: false);
                 page = NavigationProtocol.SendEmail;
             }
         }
@@ -315,8 +323,18 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule,
-                viewScheduleName, availableStaffEmailFilter, customEmail);
+            if (customEmail?.OpenPreview == true)
+            {
+                var editor = new Send_Email(null, customEmail);
+                await NavigateToPageAsync(editor);
+                editor.ShowDraftPreview(this);
+            }
+            else
+            {
+                await OpenPageAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter,
+                    jobHours, buildSchedule, viewScheduleName, availableStaffEmailFilter, customEmail);
+            }
+
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)
