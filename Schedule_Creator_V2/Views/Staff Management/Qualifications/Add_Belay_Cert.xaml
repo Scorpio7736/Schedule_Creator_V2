@@ -502,6 +502,7 @@
                                               DisplayMemberPath="displayName"/>
 
                                     <TextBlock Margin="1,6,0,0"
+                                               x:Name="CertificationStatus"
                                                Text="Choose the staff member whose certification is being updated."
                                                FontSize="12"
                                                TextWrapping="Wrap"

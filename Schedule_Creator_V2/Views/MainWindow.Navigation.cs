@@ -10,7 +10,8 @@ namespace Schedule_Creator_V2;
 public partial class MainWindow
 {
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
-        RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null)
+        RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
+        BelayCertificationDraft? belay = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -19,7 +20,7 @@ public partial class MainWindow
             NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
             NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(remove)),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
-            NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert()),
+            NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off()),
             NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off()),
             NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off()),
@@ -103,6 +104,7 @@ public partial class MainWindow
         EditStaffPrefill? edit = null;
         RemoveStaffSelection? remove = null;
         AvailabilityPrefill? availability = null;
+        BelayCertificationDraft? belay = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -150,6 +152,21 @@ public partial class MainWindow
 
                 page = NavigationProtocol.AddAvailability;
             }
+            else if (request.StartsWith(NavigationProtocol.BelayCertificationPrefix, StringComparison.Ordinal))
+            {
+                belay = JsonSerializer.Deserialize<BelayCertificationDraft>(
+                    request[NavigationProtocol.BelayCertificationPrefix.Length..]);
+                if (belay is not { Staff: not null }
+                    || (belay.CertifiedOn is null) != (belay.ExpiresOn is null)
+                    || belay.CertifiedOn > belay.ExpiresOn
+                    || (belay.Staff is not { StaffId: > 0, Name: null }
+                        && (belay.Staff.StaffId is not null || string.IsNullOrWhiteSpace(belay.Staff.Name))))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.AddBelayCertification;
+            }
         }
         catch (JsonException)
         {
@@ -159,7 +176,7 @@ public partial class MainWindow
             return;
         }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability),
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -167,7 +184,7 @@ public partial class MainWindow
     }
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
-        RemoveStaffSelection? remove, AvailabilityPrefill? availability)
+        RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -187,7 +204,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability);
+            await OpenPageAsync(page, staff, edit, remove, availability, belay);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

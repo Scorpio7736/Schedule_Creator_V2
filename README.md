@@ -156,6 +156,17 @@ Use these commands to review the same changes in the app before selecting **Save
 & $scv2 open add-availability reset --name "Availability Tester"
 ```
 
+### Set or remove belay certification
+
+```powershell
+& $scv2 open add-belay-certification set --name "Availability Tester" --certified-on 2026-12-01 --expires-on 2027-12-01
+& $scv2 open add-belay-certification remove --name "Availability Tester"
+& $scv2 belay set --name "Availability Tester" --certified-on 2026-12-01 --expires-on 2027-12-01
+& $scv2 belay remove --name "Availability Tester"
+```
+
+The GUI commands select the staff member and prepare the form. Use **Save Certification** or **Remove Certification** to apply the change. The terminal commands prompt `Continue [Y/N]: ` and accept a final `--y` to proceed or `--n` to cancel. Each command also accepts `--staff-id <id>`. Omitting a date when setting a certification uses the app's default of `2000-01-01` for certification and `2100-01-01` for expiration. Removal clears both dates.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

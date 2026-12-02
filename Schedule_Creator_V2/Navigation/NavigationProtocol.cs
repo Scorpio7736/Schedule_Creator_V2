@@ -3,6 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Models;
 
 namespace Schedule_Creator_V2.Navigation;
 
@@ -10,9 +11,29 @@ internal sealed record AddStaffPrefill(
     string? FirstName, string? MiddleName, string? LastName, Positions? Position, string? Email);
 
 internal sealed record EditStaffPrefill(int StaffId, AddStaffPrefill Changes);
-internal sealed record RemoveStaffSelection(int? StaffId, string? Name);
+internal sealed record RemoveStaffSelection(int? StaffId, string? Name)
+{
+    internal Staff Resolve(IEnumerable<Staff> staff)
+    {
+        var matches = staff.Where(member => StaffId is int id
+            ? member.id == id
+            : string.Equals(member.displayName, Name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        return matches.Count switch
+        {
+            1 => matches[0],
+            0 => throw new KeyNotFoundException($"No staff member found for {Name ?? $"ID {StaffId}"}."),
+            _ => throw new KeyNotFoundException($"Multiple staff members match '{Name}'. Use --staff-id.")
+        };
+    }
+}
 internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly End);
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
+internal sealed record BelayCertificationDraft(RemoveStaffSelection Staff, DateOnly? CertifiedOn, DateOnly? ExpiresOn)
+{
+    internal static readonly DateOnly DefaultCertifiedOn = new(2000, 1, 1);
+    internal static readonly DateOnly DefaultExpiresOn = new(2100, 1, 1);
+    internal bool IsCertified => CertifiedOn.HasValue;
+}
 
 internal static class NavigationProtocol
 {
@@ -26,6 +47,7 @@ internal static class NavigationProtocol
     internal const string AddAvailability = "add-availability";
     internal const string AvailabilityPrefillPrefix = AddAvailability + " ";
     internal const string AddBelayCertification = "add-belay-certification";
+    internal const string BelayCertificationPrefix = AddBelayCertification + " ";
     internal const string AddDaysOff = "add-days-off";
     internal const string RemoveDaysOff = "remove-days-off";
     internal const string ViewDaysOff = "view-days-off";

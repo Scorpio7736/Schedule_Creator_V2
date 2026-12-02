@@ -13,6 +13,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
     Console.WriteLine("  SCV2 open remove-staff [--staff-id <id> | --name <display-name>]");
     Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
+    Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -20,6 +21,9 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
     Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
     Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
+    Console.WriteLine("  SCV2 belay set (--staff-id <id> | --name <display-name>)");
+    Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
+    Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
     Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
     return 0;
 }
@@ -52,6 +56,11 @@ if (args is ["staff", "remove", .. var removeOptions])
 if (args is ["availability", var availabilityAction, .. var availabilityOptions])
 {
     return AvailabilityCommand.Run(availabilityAction, availabilityOptions);
+}
+
+if (args is ["belay", var belayAction, .. var belayOptions])
+{
+    return BelayCommand.Run(belayAction, belayOptions);
 }
 
 if (args is not ["open", var pageName, .. var options])
@@ -90,6 +99,10 @@ if (options.Length > 0)
             case NavigationProtocol.AddAvailability:
                 var availability = AvailabilityCommand.Parse(options[0], options[1..]);
                 request = NavigationProtocol.AvailabilityPrefillPrefix + JsonSerializer.Serialize(availability);
+                break;
+            case NavigationProtocol.AddBelayCertification:
+                var belay = BelayCommand.Parse(options[0], options[1..]);
+                request = NavigationProtocol.BelayCertificationPrefix + JsonSerializer.Serialize(belay);
                 break;
             default:
                 throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");

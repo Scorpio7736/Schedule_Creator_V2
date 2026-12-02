@@ -28,9 +28,9 @@ namespace Schedule_Creator_V2.Services.Database
         private static SqlParameter StaffField(string name, string? value) =>
             new(name, SqlDbType.NVarChar) { Value = (object?)value ?? DBNull.Value };
 
-        public static void UpdateBelayCert(int id, bool isBelayCertified, DateOnly? certifiedOn = null, DateOnly? expiresOn = null)
+        public static bool UpdateBelayCert(int id, bool isBelayCertified, DateOnly? certifiedOn = null, DateOnly? expiresOn = null)
         {
-            ExecuteNonQuery(
+            return ExecuteNonQuery(
                 Queries.UpdateBelayCert,
                 new SqlParameter("@id", id),
                 new SqlParameter("@belayCert", isBelayCertified.ToString()),
@@ -41,7 +41,7 @@ namespace Schedule_Creator_V2.Services.Database
                 new SqlParameter(
                     "@expiresOn",
                     expiresOn.HasValue ? (object)expiresOn.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value
-                    ));
+                    )) > 0;
         }
 
     }

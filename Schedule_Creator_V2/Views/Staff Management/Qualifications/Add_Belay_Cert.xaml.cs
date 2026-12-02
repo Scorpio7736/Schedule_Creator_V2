@@ -1,5 +1,6 @@
 ﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,10 +12,28 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Add_Belay_Cert : Page
     {
-        public Add_Belay_Cert()
+        public Add_Belay_Cert() : this(null)
+        {
+        }
+
+        internal Add_Belay_Cert(BelayCertificationDraft? draft)
         {
             InitializeComponent();
-            StaffSelector.ItemsSource = DatabaseRead.ReadStaff();
+            var staff = DatabaseRead.ReadStaff();
+            StaffSelector.ItemsSource = staff;
+            if (draft is null)
+            {
+                return;
+            }
+
+            StaffSelector.SelectedItem = draft.Staff.Resolve(staff);
+            CertDatePicker.SelectedDate = draft.CertifiedOn?.ToDateTime(TimeOnly.MinValue);
+            ExpireDatePicker.SelectedDate = draft.ExpiresOn?.ToDateTime(TimeOnly.MinValue);
+            string defaultStatus = CertificationStatus.Text;
+            CertificationStatus.Text = draft.IsCertified
+                ? "Review the dates, then select Save Certification."
+                : "Review the selected staff member, then select Remove Certification.";
+            StaffSelector.SelectionChanged += (_, _) => CertificationStatus.Text = defaultStatus;
         }
 
         private PageInputsAndLabels GetPageInputsAndLabels()
@@ -46,7 +65,7 @@ namespace Schedule_Creator_V2
 
                 if (CertDatePicker.SelectedDate == null)
                 {
-                    startDate = new DateOnly(2000, 1, 1);
+                    startDate = BelayCertificationDraft.DefaultCertifiedOn;
                 }
                 else
                 {
@@ -55,14 +74,20 @@ namespace Schedule_Creator_V2
 
                 if (ExpireDatePicker.SelectedDate == null)
                 {
-                    endDate = new DateOnly(2100, 1, 1);
+                    endDate = BelayCertificationDraft.DefaultExpiresOn;
                 }
                 else
                 {
                     endDate = DateOnly.FromDateTime(ExpireDatePicker.SelectedDate.Value);
                 }
 
-                DatabaseUpdate.UpdateBelayCert(
+                if (endDate < startDate)
+                {
+                    Messages.Display(new Message("The expiration date must be on or after the certification date.", "Invalid Dates"));
+                    return;
+                }
+
+                bool saved = DatabaseUpdate.UpdateBelayCert(
                     ((Staff)StaffSelector.SelectedItem).id,
                     true,
                     startDate,
@@ -70,7 +95,9 @@ namespace Schedule_Creator_V2
                     );
 
 
-                Messages.Display(new Message($"Belay certification added from {startDate} - {endDate}", "Belay Cert Added"));
+                Messages.Display(saved
+                    ? new Message($"Belay certification added from {startDate} - {endDate}", "Belay Cert Added")
+                    : new Message("That staff member is no longer in the database.", "Staff Not Found"));
             }
             else
             {
@@ -92,7 +119,10 @@ namespace Schedule_Creator_V2
 
             if (inputsAndLabels.CheckIfNulls())
             {
-                DatabaseUpdate.UpdateBelayCert(((Staff)StaffSelector.SelectedItem).id, false);
+                bool removed = DatabaseUpdate.UpdateBelayCert(((Staff)StaffSelector.SelectedItem).id, false);
+                Messages.Display(removed
+                    ? new Message("Belay certification removed", "Belay Cert Removed")
+                    : new Message("That staff member is no longer in the database.", "Staff Not Found"));
 
             }
             else
@@ -100,7 +130,6 @@ namespace Schedule_Creator_V2
                 new ErrorMaker(inputsAndLabels).MakeError();
             }
 
-            Messages.Display(new Message("Belay certification removed", "Belay Cert Removed"));
 
             inputsAndLabels.ResetAll();
         }
