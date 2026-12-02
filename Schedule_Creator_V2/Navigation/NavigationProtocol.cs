@@ -90,8 +90,7 @@ internal static class NavigationProtocol
     internal static IReadOnlyList<string> AvailableStaffEmailFilters { get; } = Array.AsReadOnly(
         new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", NoAvailability });
     internal const string SendEmail = "send-email";
-    internal const string CustomEmailPrefix = SendEmail + " custom ";
-    internal const string InterviewOfferPrefix = SendEmail + " interview-offer ";
+    internal const string EmailDraftPrefix = SendEmail + " ";
 
     internal static IReadOnlyDictionary<string, string> Pages { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

@@ -319,6 +319,15 @@ The Attachments section lists filenames in the body. Attach files separately in 
 
 Repeat `--job` for multiple positions. Use `--to-email` or `--cc-email` for applicants or other recipients outside the staff roster. The staff name and ID flags still work. The preset supplies its default subject, header, body, and position when you omit them. Review the invitation availability placeholders in the default body or replace the body with `--body` before using the draft. Terminal export creates an unsent `.eml`.
 
+### Draft an Announcements email
+
+```powershell
+& $scv2 open send-email announcements --to "Availability Tester" --subject "Tower updates" --announcement "Training is Friday." --announcement "Check the new schedule."
+& $scv2 email draft announcements --to "Availability Tester" --subject "Tower updates" --announcement "Training is Friday." --out ".\announcements.eml"
+```
+
+Repeat `--announcement` to replace the preset's sample list. Use `--announcements-label` or `--announcements-intro` to override the section heading and introduction. Terminal export requires a subject, a To recipient, and at least one announcement. The GUI can open the preset with any of those fields left for you to fill in.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

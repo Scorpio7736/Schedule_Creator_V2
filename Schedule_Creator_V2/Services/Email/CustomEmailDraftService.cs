@@ -11,6 +11,15 @@ internal static class CustomEmailDraftService
 {
     internal const string TemplateName = "Custom";
     internal const string InterviewOfferTemplate = "Interview Offer";
+    internal const string AnnouncementsTemplate = "Announcements";
+
+    internal static string? GetTemplateName(string key) => key switch
+    {
+        "custom" => TemplateName,
+        "interview-offer" => InterviewOfferTemplate,
+        "announcements" => AnnouncementsTemplate,
+        _ => null
+    };
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
         new[] { "--organization", "--header-label", "--header-subtitle", "--header-image",
             "--signature-closing", "--sender-name", "--sender-title", "--sender-organization", "--sender-email", "--sender-phone",
@@ -25,7 +34,7 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide valid staff recipients.");
         }
 
-        if (draft.Template is not (TemplateName or InterviewOfferTemplate))
+        if (draft.Template is not (TemplateName or InterviewOfferTemplate or AnnouncementsTemplate))
         {
             throw new ArgumentException("Unknown email draft preset.");
         }
@@ -36,7 +45,8 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide at least one To recipient.");
         }
 
-        if (requireComplete && !interview && (string.IsNullOrWhiteSpace(draft.Subject) || string.IsNullOrWhiteSpace(draft.Body)))
+        if (requireComplete && draft.Template == TemplateName
+            && (string.IsNullOrWhiteSpace(draft.Subject) || string.IsNullOrWhiteSpace(draft.Body)))
         {
             throw new ArgumentException("A Custom terminal draft requires --subject and --body.");
         }
@@ -58,9 +68,15 @@ internal static class CustomEmailDraftService
         }
 
         CustomEmailSections.Validate(draft.Sections ?? [], requireComplete);
+        if (draft.Template != TemplateName
+            && draft.Appearance?.Keys.Any(flag => flag.StartsWith("--footer-", StringComparison.Ordinal)) == true)
+        {
+            throw new ArgumentException("This preset uses its built-in footer.");
+        }
+
         if (interview)
         {
-            if (draft.Sections is { Length: > 0 } || draft.Appearance?.Keys.Any(flag => flag.StartsWith("--footer-", StringComparison.Ordinal)) == true)
+            if (draft.Sections is { Length: > 0 })
             {
                 throw new ArgumentException("Interview Offer uses its built-in sections and footer.");
             }
@@ -82,6 +98,20 @@ internal static class CustomEmailDraftService
         else if (draft.Jobs is { Length: > 0 } || draft.ToAddresses is { Length: > 0 } || draft.CcAddresses is { Length: > 0 })
         {
             throw new ArgumentException("Job and direct email address options apply to Interview Offer.");
+        }
+
+        if (draft.Template == AnnouncementsTemplate)
+        {
+            if (draft.Sections?.Any(section => section.Name != "announcements") == true)
+            {
+                throw new ArgumentException("The Announcements preset accepts only its built-in announcements section.");
+            }
+
+            if (requireComplete && (string.IsNullOrWhiteSpace(draft.Subject)
+                || draft.Sections?.Any(section => section.Inputs.ContainsKey("--announcement")) != true))
+            {
+                throw new ArgumentException("An Announcements terminal draft requires --subject and at least one --announcement.");
+            }
         }
     }
 
@@ -150,6 +180,13 @@ internal static class CustomEmailDraftService
             var selected = custom.inputs.OfType<InterviewJobSelectionInputs>().Single().SelectedJobs;
             selected.Clear();
             selected.AddRange(InterviewJobCatalog.Resolve(draft.Jobs).Select(job => job.Title));
+        }
+
+        if (draft.Template == AnnouncementsTemplate && draft.Sections is [var section])
+        {
+            int announcementIndex = custom.inputs.FindIndex(input => input is CustomAnnouncementsInputs);
+            custom.inputs[announcementIndex] = CustomEmailSections.ApplyAnnouncements(
+                (CustomAnnouncementsInputs)custom.inputs[announcementIndex], section);
         }
 
         if (footerIndex < 0)

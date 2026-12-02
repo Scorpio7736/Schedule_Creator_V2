@@ -67,12 +67,7 @@ internal static class CustomEmailSections
                     ImageSource = Value("--image-source") ?? image.ImageSource,
                     ImageAltText = Value("--image-alt-text") ?? image.ImageAltText
                 },
-                CustomAnnouncementsInputs announcements => announcements with
-                {
-                    AnnouncementsLabel = Value("--announcements-label") ?? announcements.AnnouncementsLabel,
-                    AnnouncementsIntro = Value("--announcements-intro") ?? announcements.AnnouncementsIntro,
-                    AnnouncementsList = section.Inputs.GetValueOrDefault("--announcement")?.ToList() ?? announcements.AnnouncementsList
-                },
+                CustomAnnouncementsInputs announcements => ApplyAnnouncements(announcements, section),
                 CustomRequestInputs request => request with
                 {
                     RequestLabel = Value("--request-label") ?? request.RequestLabel,
@@ -91,4 +86,12 @@ internal static class CustomEmailSections
             };
         }
     }
+
+    internal static CustomAnnouncementsInputs ApplyAnnouncements(
+        CustomAnnouncementsInputs announcements, CustomEmailSectionDraft section) => announcements with
+        {
+            AnnouncementsLabel = section.Inputs.GetValueOrDefault("--announcements-label")?[0] ?? announcements.AnnouncementsLabel,
+            AnnouncementsIntro = section.Inputs.GetValueOrDefault("--announcements-intro")?[0] ?? announcements.AnnouncementsIntro,
+            AnnouncementsList = section.Inputs.GetValueOrDefault("--announcement")?.ToList() ?? announcements.AnnouncementsList
+        };
 }

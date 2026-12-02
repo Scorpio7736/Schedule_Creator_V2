@@ -255,15 +255,18 @@ public partial class MainWindow
 
                 page = NavigationProtocol.AvailableStaffEmails;
             }
-            else if (request.StartsWith(NavigationProtocol.CustomEmailPrefix, StringComparison.Ordinal)
-                || request.StartsWith(NavigationProtocol.InterviewOfferPrefix, StringComparison.Ordinal))
+            else if (request.StartsWith(NavigationProtocol.EmailDraftPrefix, StringComparison.Ordinal))
             {
-                bool interview = request.StartsWith(NavigationProtocol.InterviewOfferPrefix, StringComparison.Ordinal);
-                string prefix = interview ? NavigationProtocol.InterviewOfferPrefix : NavigationProtocol.CustomEmailPrefix;
-                customEmail = JsonSerializer.Deserialize<CustomEmailDraft>(
-                    request[prefix.Length..]) ?? throw new JsonException();
-                if (customEmail.Template != (interview ? Services.Email.CustomEmailDraftService.InterviewOfferTemplate
-                    : Services.Email.CustomEmailDraftService.TemplateName))
+                int separator = request.IndexOf(' ', NavigationProtocol.EmailDraftPrefix.Length);
+                if (separator < 0)
+                {
+                    throw new JsonException();
+                }
+
+                string preset = request[NavigationProtocol.EmailDraftPrefix.Length..separator];
+                string template = Services.Email.CustomEmailDraftService.GetTemplateName(preset) ?? throw new JsonException();
+                customEmail = JsonSerializer.Deserialize<CustomEmailDraft>(request[(separator + 1)..]) ?? throw new JsonException();
+                if (customEmail.Template != template)
                 {
                     throw new JsonException();
                 }

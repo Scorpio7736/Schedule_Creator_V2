@@ -7,13 +7,13 @@ namespace SCV2.Cli;
 
 internal static class CustomEmailCommand
 {
-    internal static int Export(string[] options, bool interviewOffer = false)
+    internal static int Export(string template, string[] options)
     {
         CustomEmailDraft draft;
         string? output;
         try
         {
-            (draft, output) = Parse(options, export: true, interviewOffer: interviewOffer);
+            (draft, output) = Parse(template, options, export: true);
         }
         catch (ArgumentException ex)
         {
@@ -53,8 +53,9 @@ internal static class CustomEmailCommand
         }
     }
 
-    internal static (CustomEmailDraft Draft, string? Output) Parse(string[] options, bool export = false, bool interviewOffer = false)
+    internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false)
     {
+        bool interviewOffer = template == CustomEmailDraftService.InterviewOfferTemplate;
         var fields = new Dictionary<string, string>();
         var appearance = new Dictionary<string, string>();
         var sections = new HashSet<string>(StringComparer.Ordinal);
@@ -130,6 +131,11 @@ internal static class CustomEmailCommand
             }
         }
 
+        if (template == CustomEmailDraftService.AnnouncementsTemplate)
+        {
+            sections.Add("announcements");
+        }
+
         foreach (var (section, flags) in CustomEmailSections.Fields)
         {
             if (!sections.Contains(section) && flags.Any(sectionInputs.ContainsKey))
@@ -144,8 +150,7 @@ internal static class CustomEmailCommand
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
-            interviewOffer ? CustomEmailDraftService.InterviewOfferTemplate : CustomEmailDraftService.TemplateName,
-            jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray());
+            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray());
         CustomEmailDraftService.Validate(draft, requireComplete: export);
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
