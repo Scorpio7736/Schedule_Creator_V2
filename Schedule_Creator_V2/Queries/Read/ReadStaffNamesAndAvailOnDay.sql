@@ -12,4 +12,4 @@ INNER JOIN
 ON
     s.id = a.id
 WHERE
-    a.dayOfTheWeek = @day;
+    a.dayOfTheWeek = @day OR (@day = 0 AND a.dayOfTheWeek = 7);

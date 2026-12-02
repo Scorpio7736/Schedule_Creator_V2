@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Models.Records;
 
 namespace Schedule_Creator_V2.Navigation;
 
@@ -30,6 +31,7 @@ internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
 internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
 internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
+internal sealed record BuildScheduleDraft(string Name, bool Generate, AutoGenShiftTemplate[] Templates, int[] ExcludedStaffIds);
 internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
 {
     internal bool IsValid => Hours is not null && Days is not null && (Action switch
@@ -72,6 +74,7 @@ internal static class NavigationProtocol
     internal const string JobHours = "job-hours";
     internal const string JobHoursPrefix = JobHours + " ";
     internal const string BuildSchedule = "build-schedule";
+    internal const string BuildSchedulePrefix = BuildSchedule + " ";
     internal const string ViewSchedule = "view-schedule";
     internal const string StaffLookup = "staff-lookup";
     internal const string AvailableStaffEmails = "available-staff-emails";

@@ -12,7 +12,7 @@ public partial class MainWindow
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null,
         BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,
-        JobHoursDraft? jobHours = null)
+        JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -26,7 +26,7 @@ public partial class MainWindow
             NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off(daysOff)),
             NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off(daysOffFilter)),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings(jobHours)),
-            NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule()),
+            NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule()),
             NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff()),
             NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List()),
@@ -109,6 +109,7 @@ public partial class MainWindow
         DaysOffDraft? daysOff = null;
         DaysOffFilter? daysOffFilter = null;
         JobHoursDraft? jobHours = null;
+        BuildScheduleDraft? buildSchedule = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -209,17 +210,36 @@ public partial class MainWindow
 
                 page = NavigationProtocol.JobHours;
             }
+            else if (request.StartsWith(NavigationProtocol.BuildSchedulePrefix, StringComparison.Ordinal))
+            {
+                buildSchedule = JsonSerializer.Deserialize<BuildScheduleDraft>(
+                    request[NavigationProtocol.BuildSchedulePrefix.Length..]);
+                if (buildSchedule is not { Templates: not null, ExcludedStaffIds: not null }
+                    || string.IsNullOrWhiteSpace(buildSchedule.Name)
+                    || buildSchedule.Name.Trim().Length > Services.Scheduling.ScheduleService.MaxScheduleNameLength
+                    || buildSchedule.Templates.Length > Services.ScheduleGeneratorService.MaxShiftsPerDay
+                    || buildSchedule.Templates.Any(shift => shift is null || shift.startTime >= shift.endTime
+                        || !Enum.IsDefined(shift.shiftType))
+                    || buildSchedule.ExcludedStaffIds.Any(id => id <= 0)
+                    || (!buildSchedule.Generate && (buildSchedule.Templates.Length > 0 || buildSchedule.ExcludedStaffIds.Length > 0)))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.BuildSchedule;
+            }
         }
         catch (JsonException)
         {
-            await writer.WriteLineAsync("Invalid staff prefill request.".AsMemory(), timeout.Token)
+            await writer.WriteLineAsync("Invalid page prefill request.".AsMemory(), timeout.Token)
                 .ConfigureAwait(false);
             await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
             return;
         }
 
         string response = await Dispatcher.InvokeAsync(
-                () => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours),
+                () => NavigateFromTerminalAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter,
+                    jobHours, buildSchedule),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -228,7 +248,7 @@ public partial class MainWindow
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
         RemoveStaffSelection? remove, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
-        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours)
+        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -248,10 +268,14 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours);
+            await OpenPageAsync(page, staff, edit, remove, availability, belay, daysOff, daysOffFilter, jobHours, buildSchedule);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)
+        {
+            return ex.Message;
+        }
+        catch (InvalidOperationException ex) when (buildSchedule is not null)
         {
             return ex.Message;
         }

@@ -1,5 +1,6 @@
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
+using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.Services.Scheduling;
 using System.Collections.ObjectModel;
@@ -13,18 +14,34 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Build_Schedule : Page
     {
-        private const int MAX_SCHEDULE_ROWS = 10;
+        private const int MAX_SCHEDULE_ROWS = ScheduleGeneratorService.MaxShiftsPerDay;
 
         private readonly ObservableCollection<BuildScheduleRow> _rows =
             new ObservableCollection<BuildScheduleRow>();
 
-        public Build_Schedule()
+        public Build_Schedule() : this(null)
+        {
+        }
+
+        internal Build_Schedule(BuildScheduleDraft? draft)
         {
             InitializeComponent();
 
             ScheduleGrid.ItemsSource = _rows;
 
+            var generated = draft is { Generate: true }
+                ? ScheduleGeneratorService.GenerateDraft(draft.Name, draft.Templates, draft.ExcludedStaffIds)
+                : null;
             SetAvailCol();
+            ScheduleNameBox.MaxLength = ScheduleService.MaxScheduleNameLength;
+            if (draft is not null)
+            {
+                ScheduleNameBox.Text = draft.Name;
+                if (generated is not null)
+                {
+                    LoadGeneratedScheduleIntoGrid(generated);
+                }
+            }
         }
 
         // =========================================================

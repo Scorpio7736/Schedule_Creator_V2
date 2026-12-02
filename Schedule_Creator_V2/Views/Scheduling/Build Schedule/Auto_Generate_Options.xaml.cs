@@ -1,4 +1,4 @@
-using Schedule_Creator_V2.Models;
+﻿using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services;
@@ -111,31 +111,10 @@ namespace Schedule_Creator_V2
 
         private void LoadDefaultShifts()
         {
-            /*
-             * Current tower-style defaults.
-             *
-             * The user can edit/delete these before generating.
-             */
-
-            AddShift(
-                new TimeOnly(14, 45),
-                new TimeOnly(17, 45),
-                AutoGenShiftType.Leadership);
-
-            AddShift(
-                new TimeOnly(17, 30),
-                new TimeOnly(20, 15),
-                AutoGenShiftType.Leadership);
-
-            AddShift(
-                new TimeOnly(14, 45),
-                new TimeOnly(18, 15),
-                AutoGenShiftType.AnyStaff);
-
-            AddShift(
-                new TimeOnly(16, 45),
-                new TimeOnly(20, 15),
-                AutoGenShiftType.AnyStaff);
+            foreach (var shift in ScheduleGeneratorService.DefaultShiftTemplates)
+            {
+                AddShift(shift.startTime, shift.endTime, shift.shiftType);
+            }
         }
 
         // =========================================================

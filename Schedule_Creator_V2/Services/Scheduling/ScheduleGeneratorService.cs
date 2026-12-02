@@ -2,11 +2,46 @@
 using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services.Database;
+using Schedule_Creator_V2.Services.Scheduling;
 
 namespace Schedule_Creator_V2.Services
 {
     public static class ScheduleGeneratorService
     {
+        internal const int MaxShiftsPerDay = 10;
+
+        internal static IReadOnlyList<AutoGenShiftTemplate> DefaultShiftTemplates { get; } =
+            Array.AsReadOnly<AutoGenShiftTemplate>(
+            [
+                new(new TimeOnly(14, 45), new TimeOnly(17, 45), AutoGenShiftType.Leadership),
+                new(new TimeOnly(17, 30), new TimeOnly(20, 15), AutoGenShiftType.Leadership),
+                new(new TimeOnly(14, 45), new TimeOnly(18, 15), AutoGenShiftType.AnyStaff),
+                new(new TimeOnly(16, 45), new TimeOnly(20, 15), AutoGenShiftType.AnyStaff)
+            ]);
+
+        internal static List<ScheduleRow> GenerateDraft(string name, AutoGenShiftTemplate[] templates, int[] excludedStaffIds)
+        {
+            ScheduleService.ValidateScheduleName(name);
+            if (ScheduleService.ScheduleNameExists(name))
+            {
+                throw new InvalidOperationException($"A schedule named '{name}' already exists.");
+            }
+
+            var generated = AutoGenerateSchedule(name, templates.Length == 0 ? DefaultShiftTemplates : templates,
+                excludedStaffIds.ToHashSet());
+            if (generated.Count == 0)
+            {
+                throw new InvalidOperationException("No shifts were generated. Check the job hours and shift templates.");
+            }
+
+            if (generated.GroupBy(row => row.dayOfWeek).Any(day => day.Count() > MaxShiftsPerDay))
+            {
+                throw new InvalidOperationException($"The builder supports at most {MaxShiftsPerDay} shifts per day.");
+            }
+
+            return generated;
+        }
+
         // =========================================================
         // INTERNAL SHIFT REPRESENTATION
         // =========================================================

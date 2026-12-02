@@ -1,9 +1,8 @@
-USE Schedule_Creator_V2
-
 SELECT
 	s.id,
 	s.position,
 	CASE a.dayOfTheWeek
+    WHEN 0 THEN 'Sunday'
     WHEN 1 THEN 'Monday'
     WHEN 2 THEN 'Tuesday'
     WHEN 3 THEN 'Wednesday'

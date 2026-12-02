@@ -212,6 +212,19 @@ Filter by one staff member or one date. Use `--staff-id <id>` in place of `--nam
 
 The GUI commands open the Job Hours page and show any proposed changes for review before saving. Terminal `set` updates the specified days, `remove` clears the specified days, and `reset` clears the whole week. Repeat `--range` or `--day` to change multiple days. Terminal writes prompt `Continue [Y/N]: ` and accept a final `--y` or `--n`.
 
+### Build a schedule
+
+```powershell
+& $scv2 open build-schedule --name "Winter Draft"
+& $scv2 open build-schedule generate --name "Winter Draft"
+& $scv2 schedule generate --name "Winter Draft" --dry-run
+& $scv2 schedule generate --name "Winter Draft"
+```
+
+The first GUI command fills the schedule name for manual editing. The second generates shifts in the builder for review before you click **Save Schedule**. The terminal previews shifts and reports unassigned shifts. A final `--dry-run` previews only. To save from the terminal, answer `Y` at `Continue [Y/N]: ` or append `--y`. Append `--n` to cancel.
+
+Generation uses the app's default shift templates and saved Job Hours. To supply your own templates, repeat `--shift` with values such as `leadership=14:45-17:45` and `any-staff=14:45-18:15`. Add `--exclude-staff-id <id>` for each staff member to exclude.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:
