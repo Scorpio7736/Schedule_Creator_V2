@@ -62,20 +62,9 @@ internal static class CustomEmailSections
             string? Value(string flag) => section.Inputs.GetValueOrDefault(flag)?[0];
             custom.inputs[index] = custom.inputs[index] switch
             {
-                CustomImageInputs image => image with
-                {
-                    ImageSource = Value("--image-source") ?? image.ImageSource,
-                    ImageAltText = Value("--image-alt-text") ?? image.ImageAltText
-                },
+                CustomImageInputs image => ApplyImage(image, section),
                 CustomAnnouncementsInputs announcements => ApplyAnnouncements(announcements, section),
-                CustomRequestInputs request => request with
-                {
-                    RequestLabel = Value("--request-label") ?? request.RequestLabel,
-                    RequestTitle = Value("--request-title") ?? request.RequestTitle,
-                    RequestBody = Value("--request-body") ?? request.RequestBody,
-                    RequestButton = Value("--request-button") ?? request.RequestButton,
-                    RequestLink = Value("--request-link") ?? request.RequestLink
-                },
+                CustomRequestInputs request => ApplyRequest(request, section),
                 CustomAttachmentsInputs attachments => attachments with
                 {
                     AttachmentsLabel = Value("--attachments-label") ?? attachments.AttachmentsLabel,
@@ -86,6 +75,21 @@ internal static class CustomEmailSections
             };
         }
     }
+
+    internal static CustomImageInputs ApplyImage(CustomImageInputs image, CustomEmailSectionDraft section) => image with
+    {
+        ImageSource = section.Inputs.GetValueOrDefault("--image-source")?[0] ?? image.ImageSource,
+        ImageAltText = section.Inputs.GetValueOrDefault("--image-alt-text")?[0] ?? image.ImageAltText
+    };
+
+    internal static CustomRequestInputs ApplyRequest(CustomRequestInputs request, CustomEmailSectionDraft section) => request with
+    {
+        RequestLabel = section.Inputs.GetValueOrDefault("--request-label")?[0] ?? request.RequestLabel,
+        RequestTitle = section.Inputs.GetValueOrDefault("--request-title")?[0] ?? request.RequestTitle,
+        RequestBody = section.Inputs.GetValueOrDefault("--request-body")?[0] ?? request.RequestBody,
+        RequestButton = section.Inputs.GetValueOrDefault("--request-button")?[0] ?? request.RequestButton,
+        RequestLink = section.Inputs.GetValueOrDefault("--request-link")?[0] ?? request.RequestLink
+    };
 
     internal static CustomAnnouncementsInputs ApplyAnnouncements(
         CustomAnnouncementsInputs announcements, CustomEmailSectionDraft section) => announcements with

@@ -328,6 +328,15 @@ Repeat `--job` for multiple positions. Use `--to-email` or `--cc-email` for appl
 
 Repeat `--announcement` to replace the preset's sample list. Use `--announcements-label` or `--announcements-intro` to override the section heading and introduction. Terminal export requires a subject, a To recipient, and at least one announcement. The GUI can open the preset with any of those fields left for you to fill in.
 
+### Draft a Schedule Announcement
+
+```powershell
+& $scv2 open send-email schedule-announcement --to "Availability Tester" --schedule "Fall 26 - Draft 1" --start-date 2026-12-07 --end-date 2026-12-13
+& $scv2 email draft schedule-announcement --to "Availability Tester" --schedule "Fall 26 - Draft 1" --start-date 2026-12-07 --end-date 2026-12-13 --out ".\schedule-announcement.eml"
+```
+
+`--schedule` fills the default subject and renders the saved schedule as an embedded PNG. You can instead supply `--image-source` and your own `--subject`. The date flags replace the subtitle placeholders. Use `--request-link` to activate the preset's **View Schedule** button. The built-in image and request fields need no `--section` flag. Terminal export creates an unsent draft.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

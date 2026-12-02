@@ -34,8 +34,9 @@ internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date
 internal sealed record CustomEmailDraft(string? Subject, string? Body, string? Heading, string? Greeting,
     RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null,
     CustomEmailSectionDraft[]? Sections = null, string Template = "Custom", string[]? Jobs = null,
-    string[]? ToAddresses = null, string[]? CcAddresses = null);
+    string[]? ToAddresses = null, string[]? CcAddresses = null, ScheduleAnnouncementDraft? Schedule = null);
 internal sealed record CustomEmailSectionDraft(string Name, Dictionary<string, string[]> Inputs);
+internal sealed record ScheduleAnnouncementDraft(string? Name, DateOnly? StartDate, DateOnly? EndDate);
 internal sealed record BuildScheduleDraft(string Name, bool Generate, AutoGenShiftTemplate[] Templates, int[] ExcludedStaffIds);
 internal sealed record JobHoursDraft(string Action, JobSettings[] Hours, DayOfWeek[] Days)
 {

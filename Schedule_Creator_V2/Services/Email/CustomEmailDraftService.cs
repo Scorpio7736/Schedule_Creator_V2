@@ -2,6 +2,7 @@ using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Scheduling;
 using System.IO;
 using System.Net.Mail;
 
@@ -12,12 +13,14 @@ internal static class CustomEmailDraftService
     internal const string TemplateName = "Custom";
     internal const string InterviewOfferTemplate = "Interview Offer";
     internal const string AnnouncementsTemplate = "Announcements";
+    internal const string ScheduleAnnouncementTemplate = "Schedule Announcement";
 
     internal static string? GetTemplateName(string key) => key switch
     {
         "custom" => TemplateName,
         "interview-offer" => InterviewOfferTemplate,
         "announcements" => AnnouncementsTemplate,
+        "schedule-announcement" => ScheduleAnnouncementTemplate,
         _ => null
     };
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
@@ -34,7 +37,7 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide valid staff recipients.");
         }
 
-        if (draft.Template is not (TemplateName or InterviewOfferTemplate or AnnouncementsTemplate))
+        if (draft.Template is not (TemplateName or InterviewOfferTemplate or AnnouncementsTemplate or ScheduleAnnouncementTemplate))
         {
             throw new ArgumentException("Unknown email draft preset.");
         }
@@ -67,7 +70,7 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Unknown Custom Email appearance option.");
         }
 
-        CustomEmailSections.Validate(draft.Sections ?? [], requireComplete);
+        CustomEmailSections.Validate(draft.Sections ?? [], requireComplete && draft.Template == TemplateName);
         if (draft.Template != TemplateName
             && draft.Appearance?.Keys.Any(flag => flag.StartsWith("--footer-", StringComparison.Ordinal)) == true)
         {
@@ -113,6 +116,46 @@ internal static class CustomEmailDraftService
                 throw new ArgumentException("An Announcements terminal draft requires --subject and at least one --announcement.");
             }
         }
+
+        if (draft.Template == ScheduleAnnouncementTemplate)
+        {
+            ValidateScheduleAnnouncement(draft, requireComplete);
+        }
+        else if (draft.Schedule is not null)
+        {
+            throw new ArgumentException("Schedule options apply to Schedule Announcement.");
+        }
+    }
+
+    private static void ValidateScheduleAnnouncement(CustomEmailDraft draft, bool requireComplete)
+    {
+        var schedule = draft.Schedule;
+        if (schedule?.Name is { } name)
+        {
+            ScheduleService.ValidateScheduleName(name);
+        }
+
+        if ((schedule?.StartDate is null) != (schedule?.EndDate is null) || schedule?.StartDate > schedule?.EndDate)
+        {
+            throw new ArgumentException("Provide both --start-date and --end-date in chronological order.");
+        }
+
+        if (draft.Sections?.Any(section => section.Name is not ("image" or "request")) == true)
+        {
+            throw new ArgumentException("Schedule Announcement accepts its built-in image and request fields.");
+        }
+
+        bool hasImageSource = draft.Sections?.Any(section => section.Inputs.ContainsKey("--image-source")) == true;
+        if (schedule?.Name is not null && hasImageSource)
+        {
+            throw new ArgumentException("Use either --schedule or --image-source for the schedule image.");
+        }
+
+        if (requireComplete && schedule?.Name is null
+            && (!hasImageSource || string.IsNullOrWhiteSpace(draft.Subject)))
+        {
+            throw new ArgumentException("Provide --schedule, or both --image-source and --subject.");
+        }
     }
 
     internal static (Staff[] To, Staff[] Cc) ResolveRecipients(CustomEmailDraft draft, IEnumerable<Staff> roster)
@@ -145,7 +188,8 @@ internal static class CustomEmailDraftService
         details.Subject = draft.Subject ?? details.Subject;
         var header = custom.inputs.OfType<CustomHeaderInputs>().Single();
         string? Appearance(string flag) => draft.Appearance?.GetValueOrDefault(flag);
-        header.EmailHeading = draft.Heading ?? (interview ? header.EmailHeading : draft.Subject ?? header.EmailHeading);
+        header.EmailHeading = draft.Heading ?? (draft.Template is InterviewOfferTemplate or ScheduleAnnouncementTemplate
+            ? header.EmailHeading : draft.Subject ?? header.EmailHeading);
         header.OrganizationName = Appearance("--organization") ?? header.OrganizationName;
         header.HeaderLabel = Appearance("--header-label") ?? header.HeaderLabel;
         header.HeaderSubtitle = Appearance("--header-subtitle") ?? header.HeaderSubtitle;
@@ -189,6 +233,11 @@ internal static class CustomEmailDraftService
                 (CustomAnnouncementsInputs)custom.inputs[announcementIndex], section);
         }
 
+        if (draft.Template == ScheduleAnnouncementTemplate)
+        {
+            ApplyScheduleAnnouncement(custom, draft, details, header);
+        }
+
         if (footerIndex < 0)
         {
             return custom;
@@ -206,6 +255,48 @@ internal static class CustomEmailDraftService
         };
         CustomEmailSections.Apply(custom, draft.Sections ?? []);
         return custom;
+    }
+
+    private static void ApplyScheduleAnnouncement(EmailType template, CustomEmailDraft draft,
+        EmailDetailsInputs details, CustomHeaderInputs header)
+    {
+        int imageIndex = template.inputs.FindIndex(input => input is CustomImageInputs);
+        var image = (CustomImageInputs)template.inputs[imageIndex];
+        foreach (var section in draft.Sections ?? [])
+        {
+            if (section.Name == "image")
+            {
+                image = CustomEmailSections.ApplyImage(image, section);
+            }
+            else
+            {
+                int index = template.inputs.FindIndex(input => input is CustomRequestInputs);
+                template.inputs[index] = CustomEmailSections.ApplyRequest((CustomRequestInputs)template.inputs[index], section);
+            }
+        }
+
+        if (draft.Schedule is { Name: { } requestedName })
+        {
+            string name = ScheduleService.ResolveScheduleName(requestedName, ScheduleService.GetScheduleNames());
+            byte[] png = ScheduleImageExportService.RenderSavedSchedulePng(name);
+            image = image with
+            {
+                ImageSource = $"data:image/png;base64,{Convert.ToBase64String(png)}",
+                ImageAltText = string.IsNullOrWhiteSpace(image.ImageAltText) ? name : image.ImageAltText
+            };
+            if (draft.Subject is null)
+            {
+                details.Subject = details.Subject.Replace("[SCHEDULE NAME]", name, StringComparison.Ordinal);
+            }
+        }
+
+        if (draft.Schedule is { StartDate: { } start, EndDate: { } end }
+            && draft.Appearance?.ContainsKey("--header-subtitle") != true)
+        {
+            header.HeaderSubtitle = FormattableString.Invariant($"{start:MMM d, yyyy} through {end:MMM d, yyyy}");
+        }
+
+        template.inputs[imageIndex] = image;
     }
 
     internal static string NormalizeImageArgument(string value)

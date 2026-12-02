@@ -60,6 +60,12 @@ namespace Schedule_Creator_V2.Services.Email
             ImagePickerStates.GetOrCreateValue(input)[propertyName] = new ImagePickerState(defaultValue, source);
         }
 
+        internal static void RegisterGeneratedScheduleImage(CustomImageInputs input, string scheduleName)
+        {
+            ImagePickerStates.GetOrCreateValue(input)[nameof(CustomImageInputs.ImageSource)] =
+                new ImagePickerState(string.Empty, $"Generated schedule image: {scheduleName}") { EmbeddedValue = input.ImageSource };
+        }
+
 
         // =========================================================
         // FORM BUILDING
@@ -1042,6 +1048,7 @@ namespace Schedule_Creator_V2.Services.Email
                             .Text
                             .Trim();
 
+                    state.EmbeddedValue = null;
                     state.DisplayValue =
                         text;
 
@@ -1453,6 +1460,15 @@ namespace Schedule_Creator_V2.Services.Email
             string trimmedValue =
                 text?.Trim()
                 ?? string.Empty;
+
+            if (controlInfo.State.EmbeddedValue is { } image
+                && string.Equals(trimmedValue, controlInfo.State.DisplayValue, StringComparison.Ordinal))
+            {
+                controlInfo.Property.SetValue(controlInfo.InputGroup, image);
+                return;
+            }
+
+            controlInfo.State.EmbeddedValue = null;
 
             if (controlInfo.HasDefaultImage &&
                 string.IsNullOrWhiteSpace(
@@ -3282,6 +3298,8 @@ namespace Schedule_Creator_V2.Services.Email
                 DisplayValue =
                     displayValue;
             }
+
+            public string? EmbeddedValue { get; set; }
         }
     }
 }

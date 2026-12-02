@@ -112,6 +112,12 @@ namespace Schedule_Creator_V2
                         nameof(CustomFooterInputs.FooterLogoSource), footerImage, EmailImageSources.Default_FooterImage);
                 }
 
+                if (draft.Schedule?.Name is { } scheduleName)
+                {
+                    EmailInputFormService.RegisterGeneratedScheduleImage(
+                        currentEmailType.inputs.OfType<CustomImageInputs>().Single(), scheduleName);
+                }
+
                 EmailTypeComboBox.SelectedItem = currentEmailType;
                 RebuildEmailEditor();
             }

@@ -1,4 +1,5 @@
 using System.Configuration;
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Email;
@@ -56,6 +57,7 @@ internal static class CustomEmailCommand
     internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false)
     {
         bool interviewOffer = template == CustomEmailDraftService.InterviewOfferTemplate;
+        bool scheduleAnnouncement = template == CustomEmailDraftService.ScheduleAnnouncementTemplate;
         var fields = new Dictionary<string, string>();
         var appearance = new Dictionary<string, string>();
         var sections = new HashSet<string>(StringComparer.Ordinal);
@@ -125,6 +127,7 @@ internal static class CustomEmailCommand
                 }
             }
             else if ((option is not ("--subject" or "--body" or "--heading" or "--greeting")
+                && !(scheduleAnnouncement && option is ("--schedule" or "--start-date" or "--end-date"))
                 && !(export && option == "--out")) || !fields.TryAdd(option, value))
             {
                 throw new ArgumentException($"Invalid or repeated option '{option}'. Run SCV2 --help for usage.");
@@ -134,6 +137,15 @@ internal static class CustomEmailCommand
         if (template == CustomEmailDraftService.AnnouncementsTemplate)
         {
             sections.Add("announcements");
+        }
+
+        ScheduleAnnouncementDraft? schedule = null;
+        if (scheduleAnnouncement)
+        {
+            sections.Add("image");
+            sections.Add("request");
+            schedule = new ScheduleAnnouncementDraft(fields.GetValueOrDefault("--schedule")?.Trim(),
+                ParseDate(fields, "--start-date"), ParseDate(fields, "--end-date"));
         }
 
         foreach (var (section, flags) in CustomEmailSections.Fields)
@@ -150,7 +162,7 @@ internal static class CustomEmailCommand
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
-            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray());
+            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule);
         CustomEmailDraftService.Validate(draft, requireComplete: export);
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
@@ -159,5 +171,20 @@ internal static class CustomEmailCommand
         }
 
         return (draft, output);
+    }
+
+    private static DateOnly? ParseDate(Dictionary<string, string> fields, string flag)
+    {
+        if (!fields.TryGetValue(flag, out string? value))
+        {
+            return null;
+        }
+
+        if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            throw new ArgumentException($"Use YYYY-MM-DD for {flag}.");
+        }
+
+        return date;
     }
 }

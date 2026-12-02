@@ -1468,6 +1468,29 @@ namespace Schedule_Creator_V2.Tests.Services.Email
         // STA TEST RUNNER
         // =========================================================
 
+        [Fact]
+        public void ApplyInputValues_KeepsGeneratedScheduleImageUntilImageFieldChanges()
+        {
+            RunOnSta(() =>
+            {
+                const string embedded = "data:image/png;base64,AA==";
+                var image = new CustomImageInputs(embedded, "Saved schedule");
+                var container = new StackPanel();
+                EmailInputFormService.RegisterGeneratedScheduleImage(image, "Saved schedule");
+                EmailInputFormService.BuildEmailInputControls(container, new EmailType("Test", [image]));
+
+                var source = Assert.Single(FindDescendants<TextBox>(container),
+                    box => box.Text == "Generated schedule image: Saved schedule");
+                Assert.True(EmailValidationService.ValidateRequiredFields(container, out _));
+                EmailInputFormService.ApplyInputValues(container);
+                Assert.Equal(embedded, image.ImageSource);
+
+                source.Text = "https://example.com/replacement.png";
+                EmailInputFormService.ApplyInputValues(container);
+                Assert.Equal(source.Text, image.ImageSource);
+            });
+        }
+
         private static void RunOnSta(
             Action action)
         {

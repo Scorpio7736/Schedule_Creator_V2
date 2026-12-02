@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -52,6 +53,30 @@ namespace Schedule_Creator_V2.Services.Scheduling
                 .Sum(column => Math.Max(column.MinWidth, 220));
             ArrangeGridForExport(grid, width, CalculateImageHeight(grid));
             return CreatePng(grid);
+        }
+
+        internal static byte[] RenderSavedSchedulePng(string scheduleName)
+        {
+            if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+            {
+                return CreateSavedSchedulePng(scheduleName);
+            }
+
+            var result = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var renderer = new Thread(() =>
+            {
+                try
+                {
+                    result.SetResult(CreateSavedSchedulePng(scheduleName));
+                }
+                catch (Exception ex)
+                {
+                    result.SetException(ex);
+                }
+            });
+            renderer.SetApartmentState(ApartmentState.STA);
+            renderer.Start();
+            return result.Task.GetAwaiter().GetResult();
         }
 
         // =========================================================
