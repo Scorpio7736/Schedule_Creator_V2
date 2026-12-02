@@ -148,6 +148,14 @@ The second command cancels the removal. You can also use `staff remove --name "T
 
 `add-fresh` replaces all saved ranges, `add-to` keeps them and adds new ranges, and `reset` clears them. You can use `--name "Test Testing"` in place of `--staff-id 27` if the display name is unique. Each command supports `Continue [Y/N]: ` or a final `--y` to proceed or `--n` to cancel.
 
+Use these commands to review the same changes in the app before selecting **Save Availability**:
+
+```powershell
+& $scv2 open add-availability add-fresh --name "Availability Tester" --range Monday=09:00-12:00
+& $scv2 open add-availability add-to --name "Availability Tester" --range Friday=10:00-14:00
+& $scv2 open add-availability reset --name "Availability Tester"
+```
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

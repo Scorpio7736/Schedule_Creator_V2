@@ -10,7 +10,7 @@ namespace Schedule_Creator_V2;
 public partial class MainWindow
 {
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
-        RemoveStaffSelection? remove = null)
+        RemoveStaffSelection? remove = null, AvailabilityPrefill? availability = null)
     {
         return page.ToLowerInvariant() switch
         {
@@ -18,7 +18,7 @@ public partial class MainWindow
             NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
             NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
             NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(remove)),
-            NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail()),
+            NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert()),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off()),
             NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off()),
@@ -102,6 +102,7 @@ public partial class MainWindow
         AddStaffPrefill? staff = null;
         EditStaffPrefill? edit = null;
         RemoveStaffSelection? remove = null;
+        AvailabilityPrefill? availability = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -133,6 +134,22 @@ public partial class MainWindow
 
                 page = NavigationProtocol.RemoveStaff;
             }
+            else if (request.StartsWith(NavigationProtocol.AvailabilityPrefillPrefix, StringComparison.Ordinal))
+            {
+                availability = JsonSerializer.Deserialize<AvailabilityPrefill>(
+                    request[NavigationProtocol.AvailabilityPrefillPrefix.Length..]);
+                if (availability is not { Staff: not null, Ranges: not null }
+                    || availability.Action is not ("add-fresh" or "add-to" or "reset")
+                    || (availability.Action == "reset") != (availability.Ranges.Length == 0)
+                    || availability.Ranges.Any(range => range is null || !Enum.IsDefined(range.Day) || range.Start >= range.End)
+                    || (availability.Staff is not { StaffId: > 0, Name: null }
+                        && (availability.Staff.StaffId is not null || string.IsNullOrWhiteSpace(availability.Staff.Name))))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.AddAvailability;
+            }
         }
         catch (JsonException)
         {
@@ -142,7 +159,7 @@ public partial class MainWindow
             return;
         }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove),
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove, availability),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
@@ -150,7 +167,7 @@ public partial class MainWindow
     }
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
-        RemoveStaffSelection? remove)
+        RemoveStaffSelection? remove, AvailabilityPrefill? availability)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -170,7 +187,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit, remove);
+            await OpenPageAsync(page, staff, edit, remove, availability);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)

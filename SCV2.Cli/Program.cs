@@ -12,6 +12,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("                      [--position <position>] [--email <student-email>]");
     Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
     Console.WriteLine("  SCV2 open remove-staff [--staff-id <id> | --name <display-name>]");
+    Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
     Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -86,8 +87,12 @@ if (options.Length > 0)
                 var selection = StaffCommand.ParseSelection(options);
                 request = NavigationProtocol.RemoveStaffPrefillPrefix + JsonSerializer.Serialize(selection);
                 break;
+            case NavigationProtocol.AddAvailability:
+                var availability = AvailabilityCommand.Parse(options[0], options[1..]);
+                request = NavigationProtocol.AvailabilityPrefillPrefix + JsonSerializer.Serialize(availability);
+                break;
             default:
-                throw new ArgumentException("Prefill options are available for add-staff, edit-staff, and remove-staff.");
+                throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");
         }
     }
     catch (ArgumentException ex)

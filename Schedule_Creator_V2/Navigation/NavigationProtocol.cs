@@ -11,6 +11,8 @@ internal sealed record AddStaffPrefill(
 
 internal sealed record EditStaffPrefill(int StaffId, AddStaffPrefill Changes);
 internal sealed record RemoveStaffSelection(int? StaffId, string? Name);
+internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly End);
+internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
 
 internal static class NavigationProtocol
 {
@@ -22,6 +24,7 @@ internal static class NavigationProtocol
     internal const string RemoveStaff = "remove-staff";
     internal const string RemoveStaffPrefillPrefix = RemoveStaff + " ";
     internal const string AddAvailability = "add-availability";
+    internal const string AvailabilityPrefillPrefix = AddAvailability + " ";
     internal const string AddBelayCertification = "add-belay-certification";
     internal const string AddDaysOff = "add-days-off";
     internal const string RemoveDaysOff = "remove-days-off";

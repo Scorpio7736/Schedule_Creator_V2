@@ -626,7 +626,8 @@
                                        FontWeight="SemiBold"
                                        Foreground="#1F2937"/>
 
-                            <TextBlock Margin="0,4,0,12"
+                            <TextBlock x:Name="AvailabilityStatus"
+                                       Margin="0,4,0,12"
                                        Text="Existing availability will load automatically after selecting a staff member."
                                        FontSize="13"
                                        TextWrapping="Wrap"

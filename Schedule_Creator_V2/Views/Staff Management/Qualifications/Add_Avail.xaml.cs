@@ -1,31 +1,66 @@
-﻿using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services;
 using Schedule_Creator_V2.ExtensionMethods;
+using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Database;
 using System.Windows;
 using System.Windows.Controls;
-using Schedule_Creator_V2.Services.Database;
 
 namespace Schedule_Creator_V2
 {
-    /// <summary>
-    /// Interaction logic for Add_Avail.xaml
-    /// </summary>
     public partial class Add_Avail : Page
     {
-        public Add_Avail()
+        private const string SelectionHint = "Existing availability will load automatically after selecting a staff member.";
+
+        public Add_Avail() : this(null)
+        {
+        }
+
+        internal Add_Avail(AvailabilityPrefill? draft)
         {
             InitializeComponent();
-            StaffComboBox.ItemsSource = DatabaseRead.ReadStaff();
+            var staff = DatabaseRead.ReadStaff();
+            StaffComboBox.ItemsSource = staff;
+            if (draft is null)
+            {
+                return;
+            }
+
+            var matches = staff.Where(member => draft.Staff.StaffId is int id
+                ? member.id == id
+                : string.Equals(member.displayName, draft.Staff.Name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+            var selected = matches.Count switch
+            {
+                1 => matches[0],
+                0 => throw new KeyNotFoundException($"No staff member found for {draft.Staff.Name ?? $"ID {draft.Staff.StaffId}"}."),
+                _ => throw new KeyNotFoundException($"Multiple staff members match '{draft.Staff.Name}'. Use --staff-id.")
+            };
+
+            StaffComboBox.SelectionChanged -= FillGrid;
+            StaffComboBox.SelectedItem = selected;
+            StaffComboBox.SelectionChanged += FillGrid;
+
+            if (draft.Action == "add-to")
+            {
+                MakeNewRows(DatabaseRead.ReadAvailByID(selected.id));
+            }
+
+            MakeNewRows(draft.Ranges.Select(range => new Availability(selected.id, range.Day, range.Start, range.End)));
+            AvailabilityStatus.Text = draft.Action == "reset"
+                ? "Availability is empty in this draft. Select Save Availability to clear all saved ranges."
+                : "Review the drafted ranges, then select Save Availability to apply them.";
         }
 
         private void FillGrid(object sender, RoutedEventArgs e)
         {
-            int staffID = ((Staff)StaffComboBox.SelectedItem).id;
-
-            List<Availability> availabilities = DatabaseRead.ReadAvailByID(staffID);
-
+            AvailabilityStatus.Text = SelectionHint;
             AvailGrid.Items.Clear();
+            if (StaffComboBox.SelectedItem is not Staff staff)
+            {
+                return;
+            }
 
+            var availabilities = DatabaseRead.ReadAvailByID(staff.id);
             if (availabilities.Count > 0)
             {
                 MakeNewRows(availabilities);
@@ -36,7 +71,7 @@ namespace Schedule_Creator_V2
             }
         }
 
-        private void MakeNewRows(List<Availability> availabilities)
+        private void MakeNewRows(IEnumerable<Availability> availabilities)
         {
             foreach (Availability avail in availabilities)
             {
@@ -57,80 +92,58 @@ namespace Schedule_Creator_V2
             }
 
             int index = AvailGrid.GetRowIndexFromButton(btn);
-
-            if (index < 0 || index >= AvailGrid.Items.Count)
-            {
-                return;
-            }
-
-            if (AvailGrid.Items.Count > 1)
+            if (index >= 0 && index < AvailGrid.Items.Count && AvailGrid.Items.Count > 1)
             {
                 AvailGrid.Items.RemoveAt(index);
             }
         }
 
-
         private void Save_Btn_Click(object sender, RoutedEventArgs e)
         {
-            int staffID = ((Staff)StaffComboBox.SelectedItem).id;
-            DatabaseDelete.DeleteAllAvailability(staffID);
-
-            foreach (AvailRow item in AvailGrid.Items)
+            if (StaffComboBox.SelectedItem is not Staff staff)
             {
-
-                if (item.IsThereNull() == false)
-                {
-
-                    DatabaseCreate.CreateAvailability(
-                        new Availability(
-                            staffID,
-                            (DayOfWeek)item.dayOfTheWeek.SelectedItem,
-
-                            new TimeOnly(
-                                item.startTimePicker.Value.Value.Hour,
-                                item.startTimePicker.Value.Value.Minute),
-
-                            new TimeOnly(
-                                item.endTimePicker.Value.Value.Hour,
-                                item.endTimePicker.Value.Value.Minute)
-                    ));
-                }
-                else
-                {
-                    Messages.Display(
-                        new Error(
-                            1000,
-                            "Null Value Error"
-                        ));
-                    return;
-                }
+                Messages.Display(new Message("Select a staff member first.", "Availability"));
+                return;
             }
 
+            var ranges = new List<Availability>();
+            foreach (var item in AvailGrid.Items.OfType<AvailRow>())
+            {
+                if (item.dayOfTheWeek.SelectedItem is not DayOfWeek day
+                    || item.startTimePicker.Value is not DateTime start
+                    || item.endTimePicker.Value is not DateTime end)
+                {
+                    Messages.Display(new Error(1000, "Null Value Error"));
+                    return;
+                }
+
+                ranges.Add(new Availability(staff.id, day,
+                    new TimeOnly(start.Hour, start.Minute), new TimeOnly(end.Hour, end.Minute)));
+            }
+
+            if (!DatabaseAvailability.Save(staff.id, clearExisting: true, ranges))
+            {
+                Messages.Display(new Message("That staff member is no longer in the database.", "Staff Not Found"));
+                return;
+            }
+
+            AvailabilityStatus.Text = SelectionHint;
             Messages.Display(new Message("All availability data for this staff member has been saved.", "Availability Saved"));
-
-
         }
 
         private void Clear_Btn_Click(object sender, RoutedEventArgs e)
         {
             int staffID = ((Staff)StaffComboBox.SelectedItem).id;
-
             DatabaseDelete.DeleteAllAvailability(staffID);
-
             Cancel_Btn_Click();
-
             Messages.Display(new Message("All saved availability data for this staff member has been cleared.", "Availability Reset"));
         }
 
         private void Cancel_Btn_Click(object? sender = null, RoutedEventArgs? e = null)
         {
-            while (AvailGrid.Items.Count > 0)
-            {
-                AvailGrid.Items.RemoveAt(0);
-            }
-
+            AvailabilityStatus.Text = SelectionHint;
+            AvailGrid.Items.Clear();
             MakeNewRow();
         }
-
     }
 }

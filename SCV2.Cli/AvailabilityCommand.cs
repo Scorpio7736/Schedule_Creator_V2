@@ -11,55 +11,25 @@ internal static class AvailabilityCommand
 {
     internal static int Run(string action, string[] options)
     {
-        if (action is not ("add-fresh" or "add-to" or "reset"))
-        {
-            Console.Error.WriteLine("Use availability add-fresh, add-to, or reset.");
-            return 2;
-        }
-
         string? decision = options.LastOrDefault() is "--y" or "--n" ? options[^1] : null;
         if (decision is not null)
         {
             options = options[..^1];
         }
 
-        RemoveStaffSelection selection;
-        var ranges = new List<(DayOfWeek Day, TimeOnly Start, TimeOnly End)>();
+        AvailabilityPrefill draft;
         try
         {
-            selection = StaffCommand.ParseSelection(options.Take(2).ToArray());
-            if ((action == "reset") != (options.Length == 2))
-            {
-                throw new ArgumentException(action == "reset"
-                    ? "Availability reset takes only a staff selector and optional confirmation."
-                    : "Provide at least one --range such as Monday=09:00-12:00.");
-            }
-
-            for (int i = 2; i < options.Length; i += 2)
-            {
-                if (options[i] != "--range" || i + 1 >= options.Length)
-                {
-                    throw new ArgumentException("Expected --range followed by a day and time range.");
-                }
-
-                var parts = options[i + 1].Split(['=', '-']);
-                if (parts.Length != 3
-                    || !Enum.GetNames<DayOfWeek>().Contains(parts[0], StringComparer.OrdinalIgnoreCase)
-                    || !TimeOnly.TryParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
-                    || !TimeOnly.TryParseExact(parts[2], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
-                    || start >= end)
-                {
-                    throw new ArgumentException($"Invalid range '{options[i + 1]}'. Use Monday=09:00-12:00 with the start before the end.");
-                }
-
-                ranges.Add((Enum.Parse<DayOfWeek>(parts[0], ignoreCase: true), start, end));
-            }
+            draft = Parse(action, options);
         }
         catch (ArgumentException ex)
         {
             Console.Error.WriteLine(ex.Message);
             return 2;
         }
+
+        var selection = draft.Staff;
+        var ranges = draft.Ranges;
 
         if (decision == "--n")
         {
@@ -120,5 +90,45 @@ internal static class AvailabilityCommand
             Console.Error.WriteLine($"Could not update availability. {ex.Message}");
             return 1;
         }
+    }
+
+    internal static AvailabilityPrefill Parse(string action, string[] options)
+    {
+        if (action is not ("add-fresh" or "add-to" or "reset"))
+        {
+            throw new ArgumentException("Use add-fresh, add-to, or reset for availability.");
+        }
+
+        var ranges = new List<AvailabilityRange>();
+
+        var selection = StaffCommand.ParseSelection(options.Take(2).ToArray());
+        if ((action == "reset") != (options.Length == 2))
+        {
+            throw new ArgumentException(action == "reset"
+                ? "Availability reset takes only a staff selector and optional confirmation."
+                : "Provide at least one --range such as Monday=09:00-12:00.");
+        }
+
+        for (int i = 2; i < options.Length; i += 2)
+        {
+            if (options[i] != "--range" || i + 1 >= options.Length)
+            {
+                throw new ArgumentException("Expected --range followed by a day and time range.");
+            }
+
+            var parts = options[i + 1].Split(['=', '-']);
+            if (parts.Length != 3
+                || !Enum.GetNames<DayOfWeek>().Contains(parts[0], StringComparer.OrdinalIgnoreCase)
+                || !TimeOnly.TryParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+                || !TimeOnly.TryParseExact(parts[2], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
+                || start >= end)
+            {
+                throw new ArgumentException($"Invalid range '{options[i + 1]}'. Use Monday=09:00-12:00 with the start before the end.");
+            }
+
+            ranges.Add(new AvailabilityRange(Enum.Parse<DayOfWeek>(parts[0], ignoreCase: true), start, end));
+        }
+
+        return new AvailabilityPrefill(action, selection, ranges.ToArray());
     }
 }
