@@ -37,18 +37,27 @@ namespace Schedule_Creator_V2.Services.Database
             ExecuteNonQuery(Queries.DeleteAllJobSettings);
         }
 
-        public static void DeleteAllByID(int id)
+        public static bool DeleteAllByID(int id)
         {
-            /* ERROR THAT NEEDS TO BE FIXED LATER:
-             *  Delete any schedule line with the user id saved or else it will crash the page.
-             */
-            ExecuteNonQuery(
+            return ExecuteScalar<int>(
             """
-            DELETE FROM [UWGB].[Staff] WHERE id = @id;
-            DELETE FROM [UWGB].[Availability] WHERE id = @id;
-            DELETE FROM [UWGB].[DaysOff] WHERE id = @id;
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+
+            DECLARE @removed int = 0;
+            IF EXISTS (SELECT 1 FROM [UWGB].[Staff] WITH (UPDLOCK, HOLDLOCK) WHERE id = @id)
+            BEGIN
+                UPDATE [UWGB].[Schedule] SET staffID = NULL WHERE staffID = @id;
+                DELETE FROM [UWGB].[Availability] WHERE id = @id;
+                DELETE FROM [UWGB].[DaysOff] WHERE id = @id;
+                DELETE FROM [UWGB].[Staff] WHERE id = @id;
+                SET @removed = @@ROWCOUNT;
+            END;
+
+            COMMIT TRANSACTION;
+            SELECT @removed;
             """,
-            new SqlParameter("@id", id));
+            new SqlParameter("@id", id)) == 1;
         }
 
     }

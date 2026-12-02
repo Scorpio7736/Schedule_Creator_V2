@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Schedule_Creator_V2\Schedule_Creator_V2.csproj" />
+    <ProjectReference Include="..\Schedule_Creator_V2\Schedule_Creator_V2.csproj" Aliases="global,DesktopApp" />
   </ItemGroup>
 
 	<ItemGroup>

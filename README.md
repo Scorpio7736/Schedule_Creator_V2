@@ -127,6 +127,17 @@ Use `staff edit` with the staff ID and any of `--first-name`, `--middle-name`, `
 
 The command shows the ID and proposed changes before asking `Continue [Y/N]: `. Append `--y` to skip the prompt. The desktop app can stay closed.
 
+### Remove a staff member from PowerShell
+
+```powershell
+& $scv2 open remove-staff --name "Test Testing"
+& $scv2 staff remove --staff-id 26 --n
+```
+
+The first command selects a staff member by their display name. You can also use `--staff-id`. The form leaves **I understand** unchecked for you to confirm.
+
+The second command cancels the removal. You can also use `staff remove --name "Test Testing"` when the display name matches exactly one record. Omit `--n` for the `Continue [Y/N]: ` prompt, or replace it with `--y` to confirm without a prompt. Removal deletes the staff record, availability, and days off, and leaves their scheduled shifts unassigned.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

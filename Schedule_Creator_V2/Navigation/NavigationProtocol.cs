@@ -10,6 +10,7 @@ internal sealed record AddStaffPrefill(
     string? FirstName, string? MiddleName, string? LastName, Positions? Position, string? Email);
 
 internal sealed record EditStaffPrefill(int StaffId, AddStaffPrefill Changes);
+internal sealed record RemoveStaffSelection(int? StaffId, string? Name);
 
 internal static class NavigationProtocol
 {
@@ -19,6 +20,7 @@ internal static class NavigationProtocol
     internal const string EditStaff = "edit-staff";
     internal const string EditStaffPrefillPrefix = EditStaff + " ";
     internal const string RemoveStaff = "remove-staff";
+    internal const string RemoveStaffPrefillPrefix = RemoveStaff + " ";
     internal const string AddAvailability = "add-availability";
     internal const string AddBelayCertification = "add-belay-certification";
     internal const string AddDaysOff = "add-days-off";

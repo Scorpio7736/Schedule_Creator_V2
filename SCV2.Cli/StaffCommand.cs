@@ -116,6 +116,92 @@ internal static class StaffCommand
         }
     }
 
+    internal static int Remove(string[] options)
+    {
+        string? decision = options.LastOrDefault() is "--y" or "--n" ? options[^1] : null;
+        RemoveStaffSelection selection;
+        try
+        {
+            selection = ParseRemoveSelection(decision is null ? options : options[..^1]);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        if (decision == "--n")
+        {
+            Console.Error.WriteLine("Cancelled. No changes were saved.");
+            return 1;
+        }
+
+        try
+        {
+            int id;
+            string target;
+            if (selection.StaffId is int staffId)
+            {
+                id = staffId;
+                target = $"staff ID {id}";
+            }
+            else
+            {
+                ConfigureDatabase();
+                var matches = DatabaseRead.ReadStaff()
+                    .Where(staff => string.Equals(staff.displayName, selection.Name, StringComparison.OrdinalIgnoreCase))
+                    .Take(2).ToList();
+                if (matches.Count != 1)
+                {
+                    Console.Error.WriteLine(matches.Count == 0
+                        ? $"No staff member found with name '{selection.Name}'."
+                        : $"Multiple staff members match '{selection.Name}'. Use --staff-id.");
+                    return 1;
+                }
+
+                id = matches[0].id;
+                target = $"{matches[0].displayName} (staff ID {id})";
+            }
+
+            if (!ConfirmWrite($"Removing {target}, deleting their availability and days off, "
+                + "and unassigning their scheduled shifts", decision == "--y"))
+            {
+                return 1;
+            }
+
+            ConfigureDatabase();
+            if (!DatabaseDelete.DeleteAllByID(id))
+            {
+                Console.Error.WriteLine($"No staff member found with ID {id}.");
+                return 1;
+            }
+
+            Console.WriteLine($"Removed staff member {id}.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException or ArgumentException)
+        {
+            Console.Error.WriteLine($"Could not complete staff removal. {ex.Message}");
+            return 1;
+        }
+    }
+
+    internal static RemoveStaffSelection ParseRemoveSelection(string[] options)
+    {
+        if (options is ["--staff-id", var value] && int.TryParse(value, out int id) && id > 0)
+        {
+            return new RemoveStaffSelection(id, null);
+        }
+
+        if (options is ["--name", var name] && !string.IsNullOrWhiteSpace(name)
+            && !name.StartsWith("--", StringComparison.Ordinal))
+        {
+            return new RemoveStaffSelection(null, name.Trim());
+        }
+
+        throw new ArgumentException("Provide --staff-id with a positive integer or --name with a display name.");
+    }
+
     private static bool ValidateFields(AddStaffPrefill staff)
     {
         if (staff.FirstName?.Length > 50 || staff.MiddleName?.Length > 50

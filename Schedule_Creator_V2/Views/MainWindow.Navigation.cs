@@ -9,14 +9,15 @@ namespace Schedule_Creator_V2;
 
 public partial class MainWindow
 {
-    private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null)
+    private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
+        RemoveStaffSelection? remove = null)
     {
         return page.ToLowerInvariant() switch
         {
             NavigationProtocol.Home => OpenHomeAsync(),
             NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
             NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
-            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff()),
+            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(remove)),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail()),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert()),
             NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off()),
@@ -100,6 +101,7 @@ public partial class MainWindow
         string page = request;
         AddStaffPrefill? staff = null;
         EditStaffPrefill? edit = null;
+        RemoveStaffSelection? remove = null;
         try
         {
             if (request.StartsWith(NavigationProtocol.AddStaffPrefillPrefix, StringComparison.Ordinal))
@@ -119,6 +121,18 @@ public partial class MainWindow
 
                 page = NavigationProtocol.EditStaff;
             }
+            else if (request.StartsWith(NavigationProtocol.RemoveStaffPrefillPrefix, StringComparison.Ordinal))
+            {
+                remove = JsonSerializer.Deserialize<RemoveStaffSelection>(
+                    request[NavigationProtocol.RemoveStaffPrefillPrefix.Length..]);
+                if (remove is not { StaffId: > 0, Name: null }
+                    && (remove is not { StaffId: null } || string.IsNullOrWhiteSpace(remove.Name)))
+                {
+                    throw new JsonException();
+                }
+
+                page = NavigationProtocol.RemoveStaff;
+            }
         }
         catch (JsonException)
         {
@@ -128,14 +142,15 @@ public partial class MainWindow
             return;
         }
 
-        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit),
+        string response = await Dispatcher.InvokeAsync(() => NavigateFromTerminalAsync(page, staff, edit, remove),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
         await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
         await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
     }
 
-    private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit)
+    private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
+        RemoveStaffSelection? remove)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
         {
@@ -155,7 +170,7 @@ public partial class MainWindow
             }
 
             Activate();
-            await OpenPageAsync(page, staff, edit);
+            await OpenPageAsync(page, staff, edit, remove);
             return NavigationProtocol.Success;
         }
         catch (KeyNotFoundException ex)
