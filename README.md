@@ -138,6 +138,16 @@ The first command selects a staff member by their display name. You can also use
 
 The second command cancels the removal. You can also use `staff remove --name "Test Testing"` when the display name matches exactly one record. Omit `--n` for the `Continue [Y/N]: ` prompt, or replace it with `--y` to confirm without a prompt. Removal deletes the staff record, availability, and days off, and leaves their scheduled shifts unassigned.
 
+### Change staff availability from PowerShell
+
+```powershell
+& $scv2 availability add-fresh --staff-id 27 --range Monday=09:00-12:00 --range Wednesday=13:00-16:00
+& $scv2 availability add-to --staff-id 27 --range Friday=10:00-14:00
+& $scv2 availability reset --staff-id 27
+```
+
+`add-fresh` replaces all saved ranges, `add-to` keeps them and adds new ranges, and `reset` clears them. You can use `--name "Test Testing"` in place of `--staff-id 27` if the display name is unique. Each command supports `Continue [Y/N]: ` or a final `--y` to proceed or `--n` to cancel.
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

@@ -17,7 +17,7 @@ namespace Schedule_Creator_V2.Services.Database
         }
 
 
-        private static string GetConnectionString()
+        protected static string GetConnectionString()
         {
             if (!string.IsNullOrWhiteSpace(
                     _connectionStringOverride))

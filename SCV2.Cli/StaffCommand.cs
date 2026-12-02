@@ -122,7 +122,7 @@ internal static class StaffCommand
         RemoveStaffSelection selection;
         try
         {
-            selection = ParseRemoveSelection(decision is null ? options : options[..^1]);
+            selection = ParseSelection(decision is null ? options : options[..^1]);
         }
         catch (ArgumentException ex)
         {
@@ -186,7 +186,7 @@ internal static class StaffCommand
         }
     }
 
-    internal static RemoveStaffSelection ParseRemoveSelection(string[] options)
+    internal static RemoveStaffSelection ParseSelection(string[] options)
     {
         if (options is ["--staff-id", var value] && int.TryParse(value, out int id) && id > 0)
         {
@@ -220,7 +220,7 @@ internal static class StaffCommand
         return true;
     }
 
-    private static bool ConfirmWrite(string operation, bool confirmed)
+    internal static bool ConfirmWrite(string operation, bool confirmed)
     {
         Console.Error.WriteLine($"Warning: {operation} is a database write that cannot be undone.");
         if (confirmed)
@@ -244,7 +244,7 @@ internal static class StaffCommand
         return false;
     }
 
-    private static void ConfigureDatabase()
+    internal static void ConfigureDatabase()
     {
         var config = ConfigurationManager.OpenMappedExeConfiguration(new ExeConfigurationFileMap
         {

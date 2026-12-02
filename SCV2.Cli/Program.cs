@@ -7,7 +7,7 @@ using Schedule_Creator_V2.Navigation;
 
 if (args.Length == 0 || args is ["--help"])
 {
-    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove> [options]");
+    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove> | availability <add-fresh|add-to|reset>");
     Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
     Console.WriteLine("                      [--position <position>] [--email <student-email>]");
     Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
@@ -16,6 +16,9 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("                 --position <position> --email <student-email> [--y]");
     Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
     Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
+    Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
+    Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
+    Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
     Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
     return 0;
 }
@@ -43,6 +46,11 @@ if (args is ["staff", "edit", .. var editOptions])
 if (args is ["staff", "remove", .. var removeOptions])
 {
     return StaffCommand.Remove(removeOptions);
+}
+
+if (args is ["availability", var availabilityAction, .. var availabilityOptions])
+{
+    return AvailabilityCommand.Run(availabilityAction, availabilityOptions);
 }
 
 if (args is not ["open", var pageName, .. var options])
@@ -75,7 +83,7 @@ if (options.Length > 0)
                     + JsonSerializer.Serialize(new EditStaffPrefill(staffId, fields));
                 break;
             case NavigationProtocol.RemoveStaff:
-                var selection = StaffCommand.ParseRemoveSelection(options);
+                var selection = StaffCommand.ParseSelection(options);
                 request = NavigationProtocol.RemoveStaffPrefillPrefix + JsonSerializer.Serialize(selection);
                 break;
             default:
