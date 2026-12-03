@@ -239,70 +239,70 @@ namespace Schedule_Creator_V2.Services.Email
                 // -------------------------------------------------
 
                 new EmailType(
-    displayName:
-        "Position Rejection",
+                    displayName:
+                        "Position Rejection",
 
-    inputs: new List<IEmailInputs>
-    {
-        new EmailDetailsInputs(
-            Subject:
-                "Climbing Tower - Application Update"
-        ),
+                    inputs: new List<IEmailInputs>
+                    {
+                        new EmailDetailsInputs(
+                            Subject:
+                                "Climbing Tower - Application Update"
+                        ),
 
-        new CustomHeaderInputs(
-            OrganizationName:
-                EmailInputConstants.OrganizationName,
+                        new CustomHeaderInputs(
+                            OrganizationName:
+                                EmailInputConstants.OrganizationName,
 
-            HeaderLabel:
-                "CLIMBING TOWER RECRUITMENT",
+                            HeaderLabel:
+                                "CLIMBING TOWER RECRUITMENT",
 
-            EmailHeading:
-                "APPLICATION UPDATE",
+                            EmailHeading:
+                                "APPLICATION UPDATE",
 
-            HeaderSubtitle:
-                "THANK YOU FOR YOUR INTEREST",
+                            HeaderSubtitle:
+                                "THANK YOU FOR YOUR INTEREST",
 
-            HeaderImageUrl:
-                EmailImageSources.Default_HeaderImage
-        ),
+                            HeaderImageUrl:
+                                EmailImageSources.Default_HeaderImage
+                        ),
 
-        new CustomBodyInputs(
-            RecipientGreeting:
-                "Hello [RECIPIENT NAME],",
+                        new CustomBodyInputs(
+                            RecipientGreeting:
+                                "Hello [RECIPIENT NAME],",
 
-            EmailBody:
-                "Thank you for your interest in joining " +
-                "the UREC Outdoors Climbing Tower Team " +
-                "and for taking the time to apply.\n\n" +
+                            EmailBody:
+                                "Thank you for your interest in joining " +
+                                "the UREC Outdoors Climbing Tower Team " +
+                                "and for taking the time to apply.\n\n" +
 
-                "We received a significant amount of " +
-                "interest in joining our team this semester " +
-                "and, unfortunately, have reached our " +
-                "staffing capacity. As a result, we are " +
-                "unable to offer you a position at this time.\n\n" +
+                                "We received a significant amount of " +
+                                "interest in joining our team this semester " +
+                                "and, unfortunately, have reached our " +
+                                "staffing capacity. As a result, we are " +
+                                "unable to offer you a position at this time.\n\n" +
 
-                "We sincerely appreciate the time and effort " +
-                "you put into your application. With so many " +
-                "great applicants and a limited number of " +
-                "available positions, these decisions were " +
-                "not easy.\n\n" +
+                                "We sincerely appreciate the time and effort " +
+                                "you put into your application. With so many " +
+                                "great applicants and a limited number of " +
+                                "available positions, these decisions were " +
+                                "not easy.\n\n" +
 
-                "We typically hire before the start of each " +
-                "semester and encourage you to apply again " +
-                "during our next hiring period. We would be " +
-                "happy to consider your application for " +
-                "future opportunities with our team.\n\n" +
+                                "We typically hire before the start of each " +
+                                "semester and encourage you to apply again " +
+                                "during our next hiring period. We would be " +
+                                "happy to consider your application for " +
+                                "future opportunities with our team.\n\n" +
 
-                "Thank you again for your interest in joining " +
-                "the Climbing Tower Team. We wish you all " +
-                "the best moving forward and hope to see " +
-                "you around the Tower!"
-        ),
+                                "Thank you again for your interest in joining " +
+                                "the Climbing Tower Team. We wish you all " +
+                                "the best moving forward and hope to see " +
+                                "you around the Tower!"
+                        ),
 
-        EmailInputDefaults
-            .DefaultSignatureInputs
-    }
-),
+                        EmailInputDefaults
+                            .DefaultSignatureInputs
+                    }
+                ),
 
                 // =================================================
                 // ANNOUNCEMENTS
