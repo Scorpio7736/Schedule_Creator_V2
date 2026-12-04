@@ -61,11 +61,10 @@ namespace Schedule_Creator_V2.Services.Email
                     allowSectionEditing:
                         true
                 ),
-
                 
-                // =================================================
+                // ==================================================================================================
                 // HIRING & RECRUITMENT
-                // =================================================
+                // ==================================================================================================
 
                 // -------------------------------------------------
                 // INTERVIEW OFFER
@@ -305,6 +304,63 @@ namespace Schedule_Creator_V2.Services.Email
                 ),
 
                 // =================================================
+                // NO REQUEST WELCOME
+                // =================================================
+
+                new EmailType(
+                    displayName:
+                        "(No Request) Welcome to the Climbing Tower Team",
+
+                    inputs: new List<IEmailInputs>
+                    {
+                        new EmailDetailsInputs(
+                            Subject:
+                                "Welcome to the Climbing Tower Team"
+                        ),
+
+                        new CustomHeaderInputs(
+                            OrganizationName:
+                                EmailInputConstants.OrganizationName,
+
+                            HeaderLabel:
+                                "WELCOME TO THE CLIMBING TOWER TEAM",
+
+                            EmailHeading:
+                                "WELCOME TO THE CLIMBING TOWER TEAM",
+
+                            HeaderSubtitle:
+                                "WE ARE EXCITED TO HAVE YOU ON BOARD!",
+
+                            HeaderImageUrl:
+                                EmailImageSources.WelcomToTheTowerTeamHeader
+                        ),
+
+                        new CustomBodyInputs(
+                            RecipientGreeting:
+                                "Hello [RECIPIENT NAME],",
+
+                            EmailBody:
+                                "We are thrilled to welcome you to the " +
+                                "Climbing Tower Team! Your dedication and " +
+                                "enthusiasm are invaluable to our mission " +
+                                "of providing a safe and enjoyable climbing " +
+                                "experience for all. We look forward to " +
+                                "working with you and seeing the positive " +
+                                "impact you'll make on our team and the " +
+                                "climbing community."
+                        ),
+
+                        EmailInputDefaults
+                            .DefaultSignatureInputs
+                    }
+                ),
+
+                // ==================================================================================================
+                // STAFF EMAILS
+                // ==================================================================================================
+
+
+                // =================================================
                 // ANNOUNCEMENTS
                 // =================================================
 
@@ -428,61 +484,7 @@ namespace Schedule_Creator_V2.Services.Email
                         )
                     }
                 ),
-
-
-                // =================================================
-                // NO REQUEST WELCOME
-                // =================================================
-
-                new EmailType(
-                    displayName:
-                        "(No Request) Welcome to the Climbing Tower Team",
-
-                    inputs: new List<IEmailInputs>
-                    {
-                        new EmailDetailsInputs(
-                            Subject:
-                                "Welcome to the Climbing Tower Team"
-                        ),
-
-                        new CustomHeaderInputs(
-                            OrganizationName:
-                                EmailInputConstants.OrganizationName,
-
-                            HeaderLabel:
-                                "WELCOME TO THE CLIMBING TOWER TEAM",
-
-                            EmailHeading:
-                                "WELCOME TO THE CLIMBING TOWER TEAM",
-
-                            HeaderSubtitle:
-                                "WE ARE EXCITED TO HAVE YOU ON BOARD!",
-
-                            HeaderImageUrl:
-                                EmailImageSources.WelcomToTheTowerTeamHeader
-                        ),
-
-                        new CustomBodyInputs(
-                            RecipientGreeting:
-                                "Hello [RECIPIENT NAME],",
-
-                            EmailBody:
-                                "We are thrilled to welcome you to the " +
-                                "Climbing Tower Team! Your dedication and " +
-                                "enthusiasm are invaluable to our mission " +
-                                "of providing a safe and enjoyable climbing " +
-                                "experience for all. We look forward to " +
-                                "working with you and seeing the positive " +
-                                "impact you'll make on our team and the " +
-                                "climbing community."
-                        ),
-
-                        EmailInputDefaults
-                            .DefaultSignatureInputs
-                    }
-                ),
-
-
+                
                 // =================================================
                 // SCHEDULE ANNOUNCEMENT
                 // =================================================

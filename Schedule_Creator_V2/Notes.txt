@@ -1,1 +1,8 @@
-﻿
+﻿Lets add a dropdown for the recipients cell that has 2 options: Mass Email, Staff Email. 
+staff is the current way to do it. 
+The Mass Email should have a add email + button, where it asks for 2 items 
+(expand width of cell if needed): Email, First Name. 
+This will be only for Custom and anything in the category of Hiring and Recuritment. 
+the recip greeting will be "Hello {FirstName},".
+The purpose of this change is so i can put in a mass ammount of emails and make it build a bunch of drafts at once
+with the names automatically filled in.
