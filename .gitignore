@@ -361,3 +361,29 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# SCV2 email exports, private CLI input, and database backups
+*.[eE][mM][lL]
+draft-input.json
+*.private-input.json
+*.[bB][aA][kK]
+
+# Local configuration and credential material
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local.config
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+credentials.json
+*.token-cache.json
+*.p12
+*.pem
+*.key
+
+# Private agent and security scan output
+agent-transcripts/
+*.agent-transcript.jsonl
+gitleaks-report.json
