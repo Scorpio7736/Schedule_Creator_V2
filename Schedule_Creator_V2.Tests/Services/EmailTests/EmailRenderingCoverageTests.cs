@@ -106,6 +106,27 @@ public sealed class EmailRenderingCoverageTests
     }
 
     [Theory]
+    [InlineData("standard")]
+    [InlineData("themed")]
+    [InlineData("glow")]
+    public void Preview_PreservesThemeContentAndDisablesLinks(string renderer)
+    {
+        const string data = "data:image/png;base64,AA==";
+        string html = Render(renderer, Email(
+            new CustomBodyInputs("Hello", "[[RICH_TEXT_HTML]]<p><strong>Review this</strong></p>"),
+            new CustomImageInputs(data, "Embedded image"),
+            new CustomRequestInputs("Action", "", "Please review", "Review", "https://example.test/review")));
+
+        string preview = EmailPreviewDocument.PrepareMarkup(html);
+
+        Assert.Contains("<strong>Review this</strong>", preview);
+        Assert.Contains("src=\"" + data + "\"", preview);
+        Assert.Contains("<table", preview);
+        Assert.DoesNotContain("https://example.test/review", preview);
+        Assert.Contains("https://example.test/review", html);
+    }
+
+    [Theory]
     [InlineData("standard", "https://example.com/photo.png")]
     [InlineData("themed", "https://example.com/photo.png")]
     [InlineData("glow", "https://example.com/photo.png")]

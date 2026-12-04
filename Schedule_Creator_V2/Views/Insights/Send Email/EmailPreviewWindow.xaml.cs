@@ -1,6 +1,10 @@
 ﻿using System;
 using System.Windows;
 using System.Threading;
+using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 using Schedule_Creator_V2.Services.Email;
 
 namespace Schedule_Creator_V2
@@ -29,6 +33,7 @@ namespace Schedule_Creator_V2
         }
 
         private readonly string htmlContent;
+        private bool closed;
 
         public EmailPreviewWindow(
             string subject,
@@ -39,6 +44,13 @@ namespace Schedule_Creator_V2
             ArgumentNullException.ThrowIfNull(htmlContent);
 
             this.htmlContent = htmlContent;
+            EmailPreviewBrowser.CreationProperties = new CoreWebView2CreationProperties
+            {
+                UserDataFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Schedule_Creator_V2", "EmailPreview"),
+                IsInPrivateModeEnabled = true
+            };
 
             SubjectTextBlock.Text =
                 string.IsNullOrWhiteSpace(subject)
@@ -53,12 +65,53 @@ namespace Schedule_Creator_V2
             Loaded += EmailPreviewWindow_Loaded;
         }
 
-        private void EmailPreviewWindow_Loaded(
+        private async void EmailPreviewWindow_Loaded(
             object sender,
             RoutedEventArgs e)
         {
-            EmailPreviewBrowser.NavigateToString(
-                EmailPreviewImages.HideLinkedImages(htmlContent));
+            Loaded -= EmailPreviewWindow_Loaded;
+            try
+            {
+                await EmailPreviewBrowser.EnsureCoreWebView2Async();
+                if (!closed)
+                {
+                    var browser = EmailPreviewBrowser.CoreWebView2;
+                    browser.NavigationCompleted += (_, navigation) =>
+                    {
+                        if (!navigation.IsSuccess &&
+                            navigation.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+                        {
+                            ShowPreviewError("SCV2 could not display the email preview.");
+                        }
+                    };
+                    EmailPreviewDocument.Open(browser, htmlContent);
+                }
+            }
+            catch (WebView2RuntimeNotFoundException)
+            {
+                ShowPreviewError("Email preview requires the Microsoft Edge WebView2 Runtime.");
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or COMException or IOException or UnauthorizedAccessException)
+            {
+                ShowPreviewError("SCV2 could not start the email preview.");
+            }
+        }
+
+        private void ShowPreviewError(string message)
+        {
+            if (!closed)
+            {
+                EmailPreviewBrowser.Visibility = Visibility.Collapsed;
+                PreviewErrorText.Text = message;
+                PreviewErrorText.Visibility = Visibility.Visible;
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            closed = true;
+            EmailPreviewBrowser.Dispose();
+            base.OnClosed(e);
         }
 
         private void CloseButton_Click(
