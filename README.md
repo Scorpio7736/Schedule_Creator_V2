@@ -354,6 +354,8 @@ Finish an `open send-email <preset>` command with one of these flags:
 
 These options also work with `email draft <preset>` in place of `--out`. Preview modes can run without recipients. Outlook requires a To recipient.
 
+SCV2 creates a private temporary `.eml` only for the file-based Outlook handoff. Temporary drafts become eligible for cleanup after 24 hours. Cleanup runs when the desktop app starts and when SCV2 prepares another Outlook handoff. Explicit exports stay where you saved them.
+
 ### Save directly to Outlook Drafts
 
 ```powershell

@@ -1,6 +1,5 @@
 using System.Configuration;
 using System.Globalization;
-using System.Diagnostics;
 using System.Net.Mail;
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
@@ -178,19 +177,16 @@ internal static class CustomEmailCommand
             var body = email.inputs.OfType<Schedule_Creator_V2.Models.Records.CustomBodyInputs>().Single();
             int bodyIndex = email.inputs.IndexOf(body);
 
-            string directory = outputDirectory ?? Path.Combine(Path.GetTempPath(), "Schedule_Creator_V2", "GeneratedEmails");
-            Directory.CreateDirectory(directory);
-            var paths = new List<string>(recipients.Count);
+            var drafts = new List<(Staff Recipient, string Html)>(recipients.Count);
             foreach (var recipient in recipients)
             {
                 email.inputs[bodyIndex] = body with { RecipientGreeting = $"Hello {recipient.fName}," };
-                string path = Path.Combine(directory, $"MassEmail_{Guid.NewGuid():N}.eml");
-                EmlEmailService.SaveNewDraft(path, [recipient], [], subject, EmailContentService.BuildHtmlBody(email));
-                paths.Add(path);
+                drafts.Add((recipient, EmailContentService.BuildHtmlBody(email)));
             }
 
-            foreach (string path in paths)
+            foreach (var (recipient, html) in drafts)
             {
+                string path;
                 if (outputDirectory is null)
                 {
                     if (launchRequests > 0)
@@ -199,8 +195,13 @@ internal static class CustomEmailCommand
                         await Task.Delay(TimeSpan.FromSeconds(2));
                     }
 
-                    using var launch = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                    path = EmlEmailService.CreateAndOpenEmail([recipient], [], subject, html);
                     launchRequests++;
+                }
+                else
+                {
+                    path = Path.Combine(outputDirectory, $"MassEmail_{Guid.NewGuid():N}.eml");
+                    EmlEmailService.SaveNewDraft(path, [recipient], [], subject, html);
                 }
 
                 Console.WriteLine(path);

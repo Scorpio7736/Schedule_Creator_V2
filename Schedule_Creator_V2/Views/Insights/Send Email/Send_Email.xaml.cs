@@ -5,8 +5,6 @@ using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Email;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using System.Net.Mail;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -645,17 +643,7 @@ namespace Schedule_Creator_V2
                         Html: BuildRenderedHtmlBody(PersonalizeGreeting(selectedEmailType, recipient.fName))))
                         .ToList();
 
-                    string directory = Path.Combine(Path.GetTempPath(), "Schedule_Creator_V2", "GeneratedEmails");
-                    Directory.CreateDirectory(directory);
-                    var paths = new List<string>(drafts.Count);
                     foreach (var draft in drafts)
-                    {
-                        string path = Path.Combine(directory, $"MassEmail_{Guid.NewGuid():N}.eml");
-                        EmlEmailService.SaveNewDraft(path, [draft.Recipient], [], subject, draft.Html);
-                        paths.Add(path);
-                    }
-
-                    foreach (string path in paths)
                     {
                         if (launchRequests > 0)
                         {
@@ -663,7 +651,7 @@ namespace Schedule_Creator_V2
                             await Task.Delay(TimeSpan.FromSeconds(2));
                         }
 
-                        using var launch = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                        EmlEmailService.CreateAndOpenEmail([draft.Recipient], [], subject, draft.Html);
                         launchRequests++;
                     }
 

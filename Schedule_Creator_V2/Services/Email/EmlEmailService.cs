@@ -13,8 +13,6 @@ namespace Schedule_Creator_V2.Services.Email
 {
     public static class EmlEmailService
     {
-        private const int TemporaryFileLifetimeDays = 7;
-
         public static string CreateAndOpenEmail(
     IEnumerable<Staff> toStaffMembers,
     IEnumerable<Staff> ccStaffMembers,
@@ -22,12 +20,7 @@ namespace Schedule_Creator_V2.Services.Email
     string htmlBody)
         {
             string emlContent = BuildDraftContent(toStaffMembers, ccStaffMembers, subject, htmlBody);
-            string emailDirectory = GetEmailDirectory();
-            DeleteOldEmailFiles(emailDirectory);
-            string emlFilePath = CreateEmlFilePath(emailDirectory, subject);
-            WriteEmlFile(emlFilePath, emlContent);
-            OpenEmlFile(emlFilePath);
-            return emlFilePath;
+            return TemporaryEmailDrafts.SaveAndOpen(emlContent, OpenEmlFile);
         }
 
         internal static void SaveNewDraft(string path, IEnumerable<Staff> toStaffMembers,
@@ -297,99 +290,12 @@ namespace Schedule_Creator_V2.Services.Email
             }
         }
 
-        private static string GetEmailDirectory()
-        {
-            string emailDirectory =
-                Path.Combine(
-                    Path.GetTempPath(),
-                    "Schedule_Creator_V2",
-                    "GeneratedEmails");
-
-            Directory.CreateDirectory(
-                emailDirectory);
-
-            return emailDirectory;
-        }
-
-        private static string CreateEmlFilePath(
-            string emailDirectory,
-            string subject)
-        {
-            string safeSubject =
-                CreateSafeFileName(subject);
-
-            string timestamp =
-                DateTime.Now.ToString(
-                    "yyyy-MM-dd_HH-mm-ss");
-
-            string fileName =
-                $"{safeSubject}_{timestamp}.eml";
-
-            return Path.Combine(
-                emailDirectory,
-                fileName);
-        }
-
-        private static string CreateSafeFileName(
-            string subject)
-        {
-            string fileName =
-                string.IsNullOrWhiteSpace(subject)
-                    ? "Generated_Email"
-                    : subject.Trim();
-
-            foreach (char invalidCharacter in
-                     Path.GetInvalidFileNameChars())
-            {
-                fileName =
-                    fileName.Replace(
-                        invalidCharacter,
-                        '_');
-            }
-
-            fileName =
-                Regex.Replace(
-                    fileName,
-                    @"\s+",
-                    "_");
-
-            const int maximumSubjectLength = 75;
-
-            if (fileName.Length > maximumSubjectLength)
-            {
-                fileName =
-                    fileName.Substring(
-                        0,
-                        maximumSubjectLength);
-            }
-
-            return fileName;
-        }
-
-        private static void WriteEmlFile(
-            string emlFilePath,
-            string emlContent)
-        {
-            /*
-             * Do not include a UTF-8 byte-order mark.
-             * The first bytes should be the X-Unsent header.
-             */
-            UTF8Encoding utf8WithoutBom =
-                new UTF8Encoding(
-                    encoderShouldEmitUTF8Identifier: false);
-
-            File.WriteAllText(
-                emlFilePath,
-                emlContent,
-                utf8WithoutBom);
-        }
-
         private static void OpenEmlFile(
             string emlFilePath)
         {
             try
             {
-                Process.Start(
+                using var process = Process.Start(
                     new ProcessStartInfo
                     {
                         FileName = emlFilePath,
@@ -505,47 +411,6 @@ namespace Schedule_Creator_V2.Services.Email
                     Environment.NewLine);
 
             return text.Trim();
-        }
-
-        private static void DeleteOldEmailFiles(
-            string emailDirectory)
-        {
-            try
-            {
-                DateTime expirationDate =
-                    DateTime.Now.AddDays(
-                        -TemporaryFileLifetimeDays);
-
-                IEnumerable<string> oldEmailFiles =
-                    Directory
-                        .EnumerateFiles(
-                            emailDirectory,
-                            "*.eml")
-                        .Where(filePath =>
-                            File.GetLastWriteTime(filePath) <
-                            expirationDate);
-
-                foreach (string oldEmailFile in oldEmailFiles)
-                {
-                    try
-                    {
-                        File.Delete(oldEmailFile);
-                    }
-                    catch
-                    {
-                        /*
-                         * A temporary file being used by Outlook
-                         * should not prevent a new email from opening.
-                         */
-                    }
-                }
-            }
-            catch
-            {
-                /*
-                 * Cleanup failure should not prevent generation.
-                 */
-            }
         }
     }
 }
