@@ -28,6 +28,8 @@ namespace Schedule_Creator_V2.Tests.Services.Database
 
         public DatabaseTestFixture()
         {
+            TestDatabaseGuard.RequireConfiguredTestDatabase();
+            TestDatabaseGuard.RequireLocalCatalog(TestConnectionString, "Schedule_Creator_V2_Tests");
             CreateTestDatabase();
 
             DatabaseBase.SetConnectionString(

@@ -721,7 +721,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     to,
                     cc,
                     "Test Subject",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -753,7 +754,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     to,
                     new List<string>(),
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -787,7 +789,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     cc,
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -812,7 +815,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -850,7 +854,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     subject,
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -875,7 +880,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -912,7 +918,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
@@ -952,7 +959,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     "Test",
-                    html);
+                    html,
+                    true /* unsent */);
 
 
             // Assert
@@ -977,7 +985,8 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     },
                     new List<string>(),
                     "Test",
-                    "<p>Hello</p>");
+                    "<p>Hello</p>",
+                    true /* unsent */);
 
 
             // Assert
