@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SCV2.Cli.Tests" />
     <ProjectReference Include="../Schedule_Creator_V2/Schedule_Creator_V2.csproj"
                       OutputItemType="DesktopAppOutput" />
   </ItemGroup>

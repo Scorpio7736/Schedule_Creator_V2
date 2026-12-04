@@ -1,4 +1,4 @@
-﻿using Schedule_Creator_V2.Models.Records;
+using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services.Email;
 
 namespace Schedule_Creator_V2.Tests.Services.Email
@@ -45,9 +45,9 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                 "Interview Offer",
                 "Position Offer",
                 "Position Rejection",
+                "(No Request) Welcome to the Climbing Tower Team",
                 "Announcements",
                 "Tower Ball Score Update",
-                "(No Request) Welcome to the Climbing Tower Team",
                 "Schedule Announcement",
                 "Let's Glow Schedule",
                 "Let's Glow Announcements",

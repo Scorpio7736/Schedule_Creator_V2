@@ -1,7 +1,10 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 
 using DatabaseBase =
     Schedule_Creator_V2.Services.Database.Database;
+
+// Database fixtures share the static connection setting and LocalDB catalog.
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Schedule_Creator_V2.Tests.Services.Database
 {

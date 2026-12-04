@@ -19,6 +19,14 @@ The email subsystem is designed so that the WPF views primarily coordinate user 
 
 ---
 
+## Outlook Drafts
+
+The `--outlook-draft` CLI option renders the selected email preset and builds the
+MIME message in memory. `OutlookDraftService` uses delegated `Mail.ReadWrite` and
+posts the base64-encoded MIME as `text/plain` to Microsoft Graph `POST /me/messages`.
+It reports success when Graph returns HTTP `201 Created`. See the [CLI setup and
+usage instructions](../../../README.md#save-directly-to-outlook-drafts).
+
 ## Folder Overview
 
 | File | Responsibility |
@@ -29,7 +37,8 @@ The email subsystem is designed so that the WPF views primarily coordinate user 
 | `EmailRecipientService.cs` | Manages the selected recipient collection displayed in the email UI. |
 | `EmailStaffService.cs` | Supplies staff data used by the email-recipient workflow. |
 | `EmailValidationService.cs` | Validates email type selection, recipients, and required input controls. |
-| `EmlEmailService.cs` | Packages the rendered message into MIME/`.eml` output and handles embedded email assets. |
+| `EmlEmailService.cs` | Builds the MIME message for `.eml` export and Outlook Drafts, including embedded email assets. |
+| `OutlookDraftService.cs` | Authenticates through the browser and saves the MIME message to the signed-in user's Outlook Drafts folder. |
 | `RichTextHtmlConverter.cs` | Converts WPF `FlowDocument` content into a limited email-safe HTML representation. |
 | `emailSectionOption.cs` | Describes optional sections that can be added to or removed from custom emails. |
 | `EmailBuilder.cs` | Large email-related source file retained as part of the subsystem; review its role before modifying or consolidating the active email pipeline. |

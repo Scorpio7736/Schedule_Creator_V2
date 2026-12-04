@@ -4,7 +4,7 @@
 
 **Branch:** `master`  
 **Platform:** C# / .NET 8 / WPF / SQL Server LocalDB  
-**Last updated:** November 24, 2026  
+**Last updated:** December 2, 2026<br>
 **Current focus:** Stabilization and planning the next update.
 
 ## 1. Development workflow
@@ -44,7 +44,16 @@ Implementation reference: [Email regression fixes (e7be936)](https://github.com/
 
 **Verification status:** Source changes committed; full Windows test execution and Outlook visual verification remain pending.
 
-## 3. Next update — planning
+## 3. Next update
+
+### Outlook Drafts implementation
+
+- [x] Add `--outlook-draft` to the supported CLI email presets. The command uses Microsoft Graph to save the rendered MIME message to the signed-in user's Outlook Drafts folder.
+- [x] Add a unit test for the Graph request and MIME payload using a mock HTTP handler.
+- [ ] Run the Outlook Drafts unit test and record the result.
+- [ ] Verify browser sign-in and confirm the message appears as an unsent draft in a test mailbox.
+
+### Release planning
 
 **Version:** TBD  
 **Goal:** TBD  

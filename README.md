@@ -354,6 +354,22 @@ Finish an `open send-email <preset>` command with one of these flags:
 
 These options also work with `email draft <preset>` in place of `--out`. Preview modes can run without recipients. Outlook requires a To recipient.
 
+### Save directly to Outlook Drafts
+
+```powershell
+SCV2 email draft custom --to "Availability Tester" --subject "Tower update" --body "Thanks for covering Friday." --outlook-draft
+```
+
+For initial setup, register an Entra public-client application with the mobile and desktop redirect URI `http://localhost` and Microsoft Graph delegated `Mail.ReadWrite` permission. Set `SCV2_OUTLOOK_CLIENT_ID` to the app's application ID. For a single-tenant app, also set `SCV2_OUTLOOK_TENANT_ID` to its directory ID. Account types must match the registration. See [Microsoft Graph interactive authentication](https://learn.microsoft.com/en-us/graph/sdks/choose-authentication-providers?tabs=csharp#interactive-provider).
+
+Place `--outlook-draft` last. It works with both `email draft <preset>` and
+`open send-email <preset>`, and requires a To recipient. If you omit
+`SCV2_OUTLOOK_TENANT_ID`, sign-in uses the `common` tenant. For a PowerShell
+session, set `$env:SCV2_OUTLOOK_CLIENT_ID` to your registration's application ID
+before invoking the command.
+
+The command asks you to sign in through your browser, then saves the unsent draft in that account's Outlook **Drafts** folder. Use `--outlook-draft` in place of `--out` or `--outlook`. See [Microsoft Graph create message](https://learn.microsoft.com/en-us/graph/api/user-post-messages?view=graph-rest-1.0).
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

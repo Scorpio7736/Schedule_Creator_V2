@@ -1,0 +1,142 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Email;
+
+namespace SCV2.Cli.Tests;
+
+public sealed class EmailCommandTests
+{
+    [Theory]
+    [InlineData("custom", "Custom")]
+    [InlineData("interview-offer", "Interview Offer")]
+    [InlineData("position-offer", "Position Offer")]
+    [InlineData("position-rejection", "Position Rejection")]
+    public void GuiPrefillPreservesTemplateContentAndRecipientPairs(string preset, string template)
+    {
+        Assert.Equal(template, CustomEmailDraftService.GetTemplateName(preset));
+        var (draft, output) = CustomEmailCommand.Parse(template,
+            ["--recipient", "alex@example.invalid", "Alex", "--subject", "Test subject",
+             "--recipient", "sam@example.invalid", "Sam", "--body", "Sample body",
+             "--recipient", "jordan@example.invalid", "Jordan"], allowGuiRecipients: true);
+
+        var payload = Assert.IsType<CustomEmailDraft>(
+            JsonSerializer.Deserialize<CustomEmailDraft>(JsonSerializer.Serialize(draft)));
+        Assert.Equal(template, payload.Template);
+        Assert.Equal("Test subject", payload.Subject);
+        Assert.Equal("Sample body", payload.Body);
+        Assert.False(payload.OpenPreview);
+        Assert.Null(output);
+        Assert.Empty(payload.To);
+        Assert.Empty(payload.Cc);
+        Assert.Collection(Assert.IsType<MassEmailRecipientPrefill[]>(payload.MassRecipients),
+            row => Assert.Equal(new MassEmailRecipientPrefill("alex@example.invalid", "Alex"), row),
+            row => Assert.Equal(new MassEmailRecipientPrefill("sam@example.invalid", "Sam"), row),
+            row => Assert.Equal(new MassEmailRecipientPrefill("jordan@example.invalid", "Jordan"), row));
+    }
+
+    [Fact]
+    public void GuiPrefillWithoutMassRecipientsKeepsStaffSelection()
+    {
+        var (draft, _) = CustomEmailCommand.Parse("Custom",
+            ["--to", "Alex Tester", "--subject", "Test"], allowGuiRecipients: true);
+
+        Assert.Null(draft.MassRecipients);
+        Assert.Equal("Alex Tester", Assert.Single(draft.To).Name);
+    }
+
+    [Theory]
+    [InlineData("Custom", "--recipient", "alex@example.invalid")]
+    [InlineData("Custom", "--recipient", "invalid", "Alex")]
+    [InlineData("Custom", "--recipient", "alex@example.invalid", " ")]
+    [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--recipient", "ALEX@example.invalid", "Sam")]
+    [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--to", "Alex Tester")]
+    [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--greeting", "Hello all")]
+    [InlineData("Announcements", "--recipient", "alex@example.invalid", "Alex")]
+    [InlineData("(No Request) Welcome to the Climbing Tower Team", "--recipient", "alex@example.invalid", "Alex")]
+    public void GuiPrefillRejectsInvalidOrConflictingRecipients(string template, params string[] options)
+    {
+        Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse(template, options, allowGuiRecipients: true));
+    }
+
+    [Fact]
+    public void NonGuiEmailParsingRejectsPrefillRecipients()
+    {
+        Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse("Custom",
+            ["--recipient", "alex@example.invalid", "Alex"], launch: "--outlook"));
+    }
+
+    [Theory]
+    [InlineData("custom")]
+    [InlineData("interview-offer")]
+    [InlineData("position-offer")]
+    [InlineData("position-rejection")]
+    public async Task MassDraftCommandWritesSeparatePersonalizedUnsentMessages(string preset)
+    {
+        using var output = new DraftOutput();
+        string[] options = [preset, "--out-dir", output.Path,
+            "--recipient", "alex@example.invalid", "Alex",
+            "--recipient", "sam@example.invalid", "Sam",
+            "--recipient", "jordan@example.invalid", "Jordan"];
+        if (preset == "custom")
+        {
+            options = [..options, "--subject", "Custom batch test", "--body", "Sample body"];
+        }
+
+        Assert.Equal(0, await CustomEmailCommand.OpenMassDraftsAsync(options));
+
+        var messages = Directory.GetFiles(output.Path, "*.eml").Select(File.ReadAllText).ToArray();
+        Assert.Equal(3, messages.Length);
+        AssertDraft(messages, "alex@example.invalid", "Alex");
+        AssertDraft(messages, "sam@example.invalid", "Sam");
+        AssertDraft(messages, "jordan@example.invalid", "Jordan");
+    }
+
+    [Theory]
+    [InlineData("position-offer")]
+    [InlineData("position-offer", "--recipient", "alex@example.invalid")]
+    [InlineData("position-offer", "--recipient", "alex@example.invalid", "Alex", "--recipient", "invalid", "Sam")]
+    [InlineData("position-offer", "--recipient", "alex@example.invalid", "Alex", "--recipient", "ALEX@example.invalid", "Sam")]
+    [InlineData("custom", "--recipient", "alex@example.invalid", "Alex")]
+    [InlineData("announcements", "--recipient", "alex@example.invalid", "Alex")]
+    [InlineData("welcome", "--recipient", "alex@example.invalid", "Alex")]
+    public async Task InvalidMassDraftBatchWritesNothing(string preset, params string[] options)
+    {
+        using var output = new DraftOutput();
+
+        Assert.Equal(2, await CustomEmailCommand.OpenMassDraftsAsync([preset, "--out-dir", output.Path, ..options]));
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(output.Path));
+    }
+
+    private static void AssertDraft(string[] messages, string address, string firstName)
+    {
+        string message = Assert.Single(messages.Where(item => item.Contains($"To: {address}\r\n", StringComparison.Ordinal)));
+        Assert.StartsWith("X-Unsent: 1\r\n", message);
+        Assert.DoesNotContain("\r\nCc:", message);
+        var htmlPart = Regex.Match(message,
+            "Content-Type: text/html;[^\r\n]*\r\nContent-Transfer-Encoding: base64\r\n\r\n(?<body>.+?)\r\n--",
+            RegexOptions.Singleline);
+        Assert.True(htmlPart.Success, "Expected a base64 HTML MIME part.");
+        string html = Encoding.UTF8.GetString(Convert.FromBase64String(htmlPart.Groups["body"].Value));
+        Assert.Contains($"Hello {firstName},", html);
+    }
+
+    private sealed class DraftOutput : IDisposable
+    {
+        private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("scv2-cli-tests-");
+
+        public string Path => directory.FullName;
+
+        public void Dispose()
+        {
+            foreach (var file in directory.EnumerateFiles("MassEmail_*.eml"))
+            {
+                file.Delete();
+            }
+
+            directory.Delete();
+        }
+    }
+}

@@ -39,7 +39,7 @@ namespace Schedule_Creator_V2.Services.Email
             writer.Write(content);
         }
 
-        private static string BuildDraftContent(IEnumerable<Staff> toStaffMembers,
+        internal static string BuildDraftContent(IEnumerable<Staff> toStaffMembers,
             IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody)
         {
             ArgumentNullException.ThrowIfNull(

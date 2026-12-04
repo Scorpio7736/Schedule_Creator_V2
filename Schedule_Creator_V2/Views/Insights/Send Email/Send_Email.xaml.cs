@@ -1,9 +1,13 @@
-﻿using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Models.Constants;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Email;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Mail;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,6 +17,75 @@ namespace Schedule_Creator_V2
     public partial class Send_Email : Page
     {
         private EmailType? currentEmailType;
+        public ObservableCollection<MassEmailRecipient> MassRecipients { get; } = new();
+
+        public sealed class MassEmailRecipient
+        {
+            public string Email { get; set; } = "";
+            public string FirstName { get; set; } = "";
+        }
+
+        private bool IsMassEmail => RecipientModeSelector.Visibility == Visibility.Visible &&
+            RecipientModeSelector.SelectedIndex == 1;
+
+        private void UpdateRecipientMode()
+        {
+            bool supportsMassEmail = currentEmailType?.displayName is
+                "Custom" or "Interview Offer" or "Position Offer" or "Position Rejection";
+            RecipientModeSelector.Visibility = supportsMassEmail ? Visibility.Visible : Visibility.Collapsed;
+            if (!supportsMassEmail)
+            {
+                RecipientModeSelector.SelectedIndex = 0;
+            }
+
+            StaffRecipientActions.Visibility = IsMassEmail ? Visibility.Collapsed : Visibility.Visible;
+            StaffListBox.Visibility = StaffRecipientActions.Visibility;
+            MassRecipientPanel.Visibility = IsMassEmail ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void RecipientMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (IsLoaded)
+            {
+                UpdateRecipientMode();
+            }
+        }
+
+        private void AddMassRecipient_Click(object sender, RoutedEventArgs e)
+        {
+            var recipient = new MassEmailRecipient();
+            MassRecipients.Add(recipient);
+            MassRecipientGrid.SelectedItem = recipient;
+            MassRecipientGrid.ScrollIntoView(recipient);
+            MassRecipientGrid.Focus();
+            MassRecipientGrid.CurrentCell = new DataGridCellInfo(recipient, MassRecipientGrid.Columns[0]);
+            MassRecipientGrid.BeginEdit();
+        }
+
+        private void RemoveMassRecipient_Click(object sender, RoutedEventArgs e)
+        {
+            if (MassRecipientGrid.SelectedItem is MassEmailRecipient recipient)
+            {
+                MassRecipients.Remove(recipient);
+            }
+        }
+
+        private static EmailType PersonalizeGreeting(EmailType email, string firstName)
+        {
+            string greeting = $"Hello {firstName},";
+            var inputs = email.inputs.ToList();
+            int bodyIndex = inputs.FindIndex(input => input is CustomBodyInputs);
+            if (bodyIndex >= 0 && inputs[bodyIndex] is CustomBodyInputs body)
+            {
+                inputs[bodyIndex] = body with { RecipientGreeting = greeting };
+            }
+            else
+            {
+                inputs.Add(new CustomBodyInputs(greeting, ""));
+            }
+
+            return email with { inputs = inputs };
+        }
 
 
         // =========================================================
@@ -118,7 +191,18 @@ namespace Schedule_Creator_V2
                         currentEmailType.inputs.OfType<CustomImageInputs>().Single(), scheduleName);
                 }
 
+                if (draft.MassRecipients is { Length: > 0 } massRecipients)
+                {
+                    foreach (var recipient in massRecipients)
+                    {
+                        MassRecipients.Add(new MassEmailRecipient { Email = recipient.Email, FirstName = recipient.FirstName });
+                    }
+
+                    RecipientModeSelector.SelectedIndex = 1;
+                }
+
                 EmailTypeComboBox.SelectedItem = currentEmailType;
+                UpdateRecipientMode();
                 RebuildEmailEditor();
             }
         }
@@ -149,6 +233,7 @@ namespace Schedule_Creator_V2
             {
                 currentEmailType =
                     null;
+                UpdateRecipientMode();
 
                 EmailSectionManagerBorder.Visibility =
                     Visibility.Collapsed;
@@ -162,6 +247,7 @@ namespace Schedule_Creator_V2
 
             currentEmailType =
                 selectedEmailType;
+            UpdateRecipientMode();
 
             if (EmailSectionService
                     .CanEditSections(
@@ -481,6 +567,11 @@ namespace Schedule_Creator_V2
         internal void ShowDraftPreview(Window? owner)
         {
             var email = currentEmailType ?? throw new InvalidOperationException("Select an email type before previewing.");
+            if (IsMassEmail && MassRecipients.FirstOrDefault() is { } recipient)
+            {
+                email = PersonalizeGreeting(email, recipient.FirstName.Trim());
+            }
+
             var preview = new EmailPreviewWindow(EmailContentService.BuildSubject(email), BuildRenderedHtmlBody(email))
             {
                 Owner = owner
@@ -493,7 +584,7 @@ namespace Schedule_Creator_V2
         // GENERATE EMAIL
         // =========================================================
 
-        private void GenerateEmailButton_Click(
+        private async void GenerateEmailButton_Click(
             object sender,
             RoutedEventArgs e)
         {
@@ -532,6 +623,8 @@ namespace Schedule_Creator_V2
             Button? generateButton =
                 sender as Button;
 
+            bool isMassEmail = IsMassEmail;
+            int launchRequests = 0;
             try
             {
                 if (generateButton is not null)
@@ -544,6 +637,38 @@ namespace Schedule_Creator_V2
                     EmailContentService
                         .BuildSubject(
                             selectedEmailType);
+
+                if (isMassEmail)
+                {
+                    var drafts = toRecipients.Select(recipient => (
+                        Recipient: recipient,
+                        Html: BuildRenderedHtmlBody(PersonalizeGreeting(selectedEmailType, recipient.fName))))
+                        .ToList();
+
+                    string directory = Path.Combine(Path.GetTempPath(), "Schedule_Creator_V2", "GeneratedEmails");
+                    Directory.CreateDirectory(directory);
+                    var paths = new List<string>(drafts.Count);
+                    foreach (var draft in drafts)
+                    {
+                        string path = Path.Combine(directory, $"MassEmail_{Guid.NewGuid():N}.eml");
+                        EmlEmailService.SaveNewDraft(path, [draft.Recipient], [], subject, draft.Html);
+                        paths.Add(path);
+                    }
+
+                    foreach (string path in paths)
+                    {
+                        if (launchRequests > 0)
+                        {
+                            // Outlook can drop back-to-back shell requests while opening a draft.
+                            await Task.Delay(TimeSpan.FromSeconds(2));
+                        }
+
+                        using var launch = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                        launchRequests++;
+                    }
+
+                    return;
+                }
 
                 string htmlBody =
                     BuildRenderedHtmlBody(
@@ -559,7 +684,9 @@ namespace Schedule_Creator_V2
             catch (Exception exception)
             {
                 MessageBox.Show(
-                    "The Outlook email could not be created.\n\n" +
+                    (isMassEmail
+                        ? $"Requested Outlook to open {launchRequests} of {toRecipients.Count} drafts. Remove recipients whose drafts already opened before retrying.\n\n"
+                        : "The Outlook email could not be created.\n\n") +
                     exception.Message,
                     "Outlook Email Error",
                     MessageBoxButton.OK,
@@ -630,6 +757,40 @@ namespace Schedule_Creator_V2
                     null!;
 
                 return false;
+            }
+
+            if (IsMassEmail)
+            {
+                emailType = selectedEmailType;
+                MassRecipientGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                MassRecipientGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                if (MassRecipients.Count == 0)
+                {
+                    MessageBox.Show("Add at least one recipient.", "Mass Email",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
+                }
+
+                var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (int index = 0; index < MassRecipients.Count; index++)
+                {
+                    var recipient = MassRecipients[index];
+                    string address = recipient.Email.Trim();
+                    string firstName = recipient.FirstName.Trim();
+                    if (firstName.Length == 0 || firstName.Any(char.IsControl) ||
+                        !MailAddress.TryCreate(address, out var parsed) || parsed.Address != address ||
+                        !addresses.Add(address))
+                    {
+                        MessageBox.Show($"Row {index + 1} needs a first name and a valid, unique email address.",
+                            "Mass Email", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return false;
+                    }
+
+                    toRecipients.Add(new Staff(-1 - index, firstName, "", "",
+                        Models.Enums.Positions.Unknown, address, false, null, null));
+                }
+
+                return true;
             }
 
             toRecipients =
