@@ -1189,12 +1189,11 @@ namespace Schedule_Creator_V2.Services.Email
                      * Reopen the picker in the directory of
                      * the most recently selected local image.
                      */
-                    if (File.Exists(
-                            state.DisplayValue))
+                    if (state.LocalPath is { } previousPath)
                     {
                         string? directory =
                             Path.GetDirectoryName(
-                                state.DisplayValue);
+                                previousPath);
 
                         if (!string.IsNullOrWhiteSpace(
                                 directory))
@@ -1213,7 +1212,7 @@ namespace Schedule_Creator_V2.Services.Email
                     try
                     {
                         string dataUri =
-                            ConvertImageFileToDataUri(
+                            LocalEmailImage.Embed(
                                 dialog.FileName);
 
                         /*
@@ -1231,6 +1230,8 @@ namespace Schedule_Creator_V2.Services.Email
 
                         imageSourceTextBox.Text =
                             dialog.FileName;
+
+                        state.LocalPath = dialog.FileName;
 
                         UpdateImagePickerStatus(
                             statusText,
@@ -1469,6 +1470,7 @@ namespace Schedule_Creator_V2.Services.Email
             }
 
             controlInfo.State.EmbeddedValue = null;
+            controlInfo.State.LocalPath = null;
 
             if (controlInfo.HasDefaultImage &&
                 string.IsNullOrWhiteSpace(
@@ -1506,12 +1508,12 @@ namespace Schedule_Creator_V2.Services.Email
              * If a path was manually entered instead of
              * selected through Browse, convert it here.
              */
-            if (File.Exists(
-                    trimmedValue))
+            if (LocalEmailImage.TryGetPath(trimmedValue, out string imagePath))
             {
                 string dataUri =
-                    ConvertImageFileToDataUri(
-                        trimmedValue);
+                    LocalEmailImage.Embed(imagePath);
+
+                controlInfo.State.LocalPath = imagePath;
 
                 controlInfo.Property.SetValue(
                     controlInfo.InputGroup,
@@ -1526,67 +1528,6 @@ namespace Schedule_Creator_V2.Services.Email
             controlInfo.Property.SetValue(
                 controlInfo.InputGroup,
                 trimmedValue);
-        }
-
-        private static string
-            ConvertImageFileToDataUri(
-                string imageFilePath)
-        {
-            if (!File.Exists(
-                    imageFilePath))
-            {
-                throw new FileNotFoundException(
-                    "The selected image file could not be found.",
-                    imageFilePath);
-            }
-
-            string mimeType =
-                GetImageMimeType(
-                    imageFilePath);
-
-            byte[] imageBytes =
-                File.ReadAllBytes(
-                    imageFilePath);
-
-            string base64 =
-                Convert.ToBase64String(
-                    imageBytes);
-
-            return
-                $"data:{mimeType};base64,{base64}";
-        }
-
-        private static string GetImageMimeType(
-            string imageFilePath)
-        {
-            string extension =
-                Path.GetExtension(
-                        imageFilePath)
-                    .ToLowerInvariant();
-
-            return extension switch
-            {
-                ".jpg" =>
-                    "image/jpeg",
-
-                ".jpeg" =>
-                    "image/jpeg",
-
-                ".png" =>
-                    "image/png",
-
-                ".gif" =>
-                    "image/gif",
-
-                ".bmp" =>
-                    "image/bmp",
-
-                _ =>
-                    throw new
-                        InvalidOperationException(
-                            "Unsupported image format. " +
-                            "Use JPG, JPEG, PNG, GIF, or BMP.")
-            };
         }
 
         private static string GetImageInstructions(
@@ -1719,15 +1660,12 @@ namespace Schedule_Creator_V2.Services.Email
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(
-                    state.DisplayValue) &&
-                File.Exists(
-                    state.DisplayValue))
+            if (state.LocalPath is { } localPath)
             {
                 statusText.Text =
                     "Selected: " +
                     Path.GetFileName(
-                        state.DisplayValue);
+                        localPath);
             }
             else if (
                 currentValue.StartsWith(
@@ -3300,6 +3238,7 @@ namespace Schedule_Creator_V2.Services.Email
             }
 
             public string? EmbeddedValue { get; set; }
+            public string? LocalPath { get; set; }
         }
     }
 }

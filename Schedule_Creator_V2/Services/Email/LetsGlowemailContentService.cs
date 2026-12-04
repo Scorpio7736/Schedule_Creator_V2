@@ -194,7 +194,7 @@ namespace Schedule_Creator_V2.Services.Email
                     : headerInputs.HeaderImageUrl;
 
             headerImageSource =
-                ResolveImageSource(
+                EmailContentService.ResolveImageSource(
                     headerImageSource);
 
             html =
@@ -379,7 +379,7 @@ namespace Schedule_Creator_V2.Services.Email
             }
 
             string resolvedImageSource =
-                ResolveImageSource(
+                EmailContentService.ResolveImageSource(
                     imageInputs.ImageSource);
 
             string altText =
@@ -958,167 +958,7 @@ namespace Schedule_Creator_V2.Services.Email
                     "EmailImages",
                     "Footer_LetsGlow.png");
 
-            if (!File.Exists(
-                    imagePath))
-            {
-                throw new FileNotFoundException(
-                    "The Let's Glow footer image could not be found.",
-                    imagePath);
-            }
-
-            byte[] imageBytes =
-                File.ReadAllBytes(
-                    imagePath);
-
-            return
-                "data:image/png;base64," +
-                Convert.ToBase64String(
-                    imageBytes);
-        }
-
-
-        // =========================================================
-        // IMAGE HELPERS
-        // =========================================================
-
-        private static string ResolveImageSource(
-            string imageSource)
-        {
-            string trimmedSource =
-                imageSource?.Trim()
-                ?? string.Empty;
-
-            if (string.IsNullOrWhiteSpace(
-                    trimmedSource))
-            {
-                return string.Empty;
-            }
-
-            if (trimmedSource.StartsWith(
-                    "data:image/",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return trimmedSource;
-            }
-
-            if (File.Exists(
-                    trimmedSource))
-            {
-                return ConvertImageFileToDataUri(
-                    trimmedSource);
-            }
-
-            if (Uri.TryCreate(
-                    trimmedSource,
-                    UriKind.Absolute,
-                    out Uri? absoluteUri))
-            {
-                bool isWebImage =
-                    absoluteUri.Scheme.Equals(
-                        Uri.UriSchemeHttp,
-                        StringComparison.OrdinalIgnoreCase) ||
-
-                    absoluteUri.Scheme.Equals(
-                        Uri.UriSchemeHttps,
-                        StringComparison.OrdinalIgnoreCase);
-
-                if (!isWebImage)
-                {
-                    throw new InvalidOperationException(
-                        "The image URL must use HTTP or HTTPS.");
-                }
-
-                if (string.IsNullOrWhiteSpace(absoluteUri.Host))
-                {
-                    throw new InvalidOperationException("The image URL must contain a host.");
-                }
-
-                return absoluteUri.AbsoluteUri;
-            }
-
-            // An explicitly supplied but invalid URL must not be reinterpreted
-            // as a scheme-less hostname (for example, "http://").
-            if (trimmedSource.Contains("://", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("The image URL is invalid.");
-            }
-
-            string sourceWithScheme =
-                "https://" +
-                trimmedSource;
-
-            if (Uri.TryCreate(
-                    sourceWithScheme,
-                    UriKind.Absolute,
-                    out Uri? webUri) &&
-                !string.IsNullOrWhiteSpace(webUri.Host))
-            {
-                return webUri.AbsoluteUri;
-            }
-
-            throw new InvalidOperationException(
-                "The image source is invalid. Enter a valid local " +
-                "image file path, HTTPS image URL, or Base64 image.");
-        }
-
-
-        private static string
-            ConvertImageFileToDataUri(
-                string imageFilePath)
-        {
-            if (!File.Exists(
-                    imageFilePath))
-            {
-                throw new FileNotFoundException(
-                    "The selected image file could not be found.",
-                    imageFilePath);
-            }
-
-            string mimeType =
-                GetImageMimeType(
-                    imageFilePath);
-
-            byte[] imageBytes =
-                File.ReadAllBytes(
-                    imageFilePath);
-
-            return
-                $"data:{mimeType};base64," +
-                Convert.ToBase64String(
-                    imageBytes);
-        }
-
-
-        private static string GetImageMimeType(
-            string imageFilePath)
-        {
-            string extension =
-                Path.GetExtension(
-                        imageFilePath)
-                    .ToLowerInvariant();
-
-            return extension switch
-            {
-                ".jpg" =>
-                    "image/jpeg",
-
-                ".jpeg" =>
-                    "image/jpeg",
-
-                ".png" =>
-                    "image/png",
-
-                ".gif" =>
-                    "image/gif",
-
-                ".bmp" =>
-                    "image/bmp",
-
-                _ =>
-                    throw new InvalidOperationException(
-                        "Unsupported image format. " +
-                        "Use JPG, JPEG, PNG, GIF, or BMP.")
-            };
+            return LocalEmailImage.Embed(imagePath);
         }
 
 

@@ -96,7 +96,7 @@ namespace Schedule_Creator_V2.Services.Email
                         headerInputs.HeaderImageUrl))
                 {
                     string headerImageSource =
-                        ResolveImageSource(
+                        EmailContentService.ResolveImageSource(
                             headerInputs
                                 .HeaderImageUrl);
 
@@ -163,7 +163,7 @@ namespace Schedule_Creator_V2.Services.Email
             if (hasImage)
             {
                 string imageSource =
-                    ResolveImageSource(
+                    EmailContentService.ResolveImageSource(
                         imageInputs!.ImageSource);
 
                 html =
@@ -870,137 +870,6 @@ namespace Schedule_Creator_V2.Services.Email
                 RegexOptions.IgnoreCase |
                 RegexOptions.Singleline |
                 RegexOptions.IgnorePatternWhitespace);
-        }
-
-
-        // =========================================================
-        // IMAGE SOURCE
-        // =========================================================
-
-        private static string ResolveImageSource(
-            string imageSource)
-        {
-            string trimmed =
-                imageSource?.Trim()
-                ?? string.Empty;
-
-            if (string.IsNullOrWhiteSpace(
-                    trimmed))
-            {
-                return string.Empty;
-            }
-
-            if (trimmed.StartsWith(
-                    "data:image/",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return trimmed;
-            }
-
-            if (File.Exists(
-                    trimmed))
-            {
-                return ConvertImageFileToDataUri(
-                    trimmed);
-            }
-
-            if (Uri.TryCreate(
-                    trimmed,
-                    UriKind.Absolute,
-                    out Uri? uri))
-            {
-                bool isWeb =
-                    uri.Scheme.Equals(
-                        Uri.UriSchemeHttp,
-                        StringComparison.OrdinalIgnoreCase) ||
-                    uri.Scheme.Equals(
-                        Uri.UriSchemeHttps,
-                        StringComparison.OrdinalIgnoreCase);
-
-                if (!isWeb)
-                {
-                    throw new InvalidOperationException(
-                        "The image URL must use HTTP or HTTPS.");
-                }
-
-                if (string.IsNullOrWhiteSpace(uri.Host))
-                {
-                    throw new InvalidOperationException("The image URL must contain a host.");
-                }
-
-                return uri.AbsoluteUri;
-            }
-
-            // An explicitly supplied but invalid URL must not be reinterpreted
-            // as a scheme-less hostname (for example, "http://").
-            if (trimmed.Contains("://", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("The image URL is invalid.");
-            }
-
-            string httpsSource =
-                "https://" +
-                trimmed;
-
-            if (Uri.TryCreate(
-                    httpsSource,
-                    UriKind.Absolute,
-                    out Uri? httpsUri) &&
-                !string.IsNullOrWhiteSpace(httpsUri.Host))
-            {
-                return httpsUri.AbsoluteUri;
-            }
-
-            throw new InvalidOperationException(
-                "The image source is invalid.");
-        }
-
-
-        private static string
-            ConvertImageFileToDataUri(
-                string imageFilePath)
-        {
-            string mimeType =
-                GetImageMimeType(
-                    imageFilePath);
-
-            byte[] imageBytes =
-                File.ReadAllBytes(
-                    imageFilePath);
-
-            return
-                $"data:{mimeType};base64," +
-                Convert.ToBase64String(
-                    imageBytes);
-        }
-
-
-        private static string GetImageMimeType(
-            string imageFilePath)
-        {
-            return Path.GetExtension(
-                    imageFilePath)
-                .ToLowerInvariant() switch
-            {
-                ".jpg" =>
-                    "image/jpeg",
-
-                ".jpeg" =>
-                    "image/jpeg",
-
-                ".png" =>
-                    "image/png",
-
-                ".gif" =>
-                    "image/gif",
-
-                ".bmp" =>
-                    "image/bmp",
-
-                _ =>
-                    throw new InvalidOperationException(
-                        "Unsupported image format.")
-            };
         }
 
 

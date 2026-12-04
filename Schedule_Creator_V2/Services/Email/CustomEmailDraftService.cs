@@ -330,9 +330,9 @@ internal static class CustomEmailDraftService
     internal static string NormalizeImageArgument(string value)
     {
         string source = value.Trim();
-        if (File.Exists(source))
+        if (LocalEmailImage.TryGetPath(source, out string path))
         {
-            return Path.GetFullPath(source);
+            return path;
         }
 
         if (Uri.TryCreate(source, UriKind.Absolute, out var uri)

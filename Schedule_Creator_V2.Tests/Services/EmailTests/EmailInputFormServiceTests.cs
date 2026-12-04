@@ -1103,14 +1103,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                             Path.GetTempPath(),
                             $"{Guid.NewGuid():N}.png");
 
-                    byte[] imageBytes =
-                    {
-                        1,
-                        2,
-                        3,
-                        4,
-                        5
-                    };
+                    byte[] imageBytes = EmailImageTestData.Create(".png");
 
                     File.WriteAllBytes(
                         imagePath,

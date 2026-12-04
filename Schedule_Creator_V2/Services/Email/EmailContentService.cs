@@ -269,10 +269,9 @@ namespace Schedule_Creator_V2.Services.Email
                 return trimmedSource;
             }
 
-            if (File.Exists(trimmedSource))
+            if (LocalEmailImage.TryGetPath(trimmedSource, out string imagePath))
             {
-                return ConvertImageFileToDataUri(
-                    trimmedSource);
+                return LocalEmailImage.Embed(imagePath);
             }
 
             if (Uri.TryCreate(
@@ -324,55 +323,6 @@ namespace Schedule_Creator_V2.Services.Email
             throw new InvalidOperationException(
                 "The image source is invalid. Enter a valid local " +
                 "image file path, HTTPS image URL, or Base64 image.");
-        }
-
-
-        private static string ConvertImageFileToDataUri(
-            string imageFilePath)
-        {
-            if (!File.Exists(imageFilePath))
-            {
-                throw new FileNotFoundException(
-                    "The selected image file could not be found.",
-                    imageFilePath);
-            }
-
-            string mimeType =
-                GetImageMimeType(
-                    imageFilePath);
-
-            byte[] imageBytes =
-                File.ReadAllBytes(
-                    imageFilePath);
-
-            string base64Image =
-                Convert.ToBase64String(
-                    imageBytes);
-
-            return
-                $"data:{mimeType};base64,{base64Image}";
-        }
-
-
-        private static string GetImageMimeType(
-            string imageFilePath)
-        {
-            string extension =
-                Path.GetExtension(imageFilePath)
-                    .ToLowerInvariant();
-
-            return extension switch
-            {
-                ".jpg" => "image/jpeg",
-                ".jpeg" => "image/jpeg",
-                ".png" => "image/png",
-                ".gif" => "image/gif",
-                ".bmp" => "image/bmp",
-
-                _ => throw new InvalidOperationException(
-                    "Unsupported image format. Use JPG, JPEG, PNG, " +
-                    "GIF, or BMP.")
-            };
         }
 
 
@@ -1299,7 +1249,7 @@ namespace Schedule_Creator_V2.Services.Email
                 string.IsNullOrWhiteSpace(
                     headerInputs?.HeaderImageUrl)
                     ? EmailImageSources.Default_HeaderImage
-                    : headerInputs.HeaderImageUrl;
+                    : ResolveImageSource(headerInputs.HeaderImageUrl);
 
             return $$"""
                 <tr id="headerOrganizationSection">

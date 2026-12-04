@@ -238,11 +238,46 @@ public sealed class ThemedEmailContentServiceTests : IDisposable
     public void LocalImage_UsesExpectedMimeAndExactFileBytes(string extension, string mime)
     {
         string path = Path.Combine(directory, "image" + extension);
-        byte[] bytes = { 1, 2, 3, 4 }; // This service embeds bytes; it does not decode image pixels.
+        byte[] bytes = EmailImageTestData.Create(extension);
         File.WriteAllBytes(path, bytes);
         string html = Render(new CustomImageInputs(path, "Image"));
         Assert.Contains($"data:{mime};base64,{Convert.ToBase64String(bytes)}", html);
         Assert.Equal(bytes, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void LocalImage_RejectsFileWithMismatchedContents()
+    {
+        string path = Path.Combine(directory, "mismatch.png");
+        File.WriteAllBytes(path, EmailImageTestData.Create(".bmp"));
+        Assert.Throws<InvalidOperationException>(() => Render(new CustomImageInputs(path, "Image")));
+    }
+
+    [Fact]
+    public void LocalImage_RejectsFileOverByteLimit()
+    {
+        string path = Path.Combine(directory, "large.png");
+        using (var file = File.Create(path))
+        {
+            file.SetLength(LocalEmailImage.MaxFileBytes + 1L);
+        }
+        Assert.Throws<InvalidOperationException>(() => Render(new CustomImageInputs(path, "Image")));
+    }
+
+    [Fact]
+    public void LocalImage_RejectsImageOverDimensionLimit()
+    {
+        string path = Path.Combine(directory, "wide.png");
+        File.WriteAllBytes(path, EmailImageTestData.Create(".png", LocalEmailImage.MaxDimension + 1));
+        Assert.Throws<InvalidOperationException>(() => Render(new CustomImageInputs(path, "Image")));
+    }
+
+    [Theory]
+    [InlineData(@"\\example.invalid\share\image.png")]
+    [InlineData("//example.invalid/share/image.png")]
+    public void LocalImage_RejectsNetworkPaths(string source)
+    {
+        Assert.Throws<InvalidOperationException>(() => Render(new CustomImageInputs(source, "Image")));
     }
 
     [Fact]
