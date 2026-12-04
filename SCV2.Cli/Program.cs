@@ -6,352 +6,358 @@ using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Email;
 
-if (args.Length == 0 || args is ["--help"])
+return await PrivateCommandInput.RunAsync(args, RunCommandAsync);
+
+static async Task<int> RunCommandAsync(string[] args)
 {
-    Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove> | availability <add-fresh|add-to|reset>");
-    Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
-    Console.WriteLine("                      [--position <position>] [--email <student-email>]");
-    Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
-    Console.WriteLine("  SCV2 open remove-staff [--staff-id <id> | --name <display-name>]");
-    Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
-    Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
-    Console.WriteLine("  SCV2 open add-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>]");
-    Console.WriteLine("  SCV2 open remove-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD)");
-    Console.WriteLine("  SCV2 open view-days-off [--name <display-name> | --staff-id <id> | --date YYYY-MM-DD]");
-    Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
-    Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
-    Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
-    Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
-    Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
-    Console.WriteLine("  SCV2 open send-email <custom|interview-offer|position-offer|position-rejection>");
-    Console.WriteLine("       [--recipient <email> <first-name> ...] [--subject <text>] [--body <text>]");
-    Console.WriteLine("  SCV2 open send-email custom [--to <display-name>] [--subject <text>] [--body <text>]");
-    Console.WriteLine("  SCV2 open send-email interview-offer [--to-email <address>] [--job <title>] [--body <text>]");
-    Console.WriteLine("  SCV2 open send-email announcements [--to <display-name>] [--subject <text>] [--announcement <text>]");
-    Console.WriteLine("  SCV2 open send-email schedule-announcement [--schedule <saved-name>] [--start-date YYYY-MM-DD --end-date YYYY-MM-DD]");
-    Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
-    Console.WriteLine("                 --position <position> --email <student-email> [--y]");
-    Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
-    Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
-    Console.WriteLine("  SCV2 staff lookup (--staff-id <id> | --name <display-name>) [--field <field> ...] [--json]");
-    Console.WriteLine($"       Fields: {StaffCommand.LookupFields}");
-    Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
-    Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
-    Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
-    Console.WriteLine("  SCV2 belay set (--staff-id <id> | --name <display-name>)");
-    Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
-    Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
-    Console.WriteLine("  SCV2 time-off add <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>] [--y|--n]");
-    Console.WriteLine("  SCV2 time-off remove <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--y|--n]");
-    Console.WriteLine("  SCV2 time-off view (--name <display-name> | --staff-id <id> | --date YYYY-MM-DD)");
-    Console.WriteLine("  SCV2 job-hours list");
-    Console.WriteLine("  SCV2 job-hours set --range Monday=09:00-17:00 [--range ...] [--y|--n]");
-    Console.WriteLine("  SCV2 job-hours remove --day Monday [--day ...] [--y|--n]");
-    Console.WriteLine("  SCV2 job-hours reset [--y|--n]");
-    Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
-    Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
-    Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
-    Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
-    Console.WriteLine("       --recipient <email> <first-name> [--recipient <email> <first-name> ...]");
-    Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
-    Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
-    Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
-    Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
-    Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
-    Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
-    Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
-    Console.WriteLine("       Finish an email command with --preview, --preview-only, --outlook, or --outlook-draft instead of --out.");
-    Console.WriteLine("       Schedule Announcement also accepts --image-source, --image-alt-text and the request fields below.");
-    Console.WriteLine("       Interview Offer positions: " + string.Join(", ", Schedule_Creator_V2.Models.Records.InterviewJobCatalog.Jobs.Select(job => job.Title)));
-    Console.WriteLine("       Custom options: --to-id <id>, --cc <display-name>, --cc-id <id>, --heading <text>, --greeting <text>");
-    Console.WriteLine("       Custom layout: " + string.Join(", ", Schedule_Creator_V2.Services.Email.CustomEmailDraftService.AppearanceFlags));
-    Console.WriteLine("       --headerimg is an alias for --header-image. Images accept a local file or HTTPS URL.");
-    Console.WriteLine("       Add optional sections with repeatable --section <name>:");
-    foreach (var (section, flags) in Schedule_Creator_V2.Services.Email.CustomEmailSections.Fields)
+    if (args.Length == 0 || args is ["--help"])
     {
-        Console.WriteLine($"         {section}: {string.Join(", ", flags)}");
-    }
-    Console.WriteLine("       Repeat --announcement and --attachment for list entries.");
-    Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
-    return 0;
-}
-
-if (args is ["pages"])
-{
-    foreach (var page in NavigationProtocol.Pages)
-    {
-        Console.WriteLine($"{page.Key}\t{page.Value}");
-    }
-
-    return 0;
-}
-
-if (args is ["staff", "add", .. var staffOptions])
-{
-    return StaffCommand.Add(staffOptions);
-}
-
-if (args is ["staff", "edit", .. var editOptions])
-{
-    return StaffCommand.Edit(editOptions);
-}
-
-if (args is ["staff", "remove", .. var removeOptions])
-{
-    return StaffCommand.Remove(removeOptions);
-}
-
-if (args is ["staff", "lookup", .. var lookupOptions])
-{
-    return StaffCommand.Lookup(lookupOptions);
-}
-
-if (args is ["availability", var availabilityAction, .. var availabilityOptions])
-{
-    return AvailabilityCommand.Run(availabilityAction, availabilityOptions);
-}
-
-if (args is ["belay", var belayAction, .. var belayOptions])
-{
-    return BelayCommand.Run(belayAction, belayOptions);
-}
-
-if (args is ["time-off", ("add" or "remove") and var timeOffAction, .. var timeOffOptions])
-{
-    return DaysOffCommand.Run(timeOffOptions, remove: timeOffAction == "remove");
-}
-
-if (args is ["time-off", "view", .. var viewOptions])
-{
-    return DaysOffCommand.View(viewOptions);
-}
-
-if (args is ["job-hours", var jobHoursAction, .. var jobHoursOptions])
-{
-    return JobHoursCommand.Run(jobHoursAction, jobHoursOptions);
-}
-
-if (args is ["schedule", "generate", .. var scheduleOptions])
-{
-    return ScheduleCommand.Generate(scheduleOptions);
-}
-
-if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var scheduleReadOptions])
-{
-    return ScheduleCommand.Read(scheduleAction, scheduleReadOptions);
-}
-
-if (args is ["schedule", "export", .. var scheduleExportOptions])
-{
-    return ScheduleCommand.Export(scheduleExportOptions);
-}
-
-if (args is ["email", "mass", .. var massOptions])
-{
-    return await CustomEmailCommand.OpenMassDraftsAsync(massOptions);
-}
-
-if (args is ["email", "send", var sendPreset, .. var sendOptions]
-    && CustomEmailDraftService.GetTemplateName(sendPreset) is { } sendTemplate)
-{
-    return CustomEmailCommand.Send(sendTemplate, sendOptions);
-}
-
-if (args is ["email", "draft", var emailPreset, .. var emailOptions]
-    && CustomEmailDraftService.GetTemplateName(emailPreset) is { } emailTemplate)
-{
-    if (!CustomEmailCommand.IsLaunchOption(emailOptions.LastOrDefault()))
-    {
-        return CustomEmailCommand.Export(emailTemplate, emailOptions);
-    }
-
-    args = ["open", "send-email", emailPreset, .. emailOptions];
-}
-
-if (args is not ["open", var pageName, .. var options])
-{
-    Console.Error.WriteLine("Invalid command. Run SCV2 --help for usage.");
-    return 2;
-}
-
-if (!NavigationProtocol.Pages.ContainsKey(pageName))
-{
-    Console.Error.WriteLine($"Unknown page '{pageName}'. Run SCV2 pages for valid page names.");
-    return 2;
-}
-
-string request = pageName;
-if (options.Length > 0)
-{
-    try
-    {
-        switch (pageName.ToLowerInvariant())
+        Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove> | availability <add-fresh|add-to|reset>");
+        Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
+        Console.WriteLine("                      [--position <position>] [--email <student-email>]");
+        Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
+        Console.WriteLine("  SCV2 open remove-staff [--staff-id <id> | --name <display-name>]");
+        Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
+        Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
+        Console.WriteLine("  SCV2 open add-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>]");
+        Console.WriteLine("  SCV2 open remove-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD)");
+        Console.WriteLine("  SCV2 open view-days-off [--name <display-name> | --staff-id <id> | --date YYYY-MM-DD]");
+        Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
+        Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
+        Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
+        Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
+        Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
+        Console.WriteLine("  SCV2 open send-email <custom|interview-offer|position-offer|position-rejection>");
+        Console.WriteLine("       [--recipient <email> <first-name> ...] [--subject <text>] [--body <text>]");
+        Console.WriteLine("  SCV2 open send-email custom [--to <display-name>] [--subject <text>] [--body <text>]");
+        Console.WriteLine("  SCV2 open send-email interview-offer [--to-email <address>] [--job <title>] [--body <text>]");
+        Console.WriteLine("  SCV2 open send-email announcements [--to <display-name>] [--subject <text>] [--announcement <text>]");
+        Console.WriteLine("  SCV2 open send-email schedule-announcement [--schedule <saved-name>] [--start-date YYYY-MM-DD --end-date YYYY-MM-DD]");
+        Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
+        Console.WriteLine("                 --position <position> --email <student-email> [--y]");
+        Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
+        Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
+        Console.WriteLine("  SCV2 staff lookup (--staff-id <id> | --name <display-name>) [--field <field> ...] [--json]");
+        Console.WriteLine($"       Fields: {StaffCommand.LookupFields}");
+        Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
+        Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
+        Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
+        Console.WriteLine("  SCV2 belay set (--staff-id <id> | --name <display-name>)");
+        Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
+        Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
+        Console.WriteLine("  SCV2 time-off add <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>] [--y|--n]");
+        Console.WriteLine("  SCV2 time-off remove <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--y|--n]");
+        Console.WriteLine("  SCV2 time-off view (--name <display-name> | --staff-id <id> | --date YYYY-MM-DD)");
+        Console.WriteLine("  SCV2 job-hours list");
+        Console.WriteLine("  SCV2 job-hours set --range Monday=09:00-17:00 [--range ...] [--y|--n]");
+        Console.WriteLine("  SCV2 job-hours remove --day Monday [--day ...] [--y|--n]");
+        Console.WriteLine("  SCV2 job-hours reset [--y|--n]");
+        Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
+        Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
+        Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
+        Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
+        Console.WriteLine("       --recipient <email> <first-name> [--recipient <email> <first-name> ...]");
+        Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
+        Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
+        Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
+        Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
+        Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
+        Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
+        Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
+        Console.WriteLine("       Use --input-json - or --input-json <file> in place of sensitive options.");
+        Console.WriteLine("       Finish an email command with --preview, --preview-only, --outlook, or --outlook-draft instead of --out.");
+        Console.WriteLine("       Schedule Announcement also accepts --image-source, --image-alt-text and the request fields below.");
+        Console.WriteLine("       Interview Offer positions: " + string.Join(", ", Schedule_Creator_V2.Models.Records.InterviewJobCatalog.Jobs.Select(job => job.Title)));
+        Console.WriteLine("       Custom options: --to-id <id>, --cc <display-name>, --cc-id <id>, --heading <text>, --greeting <text>");
+        Console.WriteLine("       Custom layout: " + string.Join(", ", Schedule_Creator_V2.Services.Email.CustomEmailDraftService.AppearanceFlags));
+        Console.WriteLine("       --headerimg is an alias for --header-image. Images accept a local file or HTTPS URL.");
+        Console.WriteLine("       Add optional sections with repeatable --section <name>:");
+        foreach (var (section, flags) in Schedule_Creator_V2.Services.Email.CustomEmailSections.Fields)
         {
-            case NavigationProtocol.AddStaff:
-                request = NavigationProtocol.AddStaffPrefillPrefix
-                    + JsonSerializer.Serialize(StaffCommand.ParseFields(options));
-                break;
-            case NavigationProtocol.EditStaff:
-                var (staffId, changes) = StaffCommand.SplitEditOptions(options);
-                var fields = StaffCommand.ParseFields(changes, allowEmptyMiddleName: true);
-                request = NavigationProtocol.EditStaffPrefillPrefix
-                    + JsonSerializer.Serialize(new EditStaffPrefill(staffId, fields));
-                break;
-            case NavigationProtocol.RemoveStaff:
-                var selection = StaffCommand.ParseSelection(options);
-                request = NavigationProtocol.RemoveStaffPrefillPrefix + JsonSerializer.Serialize(selection);
-                break;
-            case NavigationProtocol.AddAvailability:
-                var availability = AvailabilityCommand.Parse(options[0], options[1..]);
-                request = NavigationProtocol.AvailabilityPrefillPrefix + JsonSerializer.Serialize(availability);
-                break;
-            case NavigationProtocol.AddBelayCertification:
-                var belay = BelayCommand.Parse(options[0], options[1..]);
-                request = NavigationProtocol.BelayCertificationPrefix + JsonSerializer.Serialize(belay);
-                break;
-            case NavigationProtocol.AddDaysOff:
-                request = NavigationProtocol.AddDaysOffPrefix + JsonSerializer.Serialize(DaysOffCommand.Parse(options));
-                break;
-            case NavigationProtocol.RemoveDaysOff:
-                request = NavigationProtocol.RemoveDaysOffPrefix
-                    + JsonSerializer.Serialize(DaysOffCommand.Parse(options, remove: true));
-                break;
-            case NavigationProtocol.ViewDaysOff:
-                request = NavigationProtocol.ViewDaysOffPrefix
-                    + JsonSerializer.Serialize(DaysOffCommand.ParseFilter(options));
-                break;
-            case NavigationProtocol.JobHours:
-                request = NavigationProtocol.JobHoursPrefix
-                    + JsonSerializer.Serialize(JobHoursCommand.Parse(options[0], options[1..]));
-                break;
-            case NavigationProtocol.BuildSchedule:
-                bool generate = options[0] == "generate";
-                request = NavigationProtocol.BuildSchedulePrefix
-                    + JsonSerializer.Serialize(ScheduleCommand.Parse(generate ? options[1..] : options, generate));
-                break;
-            case NavigationProtocol.ViewSchedule:
-                request = NavigationProtocol.ViewSchedulePrefix
-                    + JsonSerializer.Serialize(ScheduleCommand.ParseViewName(options));
-                break;
-            case NavigationProtocol.StaffLookup:
-                request = NavigationProtocol.StaffLookupPrefix
-                    + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
-                break;
-            case NavigationProtocol.AvailableStaffEmails:
-                string? filter = options switch
-                {
-                    ["--no-availability"] => NavigationProtocol.NoAvailability,
-                    ["--day", var day] => NavigationProtocol.AvailableStaffEmailFilters.FirstOrDefault(value =>
-                        value != NavigationProtocol.NoAvailability && value.Equals(day, StringComparison.OrdinalIgnoreCase)),
-                    _ => null
-                };
-                if (filter is null)
-                {
-                    throw new ArgumentException("Choose --day Monday through Sunday or --no-availability.");
-                }
-
-                request = NavigationProtocol.AvailableStaffEmailsPrefix + JsonSerializer.Serialize(filter);
-                break;
-            case NavigationProtocol.SendEmail:
-                string template = CustomEmailDraftService.GetTemplateName(options[0])
-                    ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, or schedule-announcement.");
-                string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
-                string[] emailFields = launch is null ? options[1..] : options[1..^1];
-                if (launch is "--preview-only" or "--outlook" or "--outlook-draft")
-                {
-                    return CustomEmailCommand.Export(template, emailFields, launch);
-                }
-
-                request = NavigationProtocol.EmailDraftPrefix + (launch == "--preview" ? "preview " : string.Empty) + options[0] + " "
-                    + JsonSerializer.Serialize(CustomEmailCommand.Parse(template, emailFields, launch: launch, allowGuiRecipients: launch is null).Draft);
-                break;
-            default:
-                throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");
+            Console.WriteLine($"         {section}: {string.Join(", ", flags)}");
         }
-    }
-    catch (ArgumentException ex)
-    {
-        Console.Error.WriteLine(ex.Message);
-        return 2;
-    }
-}
-
-try
-{
-    // Serialize concurrent CLI launches so they cannot both start the desktop app.
-    using var launchLock = new Mutex(false, NavigationProtocol.EndpointName + ".Launch");
-    try
-    {
-        if (!launchLock.WaitOne(TimeSpan.FromSeconds(35)))
-        {
-            throw new TimeoutException("Another SCV2 command is still waiting for the desktop app.");
-        }
-    }
-    catch (AbandonedMutexException)
-    {
-        // The previous owner exited. This command now owns the mutex.
-    }
-
-    try
-    {
-        using var pipe = new NamedPipeClientStream(".", NavigationProtocol.EndpointName,
-            PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        try
-        {
-            pipe.Connect(500);
-        }
-        catch (TimeoutException)
-        {
-            string appPath = Path.Combine(AppContext.BaseDirectory, "Schedule_Creator_V2.exe");
-            using var app = Process.Start(new ProcessStartInfo(appPath)
-            {
-                WorkingDirectory = AppContext.BaseDirectory
-            }) ?? throw new InvalidOperationException("Could not start the SCV2 desktop app.");
-            var startup = Stopwatch.StartNew();
-            while (!pipe.IsConnected)
-            {
-                if (app.HasExited)
-                {
-                    throw new InvalidOperationException(
-                        $"The SCV2 desktop app exited before it was ready (exit code {app.ExitCode}).");
-                }
-
-                try
-                {
-                    pipe.Connect(500);
-                }
-                catch (TimeoutException) when (startup.Elapsed < TimeSpan.FromSeconds(20))
-                {
-                    // The desktop app is still starting.
-                }
-            }
-        }
-
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var writer = new StreamWriter(pipe, leaveOpen: true);
-        using var reader = new StreamReader(pipe, leaveOpen: true);
-        writer.WriteLineAsync(request.AsMemory(), timeout.Token).GetAwaiter().GetResult();
-        writer.FlushAsync(timeout.Token).GetAwaiter().GetResult();
-        string? response = reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult();
-        if (response != NavigationProtocol.Success)
-        {
-            Console.Error.WriteLine(response ?? "The desktop app closed the connection before confirming navigation.");
-            return 1;
-        }
-
-        Console.WriteLine($"Opened {NavigationProtocol.Pages[pageName]}.");
+        Console.WriteLine("       Repeat --announcement and --attachment for list entries.");
+        Console.WriteLine($"  Positions: {string.Join(", ", Enum.GetNames<Positions>())}");
         return 0;
     }
-    finally
+
+    if (args is ["pages"])
     {
-        launchLock.ReleaseMutex();
+        foreach (var page in NavigationProtocol.Pages)
+        {
+            Console.WriteLine($"{page.Key}\t{page.Value}");
+        }
+
+        return 0;
     }
-}
-catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException
-    or OperationCanceledException or System.ComponentModel.Win32Exception or InvalidOperationException)
-{
-    Console.Error.WriteLine(ex is TimeoutException or OperationCanceledException
-        ? $"SCV2 did not complete navigation in time. {ex.Message}"
-        : ex.Message);
-    return 1;
+
+    if (args is ["staff", "add", .. var staffOptions])
+    {
+        return StaffCommand.Add(staffOptions);
+    }
+
+    if (args is ["staff", "edit", .. var editOptions])
+    {
+        return StaffCommand.Edit(editOptions);
+    }
+
+    if (args is ["staff", "remove", .. var removeOptions])
+    {
+        return StaffCommand.Remove(removeOptions);
+    }
+
+    if (args is ["staff", "lookup", .. var lookupOptions])
+    {
+        return StaffCommand.Lookup(lookupOptions);
+    }
+
+    if (args is ["availability", var availabilityAction, .. var availabilityOptions])
+    {
+        return AvailabilityCommand.Run(availabilityAction, availabilityOptions);
+    }
+
+    if (args is ["belay", var belayAction, .. var belayOptions])
+    {
+        return BelayCommand.Run(belayAction, belayOptions);
+    }
+
+    if (args is ["time-off", ("add" or "remove") and var timeOffAction, .. var timeOffOptions])
+    {
+        return DaysOffCommand.Run(timeOffOptions, remove: timeOffAction == "remove");
+    }
+
+    if (args is ["time-off", "view", .. var viewOptions])
+    {
+        return DaysOffCommand.View(viewOptions);
+    }
+
+    if (args is ["job-hours", var jobHoursAction, .. var jobHoursOptions])
+    {
+        return JobHoursCommand.Run(jobHoursAction, jobHoursOptions);
+    }
+
+    if (args is ["schedule", "generate", .. var scheduleOptions])
+    {
+        return ScheduleCommand.Generate(scheduleOptions);
+    }
+
+    if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var scheduleReadOptions])
+    {
+        return ScheduleCommand.Read(scheduleAction, scheduleReadOptions);
+    }
+
+    if (args is ["schedule", "export", .. var scheduleExportOptions])
+    {
+        return ScheduleCommand.Export(scheduleExportOptions);
+    }
+
+    if (args is ["email", "mass", .. var massOptions])
+    {
+        return await CustomEmailCommand.OpenMassDraftsAsync(massOptions);
+    }
+
+    if (args is ["email", "send", var sendPreset, .. var sendOptions]
+        && CustomEmailDraftService.GetTemplateName(sendPreset) is { } sendTemplate)
+    {
+        return CustomEmailCommand.Send(sendTemplate, sendOptions);
+    }
+
+    if (args is ["email", "draft", var emailPreset, .. var emailOptions]
+        && CustomEmailDraftService.GetTemplateName(emailPreset) is { } emailTemplate)
+    {
+        if (!CustomEmailCommand.IsLaunchOption(emailOptions.LastOrDefault()))
+        {
+            return CustomEmailCommand.Export(emailTemplate, emailOptions);
+        }
+
+        args = ["open", "send-email", emailPreset, .. emailOptions];
+    }
+
+    if (args is not ["open", var pageName, .. var options])
+    {
+        Console.Error.WriteLine("Invalid command. Run SCV2 --help for usage.");
+        return 2;
+    }
+
+    if (!NavigationProtocol.Pages.ContainsKey(pageName))
+    {
+        Console.Error.WriteLine($"Unknown page '{pageName}'. Run SCV2 pages for valid page names.");
+        return 2;
+    }
+
+    string request = pageName;
+    if (options.Length > 0)
+    {
+        try
+        {
+            switch (pageName.ToLowerInvariant())
+            {
+                case NavigationProtocol.AddStaff:
+                    request = NavigationProtocol.AddStaffPrefillPrefix
+                        + JsonSerializer.Serialize(StaffCommand.ParseFields(options));
+                    break;
+                case NavigationProtocol.EditStaff:
+                    var (staffId, changes) = StaffCommand.SplitEditOptions(options);
+                    var fields = StaffCommand.ParseFields(changes, allowEmptyMiddleName: true);
+                    request = NavigationProtocol.EditStaffPrefillPrefix
+                        + JsonSerializer.Serialize(new EditStaffPrefill(staffId, fields));
+                    break;
+                case NavigationProtocol.RemoveStaff:
+                    var selection = StaffCommand.ParseSelection(options);
+                    request = NavigationProtocol.RemoveStaffPrefillPrefix + JsonSerializer.Serialize(selection);
+                    break;
+                case NavigationProtocol.AddAvailability:
+                    var availability = AvailabilityCommand.Parse(options[0], options[1..]);
+                    request = NavigationProtocol.AvailabilityPrefillPrefix + JsonSerializer.Serialize(availability);
+                    break;
+                case NavigationProtocol.AddBelayCertification:
+                    var belay = BelayCommand.Parse(options[0], options[1..]);
+                    request = NavigationProtocol.BelayCertificationPrefix + JsonSerializer.Serialize(belay);
+                    break;
+                case NavigationProtocol.AddDaysOff:
+                    request = NavigationProtocol.AddDaysOffPrefix + JsonSerializer.Serialize(DaysOffCommand.Parse(options));
+                    break;
+                case NavigationProtocol.RemoveDaysOff:
+                    request = NavigationProtocol.RemoveDaysOffPrefix
+                        + JsonSerializer.Serialize(DaysOffCommand.Parse(options, remove: true));
+                    break;
+                case NavigationProtocol.ViewDaysOff:
+                    request = NavigationProtocol.ViewDaysOffPrefix
+                        + JsonSerializer.Serialize(DaysOffCommand.ParseFilter(options));
+                    break;
+                case NavigationProtocol.JobHours:
+                    request = NavigationProtocol.JobHoursPrefix
+                        + JsonSerializer.Serialize(JobHoursCommand.Parse(options[0], options[1..]));
+                    break;
+                case NavigationProtocol.BuildSchedule:
+                    bool generate = options[0] == "generate";
+                    request = NavigationProtocol.BuildSchedulePrefix
+                        + JsonSerializer.Serialize(ScheduleCommand.Parse(generate ? options[1..] : options, generate));
+                    break;
+                case NavigationProtocol.ViewSchedule:
+                    request = NavigationProtocol.ViewSchedulePrefix
+                        + JsonSerializer.Serialize(ScheduleCommand.ParseViewName(options));
+                    break;
+                case NavigationProtocol.StaffLookup:
+                    request = NavigationProtocol.StaffLookupPrefix
+                        + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
+                    break;
+                case NavigationProtocol.AvailableStaffEmails:
+                    string? filter = options switch
+                    {
+                        ["--no-availability"] => NavigationProtocol.NoAvailability,
+                        ["--day", var day] => NavigationProtocol.AvailableStaffEmailFilters.FirstOrDefault(value =>
+                            value != NavigationProtocol.NoAvailability && value.Equals(day, StringComparison.OrdinalIgnoreCase)),
+                        _ => null
+                    };
+                    if (filter is null)
+                    {
+                        throw new ArgumentException("Choose --day Monday through Sunday or --no-availability.");
+                    }
+
+                    request = NavigationProtocol.AvailableStaffEmailsPrefix + JsonSerializer.Serialize(filter);
+                    break;
+                case NavigationProtocol.SendEmail:
+                    string template = CustomEmailDraftService.GetTemplateName(options[0])
+                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, or schedule-announcement.");
+                    string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
+                    string[] emailFields = launch is null ? options[1..] : options[1..^1];
+                    if (launch is "--preview-only" or "--outlook" or "--outlook-draft")
+                    {
+                        return CustomEmailCommand.Export(template, emailFields, launch);
+                    }
+
+                    request = NavigationProtocol.EmailDraftPrefix + (launch == "--preview" ? "preview " : string.Empty) + options[0] + " "
+                        + JsonSerializer.Serialize(CustomEmailCommand.Parse(template, emailFields, launch: launch, allowGuiRecipients: launch is null).Draft);
+                    break;
+                default:
+                    throw new ArgumentException("This page does not accept prefill options. Run SCV2 --help for usage.");
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+    }
+
+    try
+    {
+        // Serialize concurrent CLI launches so they cannot both start the desktop app.
+        using var launchLock = new Mutex(false, NavigationProtocol.EndpointName + ".Launch");
+        try
+        {
+            if (!launchLock.WaitOne(TimeSpan.FromSeconds(35)))
+            {
+                throw new TimeoutException("Another SCV2 command is still waiting for the desktop app.");
+            }
+        }
+        catch (AbandonedMutexException)
+        {
+            // The previous owner exited. This command now owns the mutex.
+        }
+
+        try
+        {
+            using var pipe = new NamedPipeClientStream(".", NavigationProtocol.EndpointName,
+                PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            try
+            {
+                pipe.Connect(500);
+            }
+            catch (TimeoutException)
+            {
+                string appPath = Path.Combine(AppContext.BaseDirectory, "Schedule_Creator_V2.exe");
+                using var app = Process.Start(new ProcessStartInfo(appPath)
+                {
+                    WorkingDirectory = AppContext.BaseDirectory
+                }) ?? throw new InvalidOperationException("Could not start the SCV2 desktop app.");
+                var startup = Stopwatch.StartNew();
+                while (!pipe.IsConnected)
+                {
+                    if (app.HasExited)
+                    {
+                        throw new InvalidOperationException(
+                            $"The SCV2 desktop app exited before it was ready (exit code {app.ExitCode}).");
+                    }
+
+                    try
+                    {
+                        pipe.Connect(500);
+                    }
+                    catch (TimeoutException) when (startup.Elapsed < TimeSpan.FromSeconds(20))
+                    {
+                        // The desktop app is still starting.
+                    }
+                }
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var writer = new StreamWriter(pipe, leaveOpen: true);
+            using var reader = new StreamReader(pipe, leaveOpen: true);
+            writer.WriteLineAsync(request.AsMemory(), timeout.Token).GetAwaiter().GetResult();
+            writer.FlushAsync(timeout.Token).GetAwaiter().GetResult();
+            string? response = reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult();
+            if (response != NavigationProtocol.Success)
+            {
+                Console.Error.WriteLine(response ?? "The desktop app closed the connection before confirming navigation.");
+                return 1;
+            }
+
+            Console.WriteLine($"Opened {NavigationProtocol.Pages[pageName]}.");
+            return 0;
+        }
+        finally
+        {
+            launchLock.ReleaseMutex();
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException
+        or OperationCanceledException or System.ComponentModel.Win32Exception or InvalidOperationException)
+    {
+        Console.Error.WriteLine(ex is TimeoutException or OperationCanceledException
+            ? $"SCV2 did not complete navigation in time. {ex.Message}"
+            : ex.Message);
+        return 1;
+    }
 }

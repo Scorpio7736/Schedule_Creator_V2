@@ -293,6 +293,24 @@ Each command applies the filter and loads the results in the desktop page. Omit 
 
 The GUI opens the Custom editor with the supplied fields for review. The terminal creates an unsent `.eml` file without opening a mail client. Repeat `--to` or `--cc` for multiple staff. Use `--to-id` or `--cc-id` to select by staff ID. `--heading` and `--greeting` override the template defaults. The heading defaults to the subject.
 
+### Keep private details out of CLI arguments
+
+Use a UTF-8 JSON document with one `arguments` array. Put each flag and value in a separate string, in the same order as the regular CLI options. For example, save this in a file you control:
+
+```json
+{"arguments":["--to","Sample Staff","--subject","Sample update","--body","Line one\nLine two","--out","draft.eml"]}
+```
+
+```powershell
+SCV2 email draft custom --input-json .\draft-input.json
+& {
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    Get-Content -Raw -Encoding UTF8 .\draft-input.json | SCV2 email draft custom --input-json -
+}
+```
+
+Private input is available for email draft, send, and mass commands, email and supported staff-related GUI prefills, and staff, time-off, availability, and belay writes. For database writes, append `--y` after `--input-json <file-or->` only after approving the operation. Use `--n` to cancel. SCV2 reports a generic result so command output does not repeat private fields. JSON files, generated drafts, and agent conversations can still contain the original data.
+
 Both commands also accept:
 
 - Header: `--organization`, `--header-label`, `--header-subtitle`, `--header-image` (alias `--headerimg`).
