@@ -329,19 +329,9 @@ Deletes all job-setting records.
 
 ## `DeleteAllByID`
 
-Deletes data associated with a staff ID.
+Deletes the staff record and its availability and days-off records in one transaction. Existing shifts stay on their schedules with their staff assignment cleared.
 
-The current implementation executes several DELETE statements in one command. There is also an inline TODO noting that schedule rows containing the staff ID need to be handled so removed staff members do not leave schedule data that can cause problems elsewhere in the application.
-
-### Current implementation warning
-
-`DeleteAllByID` currently also executes:
-
-```sql
-DELETE FROM [UWGB].[JobSettings];
-```
-
-That statement removes **all** job settings rather than data specific to the supplied staff ID. Treat this method carefully when modifying staff-deletion logic.
+Job settings are preserved. The method returns `true` when it removes the staff record, or `false` if the staff ID does not exist.
 
 ---
 
@@ -494,8 +484,6 @@ The following behaviors reflect the current implementation and are worth remembe
 - `DatabaseRead.ReadStaffByID` returns a placeholder `Staff` object when no row is found.
 - `DatabaseCreate.CreateStaff` currently receives a `profilePicture` parameter but does not persist it.
 - Belay certification status is currently stored as text in the database rather than a SQL `BIT` column.
-- `DeleteAllByID` contains a TODO for cleaning schedule rows that reference a removed staff member.
-- `DeleteAllByID` currently deletes every row from `UWGB.JobSettings`; this should be reviewed before relying on the method as a staff-only cleanup operation.
 - The CRUD services use parameterized SQL for dynamic values, which should remain the standard for future operations.
 
 These notes document the current code rather than defining permanent design requirements. Update this README when the implementation changes.
