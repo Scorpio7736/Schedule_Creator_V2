@@ -336,11 +336,11 @@ internal static class CustomEmailDraftService
         }
 
         if (Uri.TryCreate(source, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.Host.Length > 0)
+            && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0)
         {
             return uri.AbsoluteUri;
         }
 
-        throw new ArgumentException("Provide an existing local image file or an HTTP(S) image URL.");
+        throw new ArgumentException("Provide an existing local image file or an HTTPS image URL.");
     }
 }

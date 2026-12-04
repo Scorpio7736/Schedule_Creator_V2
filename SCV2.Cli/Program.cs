@@ -65,7 +65,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("       Interview Offer positions: " + string.Join(", ", Schedule_Creator_V2.Models.Records.InterviewJobCatalog.Jobs.Select(job => job.Title)));
     Console.WriteLine("       Custom options: --to-id <id>, --cc <display-name>, --cc-id <id>, --heading <text>, --greeting <text>");
     Console.WriteLine("       Custom layout: " + string.Join(", ", Schedule_Creator_V2.Services.Email.CustomEmailDraftService.AppearanceFlags));
-    Console.WriteLine("       --headerimg is an alias for --header-image. Images accept a local file or HTTP(S) URL.");
+    Console.WriteLine("       --headerimg is an alias for --header-image. Images accept a local file or HTTPS URL.");
     Console.WriteLine("       Add optional sections with repeatable --section <name>:");
     foreach (var (section, flags) in Schedule_Creator_V2.Services.Email.CustomEmailSections.Fields)
     {

@@ -1525,6 +1525,12 @@ namespace Schedule_Creator_V2.Services.Email
             /*
              * URL/Base64 values remain unchanged.
              */
+            if (Uri.TryCreate(trimmedValue, UriKind.Absolute, out var imageUri) &&
+                imageUri.Scheme == Uri.UriSchemeHttp)
+            {
+                throw new InvalidOperationException("Use an HTTPS image URL or choose a local image file.");
+            }
+
             controlInfo.Property.SetValue(
                 controlInfo.InputGroup,
                 trimmedValue);
@@ -1680,12 +1686,7 @@ namespace Schedule_Creator_V2.Services.Email
                     currentValue,
                     UriKind.Absolute,
                     out Uri? imageUri) &&
-                (imageUri.Scheme.Equals(
-                     Uri.UriSchemeHttp,
-                     StringComparison.OrdinalIgnoreCase) ||
-                 imageUri.Scheme.Equals(
-                     Uri.UriSchemeHttps,
-                     StringComparison.OrdinalIgnoreCase)))
+                imageUri.Scheme == Uri.UriSchemeHttps)
             {
                 statusText.Text =
                     "Using a custom image URL.";

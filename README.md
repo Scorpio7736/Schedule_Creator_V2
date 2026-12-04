@@ -299,7 +299,7 @@ Both commands also accept:
 - Signature: `--signature-closing`, `--sender-name`, `--sender-title`, `--sender-organization`, `--sender-email`, `--sender-phone`.
 - Footer: `--footer-organization`, `--footer-website-label`, `--footer-website-url`, `--footer-text`, `--footer-image`.
 
-Image flags accept a local image file or an HTTP(S) URL.
+Image flags accept a local image file or an HTTPS URL. SCV2 previews show a placeholder for linked images. Embedded images still display.
 
 Add one or more optional sections with repeated `--section <name>`. Each section can appear once. Its input flags can appear anywhere in the command.
 

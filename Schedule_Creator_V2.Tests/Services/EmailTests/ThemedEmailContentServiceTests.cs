@@ -212,7 +212,6 @@ public sealed class ThemedEmailContentServiceTests : IDisposable
 
     [Theory]
     [InlineData("https://example.com/p.png", "https://example.com/p.png")]
-    [InlineData("http://example.com/p.png", "http://example.com/p.png")]
     [InlineData("example.com/p.png", "https://example.com/p.png")]
     [InlineData(" data:image/png;base64,AQID ", "data:image/png;base64,AQID")]
     public void Image_ResolvesSupportedSourcesAndEncodesAlt(string source, string expected)
@@ -293,6 +292,7 @@ public sealed class ThemedEmailContentServiceTests : IDisposable
     [InlineData("javascript:alert(1)")]
     [InlineData("file:///missing/image.png")]
     [InlineData("http://")]
+    [InlineData("http://example.com/p.png")]
     public void InvalidImageSource_Throws(string source) =>
         Assert.Throws<InvalidOperationException>(() => Render(new CustomImageInputs(source, "Image")));
 

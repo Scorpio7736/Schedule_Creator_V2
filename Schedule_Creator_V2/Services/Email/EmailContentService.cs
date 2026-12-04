@@ -279,18 +279,10 @@ namespace Schedule_Creator_V2.Services.Email
                     UriKind.Absolute,
                     out Uri? absoluteUri))
             {
-                bool isWebImage =
-                    absoluteUri.Scheme.Equals(
-                        Uri.UriSchemeHttp,
-                        StringComparison.OrdinalIgnoreCase) ||
-                    absoluteUri.Scheme.Equals(
-                        Uri.UriSchemeHttps,
-                        StringComparison.OrdinalIgnoreCase);
-
-                if (!isWebImage)
+                if (absoluteUri.Scheme != Uri.UriSchemeHttps)
                 {
                     throw new InvalidOperationException(
-                        "The image URL must use HTTP or HTTPS.");
+                        "Use an HTTPS image URL or choose a local image file.");
                 }
 
                 if (string.IsNullOrWhiteSpace(absoluteUri.Host))

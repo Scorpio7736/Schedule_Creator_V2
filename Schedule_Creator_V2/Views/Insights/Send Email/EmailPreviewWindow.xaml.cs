@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using System.Threading;
+using Schedule_Creator_V2.Services.Email;
 
 namespace Schedule_Creator_V2
 {
@@ -57,7 +58,7 @@ namespace Schedule_Creator_V2
             RoutedEventArgs e)
         {
             EmailPreviewBrowser.NavigateToString(
-                htmlContent);
+                EmailPreviewImages.HideLinkedImages(htmlContent));
         }
 
         private void CloseButton_Click(
