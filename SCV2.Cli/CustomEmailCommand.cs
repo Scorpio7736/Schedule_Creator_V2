@@ -12,6 +12,8 @@ namespace SCV2.Cli;
 
 internal static class CustomEmailCommand
 {
+    internal static int Send(string template, string[] options) => Export(template, options, launch: "send");
+
     internal static bool IsLaunchOption(string? option) =>
         option is "--preview" or "--preview-only" or "--outlook" or "--outlook-draft";
 
@@ -57,6 +59,12 @@ internal static class CustomEmailCommand
             else if (launch == "--outlook")
             {
                 Console.WriteLine(EmlEmailService.CreateAndOpenEmail(to, cc, subject, html));
+            }
+            else if (launch == "send")
+            {
+                string mime = EmlEmailService.BuildMessageContent(to, cc, subject, html, unsent: false);
+                OutlookDraftService.SendAsync(mime).GetAwaiter().GetResult();
+                Console.WriteLine("Microsoft Graph accepted the message for sending.");
             }
             else if (launch == "--outlook-draft")
             {
@@ -255,7 +263,7 @@ internal static class CustomEmailCommand
             {
                 jobs.Add(value.Trim());
             }
-            else if ((option is "--to-email" or "--cc-email") && interviewOffer)
+            else if ((option is "--to-email" or "--cc-email") && (interviewOffer || launch == "send"))
             {
                 (option == "--to-email" ? toAddresses : ccAddresses).Add(value.Trim());
             }
@@ -335,7 +343,8 @@ internal static class CustomEmailCommand
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
             template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule, OpenPreview: launch == "--preview", MassRecipients: massRecipients.Count > 0 ? massRecipients.ToArray() : null);
         CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
-            requireRecipient: !mass && (export || launch is "--outlook" or "--outlook-draft"));
+            requireRecipient: !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
+            allowDirectAddresses: launch == "send");
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))
         {

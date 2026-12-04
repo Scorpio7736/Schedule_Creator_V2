@@ -8,6 +8,36 @@ namespace SCV2.Cli.Tests;
 
 public sealed class EmailCommandTests
 {
+    [Fact]
+    public void DirectSendAcceptsAnExplicitAddressAndBuildsSendableMime()
+    {
+        var (draft, _) = CustomEmailCommand.Parse("Custom",
+            ["--to-email", "alex@example.invalid", "--subject", "Test", "--body", "Sample"],
+            launch: "send");
+        var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, []);
+
+        string mime = EmlEmailService.BuildMessageContent(to, cc, "Test", "<p>Sample</p>", unsent: false);
+
+        Assert.StartsWith("To: alex@example.invalid\r\n", mime);
+        Assert.DoesNotContain("X-Unsent:", mime);
+    }
+
+    [Fact]
+    public void DirectSendRequiresAToRecipient()
+    {
+        var error = Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse("Custom",
+            ["--subject", "Test", "--body", "Sample", "--cc-email", "alex@example.invalid"], launch: "send"));
+        Assert.Contains("To recipient", error.Message);
+    }
+
+    [Fact]
+    public void DirectSendRejectsAnInvalidAddress()
+    {
+        var error = Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse("Custom",
+            ["--subject", "Test", "--body", "Sample", "--to-email", "invalid-address"], launch: "send"));
+        Assert.Contains("valid email address", error.Message);
+    }
+
     [Theory]
     [InlineData("custom", "Custom")]
     [InlineData("interview-offer", "Interview Offer")]

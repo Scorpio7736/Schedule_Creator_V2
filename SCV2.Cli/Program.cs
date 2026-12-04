@@ -56,6 +56,7 @@ if (args.Length == 0 || args is ["--help"])
     Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
     Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
     Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
+    Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
     Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
     Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
     Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
@@ -148,6 +149,12 @@ if (args is ["schedule", "export", .. var scheduleExportOptions])
 if (args is ["email", "mass", .. var massOptions])
 {
     return await CustomEmailCommand.OpenMassDraftsAsync(massOptions);
+}
+
+if (args is ["email", "send", var sendPreset, .. var sendOptions]
+    && CustomEmailDraftService.GetTemplateName(sendPreset) is { } sendTemplate)
+{
+    return CustomEmailCommand.Send(sendTemplate, sendOptions);
 }
 
 if (args is ["email", "draft", var emailPreset, .. var emailOptions]

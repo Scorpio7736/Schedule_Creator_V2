@@ -370,6 +370,16 @@ before invoking the command.
 
 The command asks you to sign in through your browser, then saves the unsent draft in that account's Outlook **Drafts** folder. Use `--outlook-draft` in place of `--out` or `--outlook`. See [Microsoft Graph create message](https://learn.microsoft.com/en-us/graph/api/user-post-messages?view=graph-rest-1.0).
 
+### Send directly from the CLI
+
+Add Microsoft Graph's delegated `Mail.Send` permission to the same Entra app registration used for Outlook Drafts and grant consent. Set `SCV2_OUTLOOK_CLIENT_ID` and, for a single-tenant app, `SCV2_OUTLOOK_TENANT_ID`. The command opens browser sign-in and submits from the signed-in mailbox.
+
+```powershell
+SCV2 email send custom --to-email "your-address@example.com" --subject "CLI test" --body "Testing direct sending."
+```
+
+Replace the example address with your own for the first send. Use `--to-email` and `--cc-email` for email addresses, or use the preset's staff selection options. A success message confirms Microsoft Graph accepted the request for sending. Check Sent Items and the receiving inbox to verify the test. See [Microsoft Graph sendMail](https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0).
+
 ### Database setup
 
 The project includes SQL scripts and migration services for database creation and schema setup:

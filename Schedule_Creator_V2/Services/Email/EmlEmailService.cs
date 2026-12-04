@@ -40,7 +40,11 @@ namespace Schedule_Creator_V2.Services.Email
         }
 
         internal static string BuildDraftContent(IEnumerable<Staff> toStaffMembers,
-            IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody)
+            IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody) =>
+            BuildMessageContent(toStaffMembers, ccStaffMembers, subject, htmlBody, unsent: true);
+
+        internal static string BuildMessageContent(IEnumerable<Staff> toStaffMembers,
+            IEnumerable<Staff> ccStaffMembers, string subject, string htmlBody, bool unsent)
         {
             ArgumentNullException.ThrowIfNull(
                 toStaffMembers);
@@ -67,14 +71,15 @@ namespace Schedule_Creator_V2.Services.Email
                             StringComparer.OrdinalIgnoreCase))
                     .ToList();
 
-            return BuildEmlContent(toAddresses, ccAddresses, subject, htmlBody);
+            return BuildEmlContent(toAddresses, ccAddresses, subject, htmlBody, unsent);
         }
 
         private static string BuildEmlContent(
     List<string> toAddresses,
     List<string> ccAddresses,
     string subject,
-    string htmlBody)
+    string htmlBody,
+    bool unsent)
         {
             string boundary =
                 "ScheduleCreatorBoundary_" +
@@ -101,8 +106,10 @@ namespace Schedule_Creator_V2.Services.Email
              * X-Unsent must be placed before the other headers.
              * Outlook uses this to identify the file as an unsent message.
              */
-            emlBuilder.Append(
-                "X-Unsent: 1\r\n");
+            if (unsent)
+            {
+                emlBuilder.Append("X-Unsent: 1\r\n");
+            }
 
             /*
              * Primary recipients.

@@ -30,7 +30,8 @@ internal static class CustomEmailDraftService
             "--signature-closing", "--sender-name", "--sender-title", "--sender-organization", "--sender-email", "--sender-phone",
             "--footer-organization", "--footer-website-label", "--footer-website-url", "--footer-text", "--footer-image" });
 
-    internal static void Validate(CustomEmailDraft draft, bool requireComplete, bool requireRecipient = true)
+    internal static void Validate(CustomEmailDraft draft, bool requireComplete, bool requireRecipient = true,
+        bool allowDirectAddresses = false)
     {
         if (draft.To is null || draft.Cc is null || draft.To.Concat(draft.Cc).Any(selector =>
             selector is not { StaffId: > 0, Name: null }
@@ -109,15 +110,17 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("This preset uses its built-in footer.");
         }
 
-        if (interview)
+        if (interview && draft.Jobs is { Length: > 0 } jobs && InterviewJobCatalog.Resolve(jobs).Count != jobs.Length)
         {
-
-
-            if (draft.Jobs is { Length: > 0 } jobs && InterviewJobCatalog.Resolve(jobs).Count != jobs.Length)
-            {
-                throw new ArgumentException("Provide distinct, valid job titles. Run SCV2 --help to see the available positions.");
-            }
-
+            throw new ArgumentException("Provide distinct, valid job titles. Run SCV2 --help to see the available positions.");
+        }
+        if (!interview && (draft.Jobs is { Length: > 0 }
+            || (!allowDirectAddresses && (draft.ToAddresses is { Length: > 0 } || draft.CcAddresses is { Length: > 0 }))))
+        {
+            throw new ArgumentException("Job and direct email address options apply to Interview Offer.");
+        }
+        if (interview || allowDirectAddresses)
+        {
             foreach (string address in (draft.ToAddresses ?? []).Concat(draft.CcAddresses ?? []))
             {
                 if (string.IsNullOrWhiteSpace(address) || address.IndexOfAny(['\r', '\n', '\0']) >= 0
@@ -126,10 +129,6 @@ internal static class CustomEmailDraftService
                     throw new ArgumentException("Provide a valid email address for --to-email or --cc-email.");
                 }
             }
-        }
-        else if (draft.Jobs is { Length: > 0 } || draft.ToAddresses is { Length: > 0 } || draft.CcAddresses is { Length: > 0 })
-        {
-            throw new ArgumentException("Job and direct email address options apply to Interview Offer.");
         }
 
         if (draft.Template == AnnouncementsTemplate)
