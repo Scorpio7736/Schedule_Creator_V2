@@ -65,6 +65,34 @@ public class ViewScheduleDeleteTests
     });
 
     [Fact]
+    public Task SessionOptOut_DeletesNextScheduleWithoutPromptingAgain() => RunOnStaThread(() =>
+    {
+        var page = CreatePage(SelectedName);
+        var session = new DeletionConfirmation();
+        var prompted = new List<string>();
+        var deleted = new List<string>();
+
+        bool ConfirmDelete(string name) => session.ConfirmSchedule(() =>
+        {
+            prompted.Add(name);
+            return (true, true);
+        });
+
+        page.DeleteSelectedSchedule(deleted.Add, ConfirmDelete,
+            (_, _, _, _) => throw new InvalidOperationException("Unexpected message during the first deletion."));
+        Assert.Equal(SelectedName, Assert.Single(deleted));
+
+        page.ScheduleComboBox.SelectedItem = OtherName;
+        page.DeleteSelectedSchedule(deleted.Add, ConfirmDelete,
+            (_, _, _, _) => throw new InvalidOperationException("Unexpected message during the second deletion."));
+
+        Assert.Equal(SelectedName, Assert.Single(prompted));
+        Assert.Equal(new[] { SelectedName, OtherName }, deleted);
+        Assert.Empty(page.ScheduleComboBox.Items.Cast<string>());
+        Assert.Null(page.ScheduleGrid.ItemsSource);
+    });
+
+    [Fact]
     public Task FailedDeletion_ShowsErrorAndPreservesSelectionAndGrid() => RunOnStaThread(() =>
     {
         var page = CreatePage(SelectedName);
