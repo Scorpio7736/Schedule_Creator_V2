@@ -370,6 +370,15 @@ Repeat `--announcement` to replace the preset's sample list. Use `--announcement
 
 `--schedule` fills the default subject and renders the saved schedule as an embedded PNG. You can instead supply `--image-source` and your own `--subject`. The date flags replace the subtitle placeholders. Use `--request-link` to activate the preset's **View Schedule** button. The built-in image and request fields need no `--section` flag. Terminal export creates an unsent draft.
 
+### Draft a Tower Ball Score Update
+
+```powershell
+& $scv2 open send-email tower-ball-score-update --score '42=12' --score '57=9' --preview
+& $scv2 email draft tower-ball-score-update --to-id 42 --score '42=12' --score '57=9' --out '.\tower-ball.eml'
+```
+
+Repeat `--score '<staff-id>=<score>'` once per player. The email resolves player names from the staff roster and lists them in the order supplied. Recipients are selected separately with `--to` or `--to-id`. You can open the editor with an empty score list, while preview and export require at least one score.
+
 ### Choose how to open an email draft
 
 Finish an `open send-email <preset>` command with one of these flags:

@@ -33,6 +33,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open send-email interview-offer [--to-email <address>] [--job <title>] [--body <text>]");
         Console.WriteLine("  SCV2 open send-email announcements [--to <display-name>] [--subject <text>] [--announcement <text>]");
         Console.WriteLine("  SCV2 open send-email schedule-announcement [--schedule <saved-name>] [--start-date YYYY-MM-DD --end-date YYYY-MM-DD]");
+        Console.WriteLine("  SCV2 open send-email tower-ball-score-update [--score <staff-id>=<score> ...]");
         Console.WriteLine("  SCV2 staff add --first-name <name> [--middle-name <name>] --last-name <name>");
         Console.WriteLine("                 --position <position> --email <student-email> [--y]");
         Console.WriteLine("  SCV2 staff edit --staff-id <id> [staff fields to change] [--y]");
@@ -65,6 +66,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
         Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
+        Console.WriteLine("  SCV2 email draft tower-ball-score-update --to <display-name> --score <staff-id>=<score> [--score ...] --out <file.eml>");
         Console.WriteLine("       Use --input-json - or --input-json <file> in place of sensitive options.");
         Console.WriteLine("       Finish an email command with --preview, --preview-only, --outlook, or --outlook-draft instead of --out.");
         Console.WriteLine("       Schedule Announcement also accepts --image-source, --image-alt-text and the request fields below.");
@@ -265,7 +267,7 @@ static async Task<int> RunCommandAsync(string[] args)
                     break;
                 case NavigationProtocol.SendEmail:
                     string template = CustomEmailDraftService.GetTemplateName(options[0])
-                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, or schedule-announcement.");
+                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, schedule-announcement, or tower-ball-score-update.");
                     string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
                     string[] emailFields = launch is null ? options[1..] : options[1..^1];
                     if (launch is "--preview-only" or "--outlook" or "--outlook-draft")

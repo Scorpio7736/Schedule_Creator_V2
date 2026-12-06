@@ -35,7 +35,9 @@ internal sealed record CustomEmailDraft(string? Subject, string? Body, string? H
     RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null,
     CustomEmailSectionDraft[]? Sections = null, string Template = "Custom", string[]? Jobs = null,
     string[]? ToAddresses = null, string[]? CcAddresses = null, ScheduleAnnouncementDraft? Schedule = null,
-    bool OpenPreview = false, MassEmailRecipientPrefill[]? MassRecipients = null);
+    bool OpenPreview = false, MassEmailRecipientPrefill[]? MassRecipients = null,
+    TowerBallScoreDraft[]? TowerBallScores = null);
+internal sealed record TowerBallScoreDraft(int StaffId, string Score);
 internal sealed record MassEmailRecipientPrefill(string Email, string FirstName);
 internal sealed record CustomEmailSectionDraft(string Name, Dictionary<string, string[]> Inputs);
 internal sealed record ScheduleAnnouncementDraft(string? Name, DateOnly? StartDate, DateOnly? EndDate);

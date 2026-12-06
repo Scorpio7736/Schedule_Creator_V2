@@ -14,6 +14,7 @@ internal static class CustomEmailDraftService
     internal const string InterviewOfferTemplate = "Interview Offer";
     internal const string AnnouncementsTemplate = "Announcements";
     internal const string ScheduleAnnouncementTemplate = "Schedule Announcement";
+    internal const string TowerBallTemplate = "Tower Ball Score Update";
 
     internal static string? GetTemplateName(string key) => key switch
     {
@@ -23,6 +24,7 @@ internal static class CustomEmailDraftService
         "position-rejection" => "Position Rejection",
         "announcements" => AnnouncementsTemplate,
         "schedule-announcement" => ScheduleAnnouncementTemplate,
+        "tower-ball-score-update" => TowerBallTemplate,
         _ => null
     };
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
@@ -40,7 +42,8 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide valid staff recipients.");
         }
 
-        if (draft.Template is not (TemplateName or InterviewOfferTemplate or "Position Offer" or "Position Rejection" or AnnouncementsTemplate or ScheduleAnnouncementTemplate))
+        if (draft.Template is not (TemplateName or InterviewOfferTemplate or "Position Offer" or "Position Rejection"
+            or AnnouncementsTemplate or ScheduleAnnouncementTemplate or TowerBallTemplate))
         {
             throw new ArgumentException("Unknown email draft preset.");
         }
@@ -153,6 +156,30 @@ internal static class CustomEmailDraftService
         {
             throw new ArgumentException("Schedule options apply to Schedule Announcement.");
         }
+
+        if (draft.Template == TowerBallTemplate)
+        {
+            if (draft.Sections is { Length: > 0 })
+            {
+                throw new ArgumentException("Tower Ball Score Update uses its built-in scores section.");
+            }
+
+            var scores = draft.TowerBallScores ?? [];
+            if (requireComplete && scores.Length == 0)
+            {
+                throw new ArgumentException("Provide at least one --score <staff-id>=<score>.");
+            }
+
+            if (scores.Any(score => score is not { StaffId: > 0 } || string.IsNullOrWhiteSpace(score.Score)
+                || score.Score.Contains('\0')) || scores.Select(score => score.StaffId).Distinct().Count() != scores.Length)
+            {
+                throw new ArgumentException("Provide one nonempty score per distinct staff ID.");
+            }
+        }
+        else if (draft.TowerBallScores is not null)
+        {
+            throw new ArgumentException("Score options apply to Tower Ball Score Update.");
+        }
     }
 
     private static void ValidateScheduleAnnouncement(CustomEmailDraft draft, bool requireComplete)
@@ -209,14 +236,14 @@ internal static class CustomEmailDraftService
         return (to, cc);
     }
 
-    internal static EmailType Apply(EmailType custom, CustomEmailDraft draft)
+    internal static EmailType Apply(EmailType custom, CustomEmailDraft draft, IEnumerable<Staff>? roster = null)
     {
         bool interview = draft.Template == InterviewOfferTemplate;
         var details = custom.inputs.OfType<EmailDetailsInputs>().Single();
         details.Subject = draft.Subject ?? details.Subject;
         var header = custom.inputs.OfType<CustomHeaderInputs>().Single();
         string? Appearance(string flag) => draft.Appearance?.GetValueOrDefault(flag);
-        header.EmailHeading = draft.Heading ?? (draft.Template is InterviewOfferTemplate or ScheduleAnnouncementTemplate
+        header.EmailHeading = draft.Heading ?? (draft.Template is InterviewOfferTemplate or ScheduleAnnouncementTemplate or TowerBallTemplate
             ? header.EmailHeading : draft.Subject ?? header.EmailHeading);
         header.OrganizationName = Appearance("--organization") ?? header.OrganizationName;
         header.HeaderLabel = Appearance("--header-label") ?? header.HeaderLabel;
@@ -264,6 +291,27 @@ internal static class CustomEmailDraftService
         if (draft.Template == ScheduleAnnouncementTemplate)
         {
             ApplyScheduleAnnouncement(custom, draft, details, header);
+        }
+
+        if (draft.TowerBallScores is { Length: > 0 } scores)
+        {
+            var staffById = (roster ?? []).ToDictionary(staff => staff.id);
+            var entries = custom.inputs.OfType<TowerBallScoreInputs>().Single().Entries;
+            for (int order = 0; order < scores.Length; order++)
+            {
+                var score = scores[order];
+                if (!staffById.TryGetValue(score.StaffId, out var staff))
+                {
+                    throw new KeyNotFoundException($"No staff member found for score staff ID {score.StaffId}.");
+                }
+
+                entries[score.StaffId] = new TowerBallScoreEntry(staff.displayName)
+                {
+                    Included = true,
+                    DisplayOrder = order,
+                    Score = score.Score
+                };
+            }
         }
 
         if (footerIndex < 0)

@@ -170,7 +170,8 @@ namespace Schedule_Creator_V2
             if (draft is not null)
             {
                 currentEmailType = CustomEmailDraftService.Apply(
-                    EmailTypes.Single(type => type.displayName == draft.Template), draft);
+                    EmailTypes.Single(type => type.displayName == draft.Template), draft,
+                    RecipientSelections.Select(recipient => recipient.Staff));
                 if (draft.Appearance?.GetValueOrDefault("--header-image") is { } headerImage)
                 {
                     EmailInputFormService.RegisterPrefilledImage(currentEmailType.inputs.OfType<CustomHeaderInputs>().Single(),

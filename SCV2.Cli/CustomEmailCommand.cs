@@ -40,7 +40,8 @@ internal static class CustomEmailCommand
             }
 
             var roster = new List<Schedule_Creator_V2.Models.Staff>();
-            if (draft.To.Length > 0 || draft.Cc.Length > 0 || draft.Schedule?.Name is not null)
+            if (draft.To.Length > 0 || draft.Cc.Length > 0 || draft.Schedule?.Name is not null
+                || draft.TowerBallScores is { Length: > 0 })
             {
                 StaffCommand.ConfigureDatabase();
                 roster = EmailStaffService.LoadStaff();
@@ -48,7 +49,7 @@ internal static class CustomEmailCommand
 
             var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, roster);
             var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == draft.Template);
-            CustomEmailDraftService.Apply(custom, draft);
+            CustomEmailDraftService.Apply(custom, draft, roster);
             string subject = EmailContentService.BuildSubject(custom);
             string html = EmailContentService.BuildHtmlBody(custom);
             if (launch == "--preview-only")
@@ -237,6 +238,7 @@ internal static class CustomEmailCommand
         var toAddresses = new List<string>();
         var ccAddresses = new List<string>();
         var massRecipients = new List<MassEmailRecipientPrefill>();
+        var scores = new List<TowerBallScoreDraft>();
         for (int i = 0; i < options.Length; i += 2)
         {
             string option = options[i];
@@ -263,6 +265,17 @@ internal static class CustomEmailCommand
             else if (option == "--job" && interviewOffer)
             {
                 jobs.Add(value.Trim());
+            }
+            else if (option == "--score" && template == CustomEmailDraftService.TowerBallTemplate)
+            {
+                var parts = value.Split('=', 2);
+                if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int staffId)
+                    || staffId <= 0 || string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    throw new ArgumentException("Use --score <staff-id>=<score> with a positive staff ID and a score.");
+                }
+
+                scores.Add(new TowerBallScoreDraft(staffId, parts[1].Trim()));
             }
             else if ((option is "--to-email" or "--cc-email") && (interviewOffer || launch == "send"))
             {
@@ -342,7 +355,9 @@ internal static class CustomEmailCommand
         var draft = new CustomEmailDraft(fields.GetValueOrDefault("--subject")?.Trim(),
             fields.GetValueOrDefault("--body"), fields.GetValueOrDefault("--heading"),
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
-            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule, OpenPreview: launch == "--preview", MassRecipients: massRecipients.Count > 0 ? massRecipients.ToArray() : null);
+            template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule,
+            OpenPreview: launch == "--preview", MassRecipients: massRecipients.Count > 0 ? massRecipients.ToArray() : null,
+            TowerBallScores: scores.Count > 0 ? scores.ToArray() : null);
         CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
             requireRecipient: !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
             allowDirectAddresses: launch == "send");
