@@ -16,16 +16,24 @@ namespace Schedule_Creator_V2
     {
         private readonly Dictionary<int, string>
             _staffNameCache = new();
+        private readonly Func<string, List<ScheduleRow>> _getSchedule;
 
         public View_Schedule() : this(null)
         {
         }
 
         internal View_Schedule(string? name)
+            : this(name, ScheduleService.GetScheduleNames, ScheduleService.GetSchedule)
         {
+        }
+
+        internal View_Schedule(string? name, Func<IReadOnlyList<string>> getScheduleNames,
+            Func<string, List<ScheduleRow>> getSchedule)
+        {
+            _getSchedule = getSchedule;
             InitializeComponent();
 
-            var names = ScheduleService.GetScheduleNames();
+            var names = getScheduleNames();
             ScheduleComboBox.ItemsSource = names;
 
             HideAllScheduleColumns();
@@ -120,10 +128,7 @@ namespace Schedule_Creator_V2
                 return;
             }
 
-            List<ScheduleRow> savedShifts =
-    ScheduleService
-        .GetSchedule(
-            scheduleName);
+            List<ScheduleRow> savedShifts = _getSchedule(scheduleName);
 
             if (savedShifts.Count == 0)
             {
@@ -403,9 +408,15 @@ namespace Schedule_Creator_V2
 
         private void DeleteSelectedSchedule_Click(object sender, RoutedEventArgs e)
         {
+            DeleteSelectedSchedule(DatabaseDelete.DeleteScheduleByName, MessageBox.Show);
+        }
+
+        internal void DeleteSelectedSchedule(Action<string> deleteSchedule,
+            Func<string, string, MessageBoxButton, MessageBoxImage, MessageBoxResult> showMessage)
+        {
             if (ScheduleComboBox.SelectedItem is not string selectedScheduleName)
             {
-                MessageBox.Show(
+                showMessage(
                     "Please select a schedule to delete.",
                     "No Schedule Selected",
                     MessageBoxButton.OK,
@@ -414,7 +425,13 @@ namespace Schedule_Creator_V2
                 return;
             }
 
-            if (!ConfirmWithUser())
+            var confirmation = showMessage(
+                "Are you sure you want to delete this schedule?",
+                "Confirm Delete",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirmation != MessageBoxResult.Yes)
             {
                 return;
             }
@@ -423,7 +440,7 @@ namespace Schedule_Creator_V2
 
             try
             {
-                DatabaseDelete.DeleteScheduleByName(selectedScheduleName);
+                deleteSchedule(selectedScheduleName);
 
                 RemoveScheduleNameFromComboBox(selectedScheduleName);
 
@@ -432,7 +449,7 @@ namespace Schedule_Creator_V2
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
+                showMessage(
                     $"Unable to delete schedule:\n\n{ex.Message}",
                     "Delete Schedule Error",
                     MessageBoxButton.OK,
@@ -442,17 +459,6 @@ namespace Schedule_Creator_V2
             {
                 _isDeletingSchedule = false;
             }
-        }
-
-        private bool ConfirmWithUser()
-        {
-            var result = MessageBox.Show(
-                "Are you sure you want to delete this schedule?",
-                "Confirm Delete",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
-            return result == MessageBoxResult.Yes;
         }
 
         private void RemoveScheduleNameFromComboBox(string scheduleName)

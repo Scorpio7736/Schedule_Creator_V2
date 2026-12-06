@@ -1,0 +1,125 @@
+using System.Windows;
+
+namespace Schedule_Creator_V2.Tests.Views;
+
+public class ViewScheduleDeleteTests
+{
+    private const string SelectedName = "Director's Schedule";
+    private const string OtherName = "Other Schedule";
+
+    [Fact]
+    public Task NoSelection_ShowsInformationWithoutDeleting() => RunOnStaThread(() =>
+    {
+        var page = CreatePage();
+        var messages = new List<(MessageBoxButton Buttons, MessageBoxImage Icon)>();
+
+        page.DeleteSelectedSchedule(_ => Assert.Fail("Deletion requires a selection."),
+            (_, _, buttons, icon) =>
+            {
+                messages.Add((buttons, icon));
+                return MessageBoxResult.OK;
+            });
+
+        Assert.Equal((MessageBoxButton.OK, MessageBoxImage.Information), Assert.Single(messages));
+        Assert.Equal(new[] { SelectedName, OtherName }, page.ScheduleComboBox.Items.Cast<string>());
+    });
+
+    [Fact]
+    public Task DeclinedConfirmation_PreservesSelectionAndGrid() => RunOnStaThread(() =>
+    {
+        var page = CreatePage(SelectedName);
+        var rows = page.ScheduleGrid.ItemsSource;
+        var prompts = new List<MessageBoxButton>();
+
+        page.DeleteSelectedSchedule(_ => Assert.Fail("Deletion requires confirmation."),
+            (_, _, buttons, _) =>
+            {
+                prompts.Add(buttons);
+                return MessageBoxResult.No;
+            });
+
+        Assert.Equal(MessageBoxButton.YesNo, Assert.Single(prompts));
+        Assert.Equal(SelectedName, page.ScheduleComboBox.SelectedItem);
+        Assert.Equal(new[] { SelectedName, OtherName }, page.ScheduleComboBox.Items.Cast<string>());
+        Assert.Same(rows, page.ScheduleGrid.ItemsSource);
+    });
+
+    [Fact]
+    public Task ConfirmedDeletion_DeletesSelectedNameAndClearsGrid() => RunOnStaThread(() =>
+    {
+        var page = CreatePage(SelectedName);
+        var actions = new List<string>();
+
+        page.DeleteSelectedSchedule(actions.Add, (_, _, buttons, _) =>
+        {
+            actions.Add(buttons.ToString());
+            return MessageBoxResult.Yes;
+        });
+
+        Assert.Equal(new[] { nameof(MessageBoxButton.YesNo), SelectedName }, actions);
+        Assert.Equal(OtherName, Assert.Single(page.ScheduleComboBox.Items.Cast<string>()));
+        Assert.Null(page.ScheduleComboBox.SelectedItem);
+        Assert.Null(page.ScheduleGrid.SelectedItem);
+        Assert.Null(page.ScheduleGrid.ItemsSource);
+    });
+
+    [Fact]
+    public Task FailedDeletion_ShowsErrorAndPreservesSelectionAndGrid() => RunOnStaThread(() =>
+    {
+        var page = CreatePage(SelectedName);
+        var rows = page.ScheduleGrid.ItemsSource;
+        var messages = new List<(string Text, MessageBoxImage Icon)>();
+        const string failureMessage = "Database unavailable";
+
+        page.DeleteSelectedSchedule(_ => throw new InvalidOperationException(failureMessage),
+            (text, _, buttons, icon) =>
+            {
+                messages.Add((text, icon));
+                return buttons == MessageBoxButton.YesNo ? MessageBoxResult.Yes : MessageBoxResult.OK;
+            });
+
+        Assert.Collection(messages,
+            prompt => Assert.Equal(MessageBoxImage.Warning, prompt.Icon),
+            error =>
+            {
+                Assert.Equal(MessageBoxImage.Error, error.Icon);
+                Assert.Contains(failureMessage, error.Text);
+            });
+        Assert.Equal(SelectedName, page.ScheduleComboBox.SelectedItem);
+        Assert.Equal(new[] { SelectedName, OtherName }, page.ScheduleComboBox.Items.Cast<string>());
+        Assert.Same(rows, page.ScheduleGrid.ItemsSource);
+    });
+
+    private static View_Schedule CreatePage(string? name = null)
+    {
+        var page = new View_Schedule(name, () => [SelectedName, OtherName], _ => []);
+        if (name is not null)
+        {
+            var row = new object();
+            page.ScheduleGrid.ItemsSource = new[] { row };
+            page.ScheduleGrid.SelectedItem = row;
+        }
+
+        return page;
+    }
+
+    private static Task RunOnStaThread(Action test)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                test();
+                completion.SetResult();
+            }
+            catch (Exception exception)
+            {
+                completion.SetException(exception);
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return completion.Task;
+    }
+}
