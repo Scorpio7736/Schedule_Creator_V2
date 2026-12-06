@@ -104,6 +104,105 @@
 
         </Style>
 
+        <!-- Delete schedule button -->
+        <Style x:Key="DeleteScheduleButtonStyle"
+       TargetType="Button">
+
+            <Setter Property="Height"
+            Value="38"/>
+
+            <Setter Property="Margin"
+            Value="10,0,0,0"/>
+
+            <Setter Property="Padding"
+            Value="14,6"/>
+
+            <Setter Property="Background"
+            Value="#B91C1C"/>
+
+            <Setter Property="BorderBrush"
+            Value="#B91C1C"/>
+
+            <Setter Property="BorderThickness"
+            Value="1"/>
+
+            <Setter Property="Foreground"
+            Value="White"/>
+
+            <Setter Property="FontSize"
+            Value="12"/>
+
+            <Setter Property="FontWeight"
+            Value="SemiBold"/>
+
+            <Setter Property="Cursor"
+            Value="Hand"/>
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="ButtonBorder"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="6">
+
+                            <ContentPresenter HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver"
+                             Value="True">
+
+                                <Setter TargetName="ButtonBorder"
+                                Property="Background"
+                                Value="#991B1B"/>
+
+                                <Setter TargetName="ButtonBorder"
+                                Property="BorderBrush"
+                                Value="#991B1B"/>
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed"
+                             Value="True">
+
+                                <Setter TargetName="ButtonBorder"
+                                Property="Background"
+                                Value="#7F1D1D"/>
+
+                                <Setter TargetName="ButtonBorder"
+                                Property="BorderBrush"
+                                Value="#7F1D1D"/>
+
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled"
+                             Value="False">
+
+                                <Setter TargetName="ButtonBorder"
+                                Property="Opacity"
+                                Value="0.5"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
         <!-- Main card -->
         <Style x:Key="CardStyle"
                TargetType="Border">
@@ -593,6 +692,22 @@
 
                             </StackPanel>
 
+                        </Button>
+
+                        <Button
+                            x:Name="DeleteSelectedScheduleButton"
+                            Style="{StaticResource DeleteScheduleButtonStyle}"
+                            Click="DeleteSelectedSchedule_Click">
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,7,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14" 
+                                           Text="&#xE74D;"/>
+                                <TextBlock VerticalAlignment="Center"
+                                           Text="Delete Schedule"/>
+                            </StackPanel>
                         </Button>
 
                         <Border Margin="10,0,0,0"

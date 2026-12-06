@@ -154,6 +154,9 @@
   <data name="DeleteJobSettingsOnDay" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Delete\DeleteJobSettingsOnDay.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
+  <data name="DeleteScheduleByName" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Queries\Delete\DeleteScheduleByName.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
+  </data>
   <data name="ReadAllScheduleNames" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Read\ReadAllScheduleNames.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>

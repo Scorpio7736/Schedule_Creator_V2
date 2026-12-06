@@ -1,5 +1,7 @@
-﻿using Schedule_Creator_V2.Models;
+﻿using Microsoft.IdentityModel.Tokens;
+using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
+using Schedule_Creator_V2.Services.Database;
 using Schedule_Creator_V2.Services.Scheduling;
 using System.IO;
 using System.Windows;
@@ -391,6 +393,77 @@ namespace Schedule_Creator_V2
                 displayName;
 
             return displayName;
+        }
+
+        // =========================================================
+        // DELETE SCHEDULE 
+        // =========================================================
+
+        private bool _isDeletingSchedule = false;
+
+        private void DeleteSelectedSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (ScheduleComboBox.SelectedItem is not string selectedScheduleName)
+            {
+                MessageBox.Show(
+                    "Please select a schedule to delete.",
+                    "No Schedule Selected",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                return;
+            }
+
+            if (!ConfirmWithUser())
+            {
+                return;
+            }
+
+            _isDeletingSchedule = true;
+
+            try
+            {
+                DatabaseDelete.DeleteScheduleByName(selectedScheduleName);
+
+                RemoveScheduleNameFromComboBox(selectedScheduleName);
+
+                ScheduleGrid.SelectedItem = null;
+                ScheduleGrid.ItemsSource = null;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Unable to delete schedule:\n\n{ex.Message}",
+                    "Delete Schedule Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            finally
+            {
+                _isDeletingSchedule = false;
+            }
+        }
+
+        private bool ConfirmWithUser()
+        {
+            var result = MessageBox.Show(
+                "Are you sure you want to delete this schedule?",
+                "Confirm Delete",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            return result == MessageBoxResult.Yes;
+        }
+
+        private void RemoveScheduleNameFromComboBox(string scheduleName)
+        {
+            var schedules = ScheduleComboBox.Items
+                .Cast<string>()
+                .Where(name => name != scheduleName)
+                .ToList();
+
+            ScheduleComboBox.SelectedIndex = -1;
+            ScheduleComboBox.ItemsSource = schedules;
         }
 
         // =========================================================

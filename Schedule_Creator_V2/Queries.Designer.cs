@@ -227,6 +227,18 @@ namespace Schedule_Creator_V2 {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to DELETE FROM
+        ///	[UWGB].[Schedule]
+        ///WHERE
+        ///	scheduleName = @ScheduleName.
+        /// </summary>
+        internal static string DeleteScheduleByName {
+            get {
+                return ResourceManager.GetString("DeleteScheduleByName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to SELECT DISTINCT 
         ///    scheduleName
         ///FROM
@@ -239,12 +251,11 @@ namespace Schedule_Creator_V2 {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to USE Schedule_Creator_V2
-        ///
-        ///SELECT
+        ///   Looks up a localized string similar to SELECT
         ///	s.id,
         ///	s.position,
         ///	CASE a.dayOfTheWeek
+        ///    WHEN 0 THEN &apos;Sunday&apos;
         ///    WHEN 1 THEN &apos;Monday&apos;
         ///    WHEN 2 THEN &apos;Tuesday&apos;
         ///    WHEN 3 THEN &apos;Wednesday&apos;
@@ -263,7 +274,10 @@ namespace Schedule_Creator_V2 {
         ///	on
         ///	s.id = a.id
         ///WHERE
-        ///	belayCert = &apos;True&apos;.
+        ///	s.belayCert = &apos;True&apos;
+        ///	AND
+        ///	s.position != &apos;SUB&apos;
+        ///.
         /// </summary>
         internal static string ReadAutoGenScheduleData {
             get {
@@ -437,7 +451,8 @@ namespace Schedule_Creator_V2 {
         ///ON
         ///    s.id = a.id
         ///WHERE
-        ///    a.dayOfTheWeek = @day;.
+        ///    a.dayOfTheWeek = @day OR (@day = 0 AND a.dayOfTheWeek = 7);
+        ///.
         /// </summary>
         internal static string ReadStaffNamesAndAvailOnDay {
             get {
@@ -490,13 +505,14 @@ namespace Schedule_Creator_V2 {
         ///   Looks up a localized string similar to UPDATE 
         ///	[UWGB].[Staff] 
         ///SET 
-        ///	fName = @fName, 
-        ///	mName = @mName, 
-        ///	lName = @lName, 
-        ///	position = @position, 
-        ///	email = @email 
+        ///	fName = COALESCE(@fName, fName),
+        ///	mName = COALESCE(@mName, mName),
+        ///	lName = COALESCE(@lName, lName),
+        ///	position = COALESCE(@position, position),
+        ///	email = COALESCE(@email, email)
         ///WHERE 
-        ///	id = @id.
+        ///	id = @id
+        ///.
         /// </summary>
         internal static string UpdateStaff {
             get {
