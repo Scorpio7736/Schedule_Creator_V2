@@ -408,10 +408,13 @@ namespace Schedule_Creator_V2
 
         private void DeleteSelectedSchedule_Click(object sender, RoutedEventArgs e)
         {
-            DeleteSelectedSchedule(name => DatabaseDelete.DeleteScheduleByName(name), MessageBox.Show);
+            DeleteSelectedSchedule(name => DatabaseDelete.DeleteScheduleByName(name),
+                name => DeletionConfirmation.Session.ConfirmSchedule(() => DeletionConfirmation.Show(
+                    Window.GetWindow(this), "Delete Schedule",
+                    $"Permanently delete '{name}' and all its saved shifts?", "Delete")), MessageBox.Show);
         }
 
-        internal void DeleteSelectedSchedule(Action<string> deleteSchedule,
+        internal void DeleteSelectedSchedule(Action<string> deleteSchedule, Func<string, bool> confirmDelete,
             Func<string, string, MessageBoxButton, MessageBoxImage, MessageBoxResult> showMessage)
         {
             if (ScheduleComboBox.SelectedItem is not string selectedScheduleName)
@@ -425,13 +428,7 @@ namespace Schedule_Creator_V2
                 return;
             }
 
-            var confirmation = showMessage(
-                "Are you sure you want to delete this schedule?",
-                "Confirm Delete",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
-            if (confirmation != MessageBoxResult.Yes)
+            if (!confirmDelete(selectedScheduleName))
             {
                 return;
             }

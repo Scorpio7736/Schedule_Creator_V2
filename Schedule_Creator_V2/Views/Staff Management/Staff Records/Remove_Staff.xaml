@@ -97,23 +97,6 @@
 
         </Style>
 
-        <!-- Confirmation checkbox -->
-        <Style TargetType="CheckBox">
-
-            <Setter Property="Width"
-                    Value="20"/>
-
-            <Setter Property="Height"
-                    Value="20"/>
-
-            <Setter Property="VerticalAlignment"
-                    Value="Top"/>
-
-            <Setter Property="Cursor"
-                    Value="Hand"/>
-
-        </Style>
-
         <!-- Cancel button -->
         <Style x:Key="SecondaryButtonStyle"
                TargetType="Button">
@@ -389,81 +372,23 @@
 
                             </StackPanel>
 
-                            <!-- Form -->
-                            <Grid Grid.Row="2">
+                            <!-- Staff selector -->
+                            <StackPanel Grid.Row="2">
 
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="20"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                                <Label x:Name="StaffSelectorLabel"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Content="Staff Member"/>
 
-                                <!-- Staff selector -->
-                                <StackPanel Grid.Row="0">
+                                <ComboBox x:Name="StaffSelector"
+                                          DisplayMemberPath="displayName"/>
 
-                                    <Label x:Name="StaffSelectorLabel"
-                                           Style="{StaticResource FieldLabelStyle}"
-                                           Content="Staff Member"/>
+                                <TextBlock Margin="1,6,0,0"
+                                           Text="Choose the staff member you intend to remove."
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="#7A8680"/>
 
-                                    <ComboBox x:Name="StaffSelector"
-                                              DisplayMemberPath="displayName"/>
-
-                                    <TextBlock Margin="1,6,0,0"
-                                               Text="Choose the staff member you intend to remove."
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Foreground="#7A8680"/>
-
-                                </StackPanel>
-
-                                <!-- Confirmation -->
-                                <Border Grid.Row="2"
-                                        Padding="15"
-                                        Background="#FFF7F6"
-                                        BorderBrush="#EDC0BA"
-                                        BorderThickness="1"
-                                        CornerRadius="8">
-
-                                    <Grid>
-
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="12"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <CheckBox x:Name="ConfirmDeleteCheckBox"
-                                                  Grid.Column="0"
-                                                  Margin="0,2,0,0"/>
-
-                                        <StackPanel Grid.Column="2">
-
-                                            <Label x:Name="ConformationLabel"
-                                                   Padding="0"
-                                                   Margin="0"
-                                                   FontSize="13"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#8F2D24">
-
-                                                <TextBlock Text="I confirm that I want to permanently delete this staff member."
-                                                           TextWrapping="Wrap"/>
-
-                                            </Label>
-
-                                            <TextBlock Margin="0,6,0,0"
-                                                       Text="You must select this confirmation box before the staff record can be removed."
-                                                       FontSize="12"
-                                                       LineHeight="17"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="#7A4A45"/>
-
-                                        </StackPanel>
-
-                                    </Grid>
-
-                                </Border>
-
-                            </Grid>
+                            </StackPanel>
 
                             <!-- Actions -->
                             <StackPanel Grid.Row="4"
@@ -560,11 +485,6 @@
                                                Text="• Review availability and time off"
                                                FontSize="12"
                                                TextWrapping="Wrap"
-                                               Foreground="#52635C"/>
-
-                                    <TextBlock Margin="0,5,0,0"
-                                               Text="• Select the confirmation box"
-                                               FontSize="12"
                                                Foreground="#52635C"/>
 
                                 </StackPanel>

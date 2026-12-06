@@ -14,6 +14,7 @@ public class ViewScheduleDeleteTests
         var messages = new List<(MessageBoxButton Buttons, MessageBoxImage Icon)>();
 
         page.DeleteSelectedSchedule(_ => Assert.Fail("Deletion requires a selection."),
+            _ => throw new InvalidOperationException("Confirmation requires a selection."),
             (_, _, buttons, icon) =>
             {
                 messages.Add((buttons, icon));
@@ -29,16 +30,16 @@ public class ViewScheduleDeleteTests
     {
         var page = CreatePage(SelectedName);
         var rows = page.ScheduleGrid.ItemsSource;
-        var prompts = new List<MessageBoxButton>();
+        var prompts = new List<string>();
 
         page.DeleteSelectedSchedule(_ => Assert.Fail("Deletion requires confirmation."),
-            (_, _, buttons, _) =>
+            name =>
             {
-                prompts.Add(buttons);
-                return MessageBoxResult.No;
-            });
+                prompts.Add(name);
+                return false;
+            }, (_, _, _, _) => throw new InvalidOperationException("Cancellation should not show a message."));
 
-        Assert.Equal(MessageBoxButton.YesNo, Assert.Single(prompts));
+        Assert.Equal(SelectedName, Assert.Single(prompts));
         Assert.Equal(SelectedName, page.ScheduleComboBox.SelectedItem);
         Assert.Equal(new[] { SelectedName, OtherName }, page.ScheduleComboBox.Items.Cast<string>());
         Assert.Same(rows, page.ScheduleGrid.ItemsSource);
@@ -50,13 +51,13 @@ public class ViewScheduleDeleteTests
         var page = CreatePage(SelectedName);
         var actions = new List<string>();
 
-        page.DeleteSelectedSchedule(actions.Add, (_, _, buttons, _) =>
+        page.DeleteSelectedSchedule(actions.Add, name =>
         {
-            actions.Add(buttons.ToString());
-            return MessageBoxResult.Yes;
-        });
+            actions.Add($"Confirm {name}");
+            return true;
+        }, (_, _, _, _) => throw new InvalidOperationException("Successful deletion should not show a message."));
 
-        Assert.Equal(new[] { nameof(MessageBoxButton.YesNo), SelectedName }, actions);
+        Assert.Equal(new[] { $"Confirm {SelectedName}", SelectedName }, actions);
         Assert.Equal(OtherName, Assert.Single(page.ScheduleComboBox.Items.Cast<string>()));
         Assert.Null(page.ScheduleComboBox.SelectedItem);
         Assert.Null(page.ScheduleGrid.SelectedItem);
@@ -71,20 +72,16 @@ public class ViewScheduleDeleteTests
         var messages = new List<(string Text, MessageBoxImage Icon)>();
         const string failureMessage = "Database unavailable";
 
-        page.DeleteSelectedSchedule(_ => throw new InvalidOperationException(failureMessage),
-            (text, _, buttons, icon) =>
+        page.DeleteSelectedSchedule(_ => throw new InvalidOperationException(failureMessage), _ => true,
+            (text, _, _, icon) =>
             {
                 messages.Add((text, icon));
-                return buttons == MessageBoxButton.YesNo ? MessageBoxResult.Yes : MessageBoxResult.OK;
+                return MessageBoxResult.OK;
             });
 
-        Assert.Collection(messages,
-            prompt => Assert.Equal(MessageBoxImage.Warning, prompt.Icon),
-            error =>
-            {
-                Assert.Equal(MessageBoxImage.Error, error.Icon);
-                Assert.Contains(failureMessage, error.Text);
-            });
+        var error = Assert.Single(messages);
+        Assert.Equal(MessageBoxImage.Error, error.Icon);
+        Assert.Contains(failureMessage, error.Text);
         Assert.Equal(SelectedName, page.ScheduleComboBox.SelectedItem);
         Assert.Equal(new[] { SelectedName, OtherName }, page.ScheduleComboBox.Items.Cast<string>());
         Assert.Same(rows, page.ScheduleGrid.ItemsSource);

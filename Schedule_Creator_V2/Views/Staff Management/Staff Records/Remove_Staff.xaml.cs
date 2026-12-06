@@ -41,14 +41,12 @@ namespace Schedule_Creator_V2
         {
             List<PageInput> inputs = new List<PageInput>()
                 {
-                    new PageInput(StaffSelector, "Selected Staff"),
-                    new PageInput(ConfirmDeleteCheckBox, "Confirm Deletion Box")
+                    new PageInput(StaffSelector, "Selected Staff")
                 };
 
             List<Label> labels = new List<Label>()
                 {
-                    StaffSelectorLabel,
-                    ConformationLabel
+                    StaffSelectorLabel
                 };
 
             return new PageInputsAndLabels(inputs, labels);
@@ -65,9 +63,16 @@ namespace Schedule_Creator_V2
             PageInputsAndLabels inputsAndLabels = GetInputsAndLabels();
             inputsAndLabels.ResetLabels();
 
-            if (inputsAndLabels.CheckIfNulls())
+            if (StaffSelector.SelectedItem is Staff staff)
             {
-                bool removed = DatabaseDelete.DeleteAllByID(((Staff)StaffSelector.SelectedItem).id);
+                if (!DeletionConfirmation.Session.ConfirmStaff(() => DeletionConfirmation.Show(
+                    Window.GetWindow(this), "Remove Staff",
+                    $"Permanently remove {staff.displayName} and their related records?", "Remove")))
+                {
+                    return;
+                }
+
+                bool removed = DatabaseDelete.DeleteAllByID(staff.id);
                 Messages.Display(removed
                     ? new Message("We are sad to see you leave :(", "Staff Deleted")
                     : new Message("That staff member is no longer in the database.", "Staff Not Found"));
