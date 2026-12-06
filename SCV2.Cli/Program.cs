@@ -54,6 +54,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 job-hours reset [--y|--n]");
         Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
         Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
+        Console.WriteLine("  SCV2 schedule delete --name <name> [--y|--n]");
         Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
         Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
         Console.WriteLine("       --recipient <email> <first-name> [--recipient <email> <first-name> ...]");
@@ -144,6 +145,11 @@ static async Task<int> RunCommandAsync(string[] args)
     if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var scheduleReadOptions])
     {
         return ScheduleCommand.Read(scheduleAction, scheduleReadOptions);
+    }
+
+    if (args is ["schedule", "delete", .. var scheduleDeleteOptions])
+    {
+        return ScheduleCommand.Delete(scheduleDeleteOptions);
     }
 
     if (args is ["schedule", "export", .. var scheduleExportOptions])

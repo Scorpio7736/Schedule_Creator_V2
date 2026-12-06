@@ -6,6 +6,7 @@ using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services;
+using Schedule_Creator_V2.Services.Database;
 using Schedule_Creator_V2.Services.Scheduling;
 
 namespace SCV2.Cli;
@@ -163,6 +164,61 @@ internal static class ScheduleCommand
 
         ScheduleService.ValidateScheduleName(name);
         return name.Trim();
+    }
+
+    internal static int Delete(string[] options)
+    {
+        return Delete(options, () =>
+        {
+            StaffCommand.ConfigureDatabase();
+            return ScheduleService.GetScheduleNames();
+        }, StaffCommand.ConfirmWrite, DatabaseDelete.DeleteScheduleByName);
+    }
+
+    internal static int Delete(string[] options, Func<IReadOnlyList<string>> getScheduleNames,
+        Func<string, bool, bool> confirmWrite, Func<string, int> deleteSchedule)
+    {
+        string? decision = options.LastOrDefault() is "--y" or "--n" ? options[^1] : null;
+        string requestedName;
+        try
+        {
+            requestedName = ParseViewName(decision is null ? options : options[..^1]);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        if (decision == "--n")
+        {
+            Console.Error.WriteLine("Cancelled. No schedule was deleted.");
+            return 1;
+        }
+
+        try
+        {
+            string name = ScheduleService.ResolveScheduleName(requestedName, getScheduleNames());
+            if (!confirmWrite($"Deleting schedule '{name}' and all its saved shifts", decision == "--y"))
+            {
+                return 1;
+            }
+
+            if (deleteSchedule(name) == 0)
+            {
+                Console.Error.WriteLine($"No saved shifts found for '{name}'.");
+                return 1;
+            }
+
+            Console.WriteLine($"Deleted schedule '{name}'.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
     }
 
     internal static int Generate(string[] options)

@@ -5,11 +5,11 @@ namespace Schedule_Creator_V2.Services.Database
     internal class DatabaseDelete : Database
     {
 
-        public static void DeleteScheduleByName(string scheduleName)
+        public static int DeleteScheduleByName(string scheduleName)
         {
-            ExecuteNonQuery(
+            return ExecuteNonQuery(
                 Queries.DeleteScheduleByName,
-                new SqlParameter("@scheduleName", scheduleName));
+                new SqlParameter("@ScheduleName", scheduleName));
         }
 
         public static void DeleteDaysOff(int id, List<DateOnly> dates)

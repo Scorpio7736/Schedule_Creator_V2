@@ -408,7 +408,7 @@ namespace Schedule_Creator_V2
 
         private void DeleteSelectedSchedule_Click(object sender, RoutedEventArgs e)
         {
-            DeleteSelectedSchedule(DatabaseDelete.DeleteScheduleByName, MessageBox.Show);
+            DeleteSelectedSchedule(name => DatabaseDelete.DeleteScheduleByName(name), MessageBox.Show);
         }
 
         internal void DeleteSelectedSchedule(Action<string> deleteSchedule,

@@ -242,6 +242,14 @@ Generation uses the app's default shift templates and saved Job Hours. To supply
 
 Use a name from `schedule list`. The GUI opens the selected saved schedule. The terminal prints each shift's day, hours, and assigned staff, with open shifts marked **Unassigned**. These commands are read-only.
 
+To delete a saved schedule and its shifts, run:
+
+```powershell
+& $scv2 schedule delete --name "Winter Schedule"
+```
+
+The CLI prompts for confirmation. Append `--y` to confirm explicitly or `--n` to cancel.
+
 To save a PNG without opening the app:
 
 ```powershell
