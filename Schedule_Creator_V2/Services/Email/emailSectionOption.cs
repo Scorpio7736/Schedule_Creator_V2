@@ -489,6 +489,9 @@ namespace Schedule_Creator_V2.Services.Email
                 CustomRequestInputs =>
                     50,
 
+                CustomRemindersInputs =>
+                    55,
+
                 CustomAttachmentsInputs =>
                     60,
 

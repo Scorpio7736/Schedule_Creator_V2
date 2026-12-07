@@ -127,7 +127,7 @@ namespace Schedule_Creator_V2.Services.Email
             html = ReplaceRequiredMarker(
                 html,
                 RequestMarker,
-                BuildRequestSection(emailType));
+                BuildRequestSection(emailType) + BuildRemindersSection(emailType));
 
             html = ReplaceRequiredMarker(
                 html,
@@ -652,31 +652,39 @@ namespace Schedule_Creator_V2.Services.Email
                     .OfType<CustomAnnouncementsInputs>()
                     .FirstOrDefault();
 
-            if (announcementsInputs is null)
-            {
-                return string.Empty;
-            }
+            return announcementsInputs is null
+                ? string.Empty
+                : BuildTextListSection(
+                    "announcements", "announcement", announcementsInputs.AnnouncementsLabel,
+                    announcementsInputs.AnnouncementsIntro, announcementsInputs.AnnouncementsList);
+        }
 
-            List<string> announcements =
-                announcementsInputs.AnnouncementsList?
-                    .Where(announcement =>
-                        !string.IsNullOrWhiteSpace(announcement))
-                    .Select(announcement =>
-                        announcement.Trim())
+        private static string BuildRemindersSection(EmailType emailType)
+        {
+            var reminders = emailType.inputs?.OfType<CustomRemindersInputs>().FirstOrDefault();
+            return reminders is null
+                ? string.Empty
+                : BuildTextListSection(
+                    "reminders", "reminder", reminders.RemindersLabel,
+                    reminders.RemindersIntro, reminders.RemindersList);
+        }
+
+        private static string BuildTextListSection(
+            string sectionId, string itemId, string label, string intro, List<string>? entries)
+        {
+            List<string> items =
+                entries?
+                    .Where(entry => !string.IsNullOrWhiteSpace(entry))
+                    .Select(entry => entry.Trim())
                     .ToList()
                 ?? new List<string>();
 
-            bool hasLabel =
-                !string.IsNullOrWhiteSpace(
-                    announcementsInputs.AnnouncementsLabel);
-
-            bool hasIntro =
-                !string.IsNullOrWhiteSpace(
-                    announcementsInputs.AnnouncementsIntro);
+            bool hasLabel = !string.IsNullOrWhiteSpace(label);
+            bool hasIntro = !string.IsNullOrWhiteSpace(intro);
 
             if (!hasLabel &&
                 !hasIntro &&
-                announcements.Count == 0)
+                items.Count == 0)
             {
                 return string.Empty;
             }
@@ -685,7 +693,7 @@ namespace Schedule_Creator_V2.Services.Email
                 hasLabel
                     ? $$"""
                 <div
-                    id="announcementsLabel"
+                    id="{{sectionId}}Label"
                     class="text-brand-green"
                     style="
                         font-family:Arial,Helvetica,sans-serif;
@@ -697,10 +705,7 @@ namespace Schedule_Creator_V2.Services.Email
                         -webkit-text-fill-color:#0f5640 !important;
                         font-weight:bold;">
 
-                    {{Encode(
-                        announcementsInputs
-                            .AnnouncementsLabel
-                            .Trim())}}
+                    {{Encode(label.Trim())}}
                 </div>
                 """
                     : string.Empty;
@@ -709,7 +714,7 @@ namespace Schedule_Creator_V2.Services.Email
                 hasIntro
                     ? $$"""
                 <div
-                    id="announcementsIntro"
+                    id="{{sectionId}}Intro"
                     class="text-body"
                     style="
                         margin-top:8px;
@@ -719,22 +724,19 @@ namespace Schedule_Creator_V2.Services.Email
                         color:#303936 !important;
                         -webkit-text-fill-color:#303936 !important;">
 
-                    {{RenderRichText(
-                        announcementsInputs
-                            .AnnouncementsIntro
-                            .Trim())}}
+                    {{RenderRichText(intro.Trim())}}
                 </div>
                 """
                     : string.Empty;
 
-            string announcementItemsHtml =
+            string itemsHtml =
                 string.Join(
                     Environment.NewLine,
-                    announcements.Select(
-                        (announcement, index) =>
+                    items.Select(
+                        (item, index) =>
                             $$"""
                     <li
-                        id="announcementItem{{index + 1}}"
+                        id="{{itemId}}Item{{index + 1}}"
                         bgcolor="#ffffff"
                         style="
                             margin:0 0 12px 0;
@@ -751,27 +753,27 @@ namespace Schedule_Creator_V2.Services.Email
                             color:#303936 !important;
                             -webkit-text-fill-color:#303936 !important;">
 
-                        {{EncodeWithLineBreaks(announcement)}}
+                        {{EncodeWithLineBreaks(item)}}
                     </li>
                     """));
 
             string listHtml =
-                announcements.Count == 0
+                items.Count == 0
                     ? string.Empty
                     : $$"""
                 <ul
-                    id="announcementsList"
+                    id="{{sectionId}}List"
                     style="
                         margin:16px 0 0 0;
                         padding:0;
                         list-style:none;">
 
-                    {{announcementItemsHtml}}
+                    {{itemsHtml}}
                 </ul>
                 """;
 
             return $$"""
-        <tr id="announcementsSection">
+        <tr id="{{sectionId}}Section">
             <td
                 bgcolor="#f5f7f6"
                 class="content-padding background-request"

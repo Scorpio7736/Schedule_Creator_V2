@@ -701,6 +701,12 @@ namespace Schedule_Creator_V2.Services.Email
                             property)
                 };
 
+            if (property.Name is nameof(CustomRequestInputs.RequestButton)
+                or nameof(CustomRequestInputs.RequestLink))
+            {
+                EmailValidationService.SetIsRequired(textBox, false);
+            }
+
             parent.Children.Add(
                 label);
 
@@ -804,20 +810,9 @@ namespace Schedule_Creator_V2.Services.Email
                         TextWrapping.NoWrap
                 };
 
-            /*
- * HeaderImageUrl has a configured default image,
- * so the user does not need to provide a value.
- */
-            bool requiresUserImage =
-                !property.Name.Equals(
-                    nameof(
-                        CustomHeaderInputs
-                            .HeaderImageUrl),
-                    StringComparison.OrdinalIgnoreCase);
-
             EmailValidationService.SetIsRequired(
                 imageSourceTextBox,
-                requiresUserImage);
+                !hasDefaultImage);
 
             Button browseButton =
                 new Button

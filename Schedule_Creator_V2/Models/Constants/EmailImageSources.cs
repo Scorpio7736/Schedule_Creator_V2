@@ -15,6 +15,16 @@ namespace Schedule_Creator_V2.Models.Constants
                         "EmailImages",
                         "Header_Default.jpg")));
 
+        public static readonly string XMas_HeaderImage =
+            "data:image/jpeg;base64," +
+            Convert.ToBase64String(
+                File.ReadAllBytes(
+                    Path.Combine(
+                        AppContext.BaseDirectory,
+                        "Images",
+                        "EmailImages",
+                        "Header_XMas.jpg")));
+
         public static readonly string UpcomingClassHeader =
             "data:image/jpeg;base64," +
             Convert.ToBase64String(
@@ -55,6 +65,15 @@ namespace Schedule_Creator_V2.Models.Constants
                         "EmailImages",
                         "Footer_Default.png")));
 
+        public static readonly string XMas_FooterImage =
+            "data:image/png;base64," +
+            Convert.ToBase64String(
+                File.ReadAllBytes(
+                    Path.Combine(
+                        AppContext.BaseDirectory,
+                        "Images",
+                        "EmailImages",
+                        "Footer_XMAS.png")));
 
         public static readonly string LetsGlow_FooterImage =
             "data:image/png;base64," +

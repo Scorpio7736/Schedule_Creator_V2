@@ -359,6 +359,45 @@ namespace Schedule_Creator_V2.Services.Email
                 // STAFF EMAILS
                 // ==================================================================================================
 
+                // =================================================
+                // SECRET SANTA REMINDER
+                // ==
+
+                new EmailType(
+                    displayName: "Secret Santa Reminder",
+                    inputs: new List<IEmailInputs>
+                    {
+                        new EmailDetailsInputs(Subject: "Secret Santa Reminder"),
+                        new CustomHeaderInputs(
+                            OrganizationName: EmailInputConstants.OrganizationName,
+                            HeaderLabel: "SECRET SANTA",
+                            EmailHeading: "Secret Santa Reminder",
+                            HeaderSubtitle: "Gift exchange and staff potluck",
+                            HeaderImageUrl: EmailImageSources.XMas_HeaderImage),
+                        new CustomBodyInputs(
+                            RecipientGreeting: EmailInputConstants.TowerTeamGreeting,
+                            EmailBody: "A quick reminder that our Secret Santa get-together is coming up! Bring your gift to the OAC and stick around for the staff potluck and a few rounds of Jackbox games. " +
+                                "The timing is in the reminders below. Looking forward to seeing everyone and spending some time together outside our usual shifts!"),
+                        new CustomRequestInputs(
+                            RequestLabel: "GIFT EXCHANGE",
+                            RequestTitle: "Remember to bring your gift",
+                            RequestBody: "Please bring the gift you picked out for your Secret Santa match to the OAC. You can revisit your match if you need a quick refresher.",
+                            RequestButton: "See Your Secret Santa Match",
+                            RequestLink: ""),
+                        new CustomRemindersInputs(
+                            RemindersLabel: "REMINDERS",
+                            RemindersIntro: "We'll be getting together at the OAC.",
+                            RemindersList:
+                            [
+                                "Secret Santa runs from [start time] to [end time].",
+                                "Bring a dish to share at the staff potluck if you can."
+                            ]),
+                        EmailInputDefaults.DefaultSignatureInputs,
+                        EmailInputDefaults.DefaultFooterInputs with
+                        {
+                            FooterLogoSource = EmailImageSources.XMas_FooterImage
+                        }
+                    }),
 
                 // =================================================
                 // ANNOUNCEMENTS

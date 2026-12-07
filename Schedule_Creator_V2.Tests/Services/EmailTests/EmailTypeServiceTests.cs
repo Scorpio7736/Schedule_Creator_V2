@@ -1,3 +1,4 @@
+using Schedule_Creator_V2.Models.Constants;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services.Email;
 
@@ -10,7 +11,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
         // =========================================================
 
         [Fact]
-        public void CreateEmailTypes_ReturnsFourteenEmailTypes()
+        public void CreateEmailTypes_ReturnsFifteenEmailTypes()
         {
             // Act
 
@@ -22,7 +23,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
             // Assert
 
             Assert.Equal(
-                14,
+                15,
                 result.Count);
         }
 
@@ -46,6 +47,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                 "Position Offer",
                 "Position Rejection",
                 "(No Request) Welcome to the Climbing Tower Team",
+                "Secret Santa Reminder",
                 "Announcements",
                 "Tower Ball Score Update",
                 "Schedule Announcement",
@@ -58,6 +60,35 @@ namespace Schedule_Creator_V2.Tests.Services.Email
             };
 
             Assert.Equal(expected, result.Select(email => email.displayName).ToArray());
+        }
+
+        [Fact]
+        public void SecretSantaReminder_RendersEditableRemindersWithStandardTheme()
+        {
+            var preset = Assert.Single(EmailTypeService.CreateEmailTypes(),
+                email => email.displayName == "Secret Santa Reminder");
+            var reminders = Assert.Single(preset.inputs.OfType<CustomRemindersInputs>());
+            Assert.Contains("[start time] to [end time]", reminders.RemindersList[0]);
+            reminders.RemindersList[0] = "Bring a gift & a card.";
+
+            int requestIndex = preset.inputs.FindIndex(input => input is CustomRequestInputs);
+            var request = Assert.IsType<CustomRequestInputs>(preset.inputs[requestIndex]);
+            preset.inputs[requestIndex] = request with { RequestLink = "https://example.com/secret-santa" };
+
+            var html = EmailContentService.BuildHtmlBody(preset);
+
+            Assert.Equal("DefaultEmailStyles.css", EmailThemeService.GetStyleFile(preset));
+            Assert.DoesNotContain("id=\"announcementsSection\"", html);
+            Assert.Contains("id=\"requestSection\"", html);
+            Assert.Contains("id=\"remindersSection\"", html);
+            Assert.Contains("Bring a gift &amp; a card.", html);
+            Assert.Contains("See Your Secret Santa Match", html);
+            Assert.Contains("at the OAC", html);
+            Assert.Contains("staff potluck", html);
+            var footerLogo = System.Text.RegularExpressions.Regex.Match(
+                html, "id=\"footerLogo\"\\s+src=\"([^\"]+)\"");
+            Assert.Equal(EmailImageSources.XMas_FooterImage,
+                System.Net.WebUtility.HtmlDecode(footerLogo.Groups[1].Value));
         }
 
 

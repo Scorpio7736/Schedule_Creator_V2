@@ -511,6 +511,44 @@ namespace Schedule_Creator_V2.Tests.Services.Email
         // =========================================================
 
         [Fact]
+        public void SecretSantaReminder_EditorMatchesEmailAndAcceptsBlankFooterLogo()
+        {
+            RunOnSta(() =>
+            {
+                var preset = Assert.Single(EmailTypeService.CreateEmailTypes(),
+                    email => email.displayName == "Secret Santa Reminder");
+                EmailSectionService.SortSections(preset);
+
+                var footer = Assert.Single(preset.inputs.OfType<CustomFooterInputs>());
+                string defaultLogo = footer.FooterLogoSource;
+                var container = new StackPanel();
+                EmailInputFormService.BuildEmailInputControls(container, preset);
+
+                var headings = container.Children.OfType<Border>()
+                    .Select(group => Assert.IsType<TextBlock>(
+                        Assert.IsType<StackPanel>(group.Child).Children[0]).Text);
+                Assert.Equal(preset.inputs.Select(input => input.GetEmailTypeName()), headings);
+                Assert.DoesNotContain(preset.inputs, input => input is CustomAnnouncementsInputs);
+                Assert.Collection(preset.inputs.Skip(3),
+                    input => Assert.IsType<CustomRequestInputs>(input),
+                    input => Assert.IsType<CustomRemindersInputs>(input),
+                    input => Assert.IsType<CustomSignatureInputs>(input),
+                    input => Assert.IsType<CustomFooterInputs>(input));
+
+                var footerPanel = Assert.IsType<StackPanel>(
+                    Assert.IsType<Border>(container.Children[container.Children.Count - 1]).Child);
+                var logo = Assert.Single(FindDescendants<TextBox>(footerPanel), box => box.Text == "");
+                Assert.False(EmailValidationService.GetIsRequired(logo));
+                logo.Text = "https://example.com/logo.png";
+                logo.Clear();
+
+                Assert.True(EmailValidationService.ValidateRequiredFields(container, out _));
+                EmailInputFormService.ApplyInputValues(container);
+                Assert.Equal(defaultLogo, footer.FooterLogoSource);
+            });
+        }
+
+        [Fact]
         public void BuildEmailInputControls_HeaderImage_IsOptional()
         {
             RunOnSta(
