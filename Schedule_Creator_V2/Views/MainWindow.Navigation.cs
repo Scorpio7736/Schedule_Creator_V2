@@ -12,24 +12,33 @@ public partial class MainWindow
     private static void RegisterCliEnvironmentVariable()
     {
         const string name = "SCV2";
-        string cliPath = Path.Combine(AppContext.BaseDirectory, "SCV2.exe");
-        if (!File.Exists(cliPath))
-        {
-            return;
-        }
 
         try
         {
-            if (Environment.GetEnvironmentVariable(name) is null
-                && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) is null
-                && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine) is null)
+            string cliPath = Path.Combine(AppContext.BaseDirectory, "SCV2.exe");
+            if (!File.Exists(cliPath))
+            {
+                Trace.TraceWarning("SCV2 CLI registration skipped: executable missing at {0}", cliPath);
+                return;
+            }
+
+            // The current installation owns the per-user registration.
+            // Repair stale values even when inherited or machine-level values exist.
+            if (!string.Equals(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User),
+                    cliPath, StringComparison.OrdinalIgnoreCase))
             {
                 Environment.SetEnvironmentVariable(name, cliPath, EnvironmentVariableTarget.User);
+            }
+
+            if (!string.Equals(Environment.GetEnvironmentVariable(name),
+                    cliPath, StringComparison.OrdinalIgnoreCase))
+            {
+                Environment.SetEnvironmentVariable(name, cliPath, EnvironmentVariableTarget.Process);
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
-            Debug.WriteLine($"Could not register the SCV2 environment variable: {ex.Message}");
+            Trace.TraceWarning("Could not register the SCV2 environment variable: {0}", ex.Message);
         }
     }
 
