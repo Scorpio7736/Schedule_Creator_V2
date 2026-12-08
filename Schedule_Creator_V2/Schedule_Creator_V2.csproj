@@ -31,6 +31,10 @@
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
 
+		<None Update="Models\Objects\XMas_Email_Template.html">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+
 	</ItemGroup>
 
 	<ItemGroup>

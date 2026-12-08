@@ -63,13 +63,13 @@ namespace Schedule_Creator_V2.Tests.Services.Email
         }
 
         [Fact]
-        public void SecretSantaReminder_RendersEditableRemindersWithStandardTheme()
+        public void SecretSantaReminder_RendersEditableRemindersWithChristmasTheme()
         {
             var preset = Assert.Single(EmailTypeService.CreateEmailTypes(),
                 email => email.displayName == "Secret Santa Reminder");
             var reminders = Assert.Single(preset.inputs.OfType<CustomRemindersInputs>());
             Assert.Contains("[start time] to [end time]", reminders.RemindersList[0]);
-            reminders.RemindersList[0] = "Bring a gift & a card.";
+            reminders.RemindersList[0] = "Bring a gift & a card in #0f5640.";
 
             int requestIndex = preset.inputs.FindIndex(input => input is CustomRequestInputs);
             var request = Assert.IsType<CustomRequestInputs>(preset.inputs[requestIndex]);
@@ -77,11 +77,17 @@ namespace Schedule_Creator_V2.Tests.Services.Email
 
             var html = EmailContentService.BuildHtmlBody(preset);
 
-            Assert.Equal("DefaultEmailStyles.css", EmailThemeService.GetStyleFile(preset));
+            Assert.Equal("XMas_Email_Template.html", preset.templateFileName);
+            Assert.Equal("XMasStyles.css", EmailThemeService.GetStyleFile(preset));
+            Assert.Contains("id=\"christmasEmail\"", html);
+            Assert.Contains("bgcolor=\"#174635\"", html);
+            Assert.Contains("bgcolor=\"#e8bd72\"", html);
+            Assert.Contains("background-color: #9d263c !important", html);
+            Assert.Contains("background-color: #f7efe5 !important", html);
             Assert.DoesNotContain("id=\"announcementsSection\"", html);
             Assert.Contains("id=\"requestSection\"", html);
             Assert.Contains("id=\"remindersSection\"", html);
-            Assert.Contains("Bring a gift &amp; a card.", html);
+            Assert.Contains("Bring a gift &amp; a card in #0f5640.", html);
             Assert.Contains("See Your Secret Santa Match", html);
             Assert.Contains("at the OAC", html);
             Assert.Contains("staff potluck", html);

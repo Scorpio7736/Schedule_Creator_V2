@@ -161,22 +161,21 @@ namespace Schedule_Creator_V2.Services.Email
         private static string LoadEmailTemplate(
             EmailType emailType)
         {
-            // All email types use Email.html.
-            // The selected theme is handled separately
-            // by EmailThemeService.
+            string templateFileName = EmailThemeService.IsChristmasTemplate(emailType)
+                ? EmailThemeService.ChristmasTemplateFile
+                : "Email.html";
 
             string templatePath = Path.Combine(
                 AppContext.BaseDirectory,
                 "Models",
                 "Objects",
-                "Email.html"
+                templateFileName
             );
 
             if (!File.Exists(templatePath))
             {
                 throw new FileNotFoundException(
-                    "The master email template Email.html " +
-                    "could not be found.",
+                    $"The email template {templateFileName} could not be found.",
                     templatePath);
             }
 

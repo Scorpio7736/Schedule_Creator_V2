@@ -364,7 +364,8 @@ namespace Schedule_Creator_V2.Services.Email
                 // ==
 
                 new EmailType(
-                    displayName: "Secret Santa Reminder",
+                    displayName: CustomEmailDraftService.SecretSantaReminderTemplate,
+                    templateFileName: EmailThemeService.ChristmasTemplateFile,
                     inputs: new List<IEmailInputs>
                     {
                         new EmailDetailsInputs(Subject: "Secret Santa Reminder"),

@@ -8,6 +8,8 @@ namespace Schedule_Creator_V2.Services.Email
 {
     public static class EmailThemeService
     {
+        internal const string ChristmasTemplateFile = "XMas_Email_Template.html";
+
         private const string StyleMarker =
             "{{EMAIL_STYLES}}";
 
@@ -16,6 +18,20 @@ namespace Schedule_Creator_V2.Services.Email
 
         private const string StylesDirectory =
             "Styles";
+
+        private static readonly (string Old, string New)[] ChristmasColors =
+        [
+            ("#eef3f1", "#f7efe5"),
+            ("#0f5640", "#174635"),
+            ("#bfdbd4", "#f2d39a"),
+            ("#f5f7f6", "#fff7ec"),
+            ("#54b948", "#9d263c"),
+            ("#397665", "#ba8b42"),
+            ("#f28c18", "#e8bd72"),
+            ("#dbe5df", "#eadcc9"),
+            ("#e4efe9", "#f4e6d5"),
+            ("#eef7f4", "#fff4df")
+        ];
 
         public static string GetStyleFile(
             EmailType emailType)
@@ -40,8 +56,16 @@ namespace Schedule_Creator_V2.Services.Email
                 return "TowerOfPowerStyles.css";
             }
 
+            if (IsChristmasTemplate(emailType))
+            {
+                return "XMasStyles.css";
+            }
+
             return "DefaultEmailStyles.css";
         }
+
+        internal static bool IsChristmasTemplate(EmailType emailType) =>
+            string.Equals(emailType.templateFileName, ChristmasTemplateFile, StringComparison.OrdinalIgnoreCase);
 
         public static string GetColorScheme(
             EmailType emailType)
@@ -90,9 +114,22 @@ namespace Schedule_Creator_V2.Services.Email
 
             // Update the static HTML color values
             // before inserting the selected CSS.
-            html = styleFile == "LetsGlowStyles.css"
-                ? LetsGlowThemeService.Apply(html)
-                : ApplyPalette(html, styleFile);
+            if (IsChristmasTemplate(emailType))
+            {
+                // Recolor only style attributes and bgcolor fallbacks so editable text,
+                // links and image sources retain their original values.
+                html = Regex.Replace(
+                    html,
+                    """\s(?:style|bgcolor)\s*=\s*(?:"[^"]*"|'[^']*')""",
+                    match => ReplaceColors(match.Value, ChristmasColors),
+                    RegexOptions.IgnoreCase);
+            }
+            else
+            {
+                html = styleFile == "LetsGlowStyles.css"
+                    ? LetsGlowThemeService.Apply(html)
+                    : ApplyPalette(html, styleFile);
+            }
 
             html = html.Replace(
                 StyleMarker,
@@ -139,10 +176,13 @@ namespace Schedule_Creator_V2.Services.Email
                 ("#397665", "#f15a24")
             };
 
-            // Single-pass replacement prevents new
-            // colors from being replaced a second time.
+            return ReplaceColors(html, colors);
+        }
+
+        private static string ReplaceColors(string content, (string Old, string New)[] colors)
+        {
             return Regex.Replace(
-                html,
+                content,
                 @"#[0-9a-fA-F]{6}\b",
                 match =>
                 {

@@ -1,0 +1,299 @@
+:root {
+    color-scheme: light only;
+    supported-color-schemes: light;
+}
+
+html,
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background-color: #f7efe5 !important;
+}
+
+body {
+    color: #303936 !important;
+    -webkit-text-fill-color: #303936;
+}
+
+table,
+td {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+}
+
+img {
+    display: block;
+    border: 0;
+    outline: none;
+    text-decoration: none;
+    height: auto;
+}
+
+a {
+    color: inherit;
+}
+
+.email-container {
+    width: 100%;
+    max-width: 640px;
+    text-align: left;
+}
+
+.content-padding {
+    padding-left: 38px;
+    padding-right: 38px;
+}
+
+/*
+         * LOCKED BACKGROUNDS
+         */
+
+.email-outer {
+    background-color: #f7efe5 !important;
+    background-image: linear-gradient( #f7efe5, #f7efe5) !important;
+}
+
+.background-white {
+    background-color: #ffffff !important;
+    background-image: linear-gradient( #ffffff, #ffffff) !important;
+}
+
+.background-brand-green {
+    background-color: #174635 !important;
+    background-image: linear-gradient( #174635, #174635) !important;
+}
+
+.background-mint {
+    background-color: #f2d39a !important;
+    background-image: linear-gradient( #f2d39a, #f2d39a) !important;
+}
+
+.background-request {
+    background-color: #fff7ec !important;
+    background-image: linear-gradient( #fff7ec, #fff7ec) !important;
+}
+
+.background-action {
+    background-color: #9d263c !important;
+    background-image: linear-gradient( #9d263c, #9d263c) !important;
+}
+
+/*
+         * LOCKED TEXT COLORS
+         */
+
+.text-brand-green {
+    color: #174635 !important;
+    -webkit-text-fill-color: #174635 !important;
+}
+
+.text-black {
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+}
+
+.text-white {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.text-mint {
+    color: #f2d39a !important;
+    -webkit-text-fill-color: #f2d39a !important;
+}
+
+.text-header-light {
+    color: #fff4df !important;
+    -webkit-text-fill-color: #fff4df !important;
+}
+
+.text-body {
+    color: #303936 !important;
+    -webkit-text-fill-color: #303936 !important;
+}
+
+.text-secondary {
+    color: #26312d !important;
+    -webkit-text-fill-color: #26312d !important;
+}
+
+.text-request {
+    color: #4b5551 !important;
+    -webkit-text-fill-color: #4b5551 !important;
+}
+
+.footer-divider {
+    height: 1px;
+    margin: 20px 0 15px 0;
+    background-color: #ba8b42 !important;
+    background-image: linear-gradient( #ba8b42, #ba8b42) !important;
+}
+
+/*
+         * OUTLOOK DARK-MODE OVERRIDES
+         */
+
+[data-ogsc] .email-outer {
+    background-color: #f7efe5 !important;
+    background-image: linear-gradient( #f7efe5, #f7efe5) !important;
+}
+
+[data-ogsc] .background-white {
+    background-color: #ffffff !important;
+    background-image: linear-gradient( #ffffff, #ffffff) !important;
+}
+
+[data-ogsc] .background-brand-green {
+    background-color: #174635 !important;
+    background-image: linear-gradient( #174635, #174635) !important;
+}
+
+[data-ogsc] .background-mint {
+    background-color: #f2d39a !important;
+    background-image: linear-gradient( #f2d39a, #f2d39a) !important;
+}
+
+[data-ogsc] .background-request {
+    background-color: #fff7ec !important;
+    background-image: linear-gradient( #fff7ec, #fff7ec) !important;
+}
+
+[data-ogsc] .background-action {
+    background-color: #9d263c !important;
+    background-image: linear-gradient( #9d263c, #9d263c) !important;
+}
+
+[data-ogsc] .text-brand-green {
+    color: #174635 !important;
+    -webkit-text-fill-color: #174635 !important;
+}
+
+[data-ogsc] .text-black {
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+}
+
+[data-ogsc] .text-white {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+[data-ogsc] .text-mint {
+    color: #f2d39a !important;
+    -webkit-text-fill-color: #f2d39a !important;
+}
+
+[data-ogsc] .text-header-light {
+    color: #fff4df !important;
+    -webkit-text-fill-color: #fff4df !important;
+}
+
+[data-ogsc] .text-body {
+    color: #303936 !important;
+    -webkit-text-fill-color: #303936 !important;
+}
+
+[data-ogsc] .text-secondary {
+    color: #26312d !important;
+    -webkit-text-fill-color: #26312d !important;
+}
+
+[data-ogsc] .text-request {
+    color: #4b5551 !important;
+    -webkit-text-fill-color: #4b5551 !important;
+}
+
+/*
+         * CLIENTS THAT SUPPORT PREFERS-COLOR-SCHEME
+         */
+
+@media (prefers-color-scheme: dark) {
+    html,
+    body,
+    .email-outer {
+        background-color: #f7efe5 !important;
+        background-image: linear-gradient( #f7efe5, #f7efe5) !important;
+    }
+
+    .background-white {
+        background-color: #ffffff !important;
+        background-image: linear-gradient( #ffffff, #ffffff) !important;
+    }
+
+    .background-brand-green {
+        background-color: #174635 !important;
+        background-image: linear-gradient( #174635, #174635) !important;
+    }
+
+    .background-mint {
+        background-color: #f2d39a !important;
+        background-image: linear-gradient( #f2d39a, #f2d39a) !important;
+    }
+
+    .background-request {
+        background-color: #fff7ec !important;
+        background-image: linear-gradient( #fff7ec, #fff7ec) !important;
+    }
+
+    .background-action {
+        background-color: #9d263c !important;
+        background-image: linear-gradient( #9d263c, #9d263c) !important;
+    }
+
+    .text-brand-green {
+        color: #174635 !important;
+        -webkit-text-fill-color: #174635 !important;
+    }
+
+    .text-black {
+        color: #111111 !important;
+        -webkit-text-fill-color: #111111 !important;
+    }
+
+    .text-white {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+    }
+
+    .text-mint {
+        color: #f2d39a !important;
+        -webkit-text-fill-color: #f2d39a !important;
+    }
+
+    .text-header-light {
+        color: #fff4df !important;
+        -webkit-text-fill-color: #fff4df !important;
+    }
+
+    .text-body {
+        color: #303936 !important;
+        -webkit-text-fill-color: #303936 !important;
+    }
+
+    .text-secondary {
+        color: #26312d !important;
+        -webkit-text-fill-color: #26312d !important;
+    }
+
+    .text-request {
+        color: #4b5551 !important;
+        -webkit-text-fill-color: #4b5551 !important;
+    }
+}
+
+@media only screen and (max-width: 640px) {
+    .email-container {
+        width: 100% !important;
+    }
+
+    .content-padding {
+        padding-left: 22px !important;
+        padding-right: 22px !important;
+    }
+
+    .headline {
+        font-size: 32px !important;
+        line-height: 38px !important;
+    }
+}
