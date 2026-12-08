@@ -34,7 +34,6 @@ This keeps the SQL statements separate from the C# code that prepares applicatio
 | File | Query Resource | Called By | Target Table |
 | --- | --- | --- | --- |
 | `CreateAvailability.sql` | `Queries.CreateAvailability` | `DatabaseCreate.CreateAvailability` | `UWGB.Availability` |
-| `CreateDaysOff.sql` | `Queries.CreateDaysOff` | `DatabaseCreate.CreateDaysOff` | `UWGB.DaysOff` |
 | `CreateJobSettings.sql` | `Queries.CreateJobSettings` | `DatabaseCreate.CreateJobSettings` | `UWGB.JobSettings` |
 | `CreateSchedule.sql` | `Queries.CreateSchedule` | `DatabaseCreate.CreateSchedule` | `UWGB.Schedule` |
 | `CreateStaff.sql` | `Queries.CreateStaff` | `DatabaseCreate.CreateStaff` | `UWGB.Staff` |
@@ -161,76 +160,6 @@ endTime
 ```
 
 One staff member can therefore have multiple rows representing availability on different days.
-
----
-
-# `CreateDaysOff.sql`
-
-## Purpose
-
-Creates one requested or unavailable date for a staff member.
-
-## SQL
-
-```sql
-INSERT INTO
-    [UWGB].[DaysOff]
-    (id, Date, reason)
-VALUES
-    (@id, @date, @reason)
-```
-
-## Parameters
-
-| Parameter | Meaning |
-| --- | --- |
-| `@id` | Staff member ID. |
-| `@date` | Date the staff member is unavailable. |
-| `@reason` | Reason associated with the day off. |
-
-## Called By
-
-```csharp
-DatabaseCreate.CreateDaysOff(
-    int id,
-    List<DateOnly> dates,
-    string reason)
-```
-
-Unlike the other create methods, `CreateDaysOff` can receive several dates at once.
-
-The C# service loops over the list:
-
-```text
-dates
-  |
-  +--> date 1 -> CreateDaysOff.sql
-  |
-  +--> date 2 -> CreateDaysOff.sql
-  |
-  +--> date 3 -> CreateDaysOff.sql
-```
-
-The SQL script itself still inserts only **one row per execution**.
-
-Example:
-
-```csharp
-foreach (DateOnly date in dates)
-{
-    ExecuteNonQuery(
-        Queries.CreateDaysOff,
-        new SqlParameter("@id", id),
-        new SqlParameter("@date", date),
-        new SqlParameter("@reason", reason));
-}
-```
-
-## Target Table
-
-```text
-UWGB.DaysOff
-```
 
 ---
 
@@ -670,7 +599,7 @@ When modifying or extending this folder, preserve these conventions unless the d
 
 The following details describe the current implementation:
 
-- `CreateAvailability.sql`, `CreateDaysOff.sql`, `CreateJobSettings.sql`, `CreateSchedule.sql`, and `CreateStaff.sql` are active resources in `Queries.resx`.
+- `CreateAvailability.sql`, `CreateJobSettings.sql`, `CreateSchedule.sql`, and `CreateStaff.sql` are active resources in `Queries.resx`.
 - `asdf.sql` is not SQL and is not registered as a query resource.
 - `CreateStaff.sql` does not currently persist the `profilePicture` argument accepted by `DatabaseCreate.CreateStaff`.
 - `belayCert` is currently stored as text rather than a SQL `BIT`.

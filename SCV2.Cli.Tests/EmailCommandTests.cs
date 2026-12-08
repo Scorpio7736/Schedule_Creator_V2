@@ -38,6 +38,40 @@ public sealed class SecretSantaReminderCommandTests
 public sealed class EmailCommandTests
 {
     [Fact]
+    public void EveryDesktopEmailTypeHasOneCliAlias()
+    {
+        var expected = EmailTypeService.CreateEmailTypes().Select(type => type.displayName).Order();
+        var actual = CustomEmailDraftService.TemplateAliases.Select(CustomEmailDraftService.GetTemplateName).Order();
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("welcome-to-the-climbing-tower-team", "--greeting", "Hello Taylor,", "Hello Taylor,")]
+    [InlineData("next-semester-availability", "--request-link", "https://example.invalid/form", "https://example.invalid/form")]
+    [InlineData("lets-glow-schedule", "--image-source", "https://example.invalid/glow.png", "https://example.invalid/glow.png")]
+    [InlineData("lets-glow-announcements", "--announcement", "Glow climbing starts at 6.", "Glow climbing starts at 6.")]
+    [InlineData("lets-glow-requests", "--request-title", "Bring a friend", "Bring a friend")]
+    [InlineData("tower-of-power-schedule", "--image-source", "https://example.invalid/tower.png", "https://example.invalid/tower.png")]
+    [InlineData("tower-of-power-announcements", "--announcement", "Scores are posted.", "Scores are posted.")]
+    [InlineData("tower-of-power-requests", "--request-body", "Sign up at the front desk.", "Sign up at the front desk.")]
+    public void AdditionalPresetsAcceptEditorExportAndSendOptions(string alias, string option, string value, string expectedHtml)
+    {
+        string template = Assert.IsType<string>(CustomEmailDraftService.GetTemplateName(alias));
+        var (editor, _) = CustomEmailCommand.Parse(template, [option, value], allowGuiRecipients: true);
+        var (draft, output) = CustomEmailCommand.Parse(template,
+            ["--to-id", "12", option, value, "--out", "preset.eml"], export: true);
+        var (send, _) = CustomEmailCommand.Parse(template,
+            ["--to-email", "staff@example.invalid", option, value], launch: "send");
+        Assert.Equal(template, editor.Template);
+        Assert.Equal(template, send.Template);
+        Assert.Equal("preset.eml", output);
+
+        var email = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == template);
+        CustomEmailDraftService.Apply(email, draft);
+        Assert.Contains(expectedHtml, EmailContentService.BuildHtmlBody(email));
+    }
+
+    [Fact]
     public void DirectSendAcceptsAnExplicitAddressAndBuildsSendableMime()
     {
         var (draft, _) = CustomEmailCommand.Parse("Custom",

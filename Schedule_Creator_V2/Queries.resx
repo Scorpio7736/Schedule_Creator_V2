@@ -124,9 +124,6 @@
   <data name="CreateDatabase" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Migration\CreateDatabase.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
-  <data name="CreateDaysOff" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>Queries\Create\CreateDaysOff.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
-  </data>
   <data name="CreateJobSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Create\CreateJobSettings.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
@@ -148,9 +145,6 @@
   <data name="DeleteAllJobSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Delete\DeleteAllJobSettings.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
-  <data name="DeleteDaysOff" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>Queries\Delete\DeleteDaysOff.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
-  </data>
   <data name="DeleteJobSettingsOnDay" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Delete\DeleteJobSettingsOnDay.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
@@ -168,9 +162,6 @@
   </data>
   <data name="ReadAvailForStaffByID" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Read\ReadAvailForStaffByID.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
-  </data>
-  <data name="ReadDaysOff" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>Queries\Read\ReadDaysOff.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
   <data name="ReadJobSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Queries\Read\ReadJobSettings.sql;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>

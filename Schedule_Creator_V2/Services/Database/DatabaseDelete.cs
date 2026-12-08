@@ -12,17 +12,6 @@ namespace Schedule_Creator_V2.Services.Database
                 new SqlParameter("@ScheduleName", scheduleName));
         }
 
-        public static void DeleteDaysOff(int id, List<DateOnly> dates)
-        {
-            foreach (DateOnly date in dates)
-            {
-                ExecuteNonQuery(
-                    Queries.DeleteDaysOff,
-                    new SqlParameter("@id", id),
-                    new SqlParameter("@date", date));
-            }
-        }
-
         public static void DeleteAllAvailability(int id)
         {
             ExecuteNonQuery(
@@ -56,7 +45,6 @@ namespace Schedule_Creator_V2.Services.Database
             BEGIN
                 UPDATE [UWGB].[Schedule] SET staffID = NULL WHERE staffID = @id;
                 DELETE FROM [UWGB].[Availability] WHERE id = @id;
-                DELETE FROM [UWGB].[DaysOff] WHERE id = @id;
                 DELETE FROM [UWGB].[Staff] WHERE id = @id;
                 SET @removed = @@ROWCOUNT;
             END;

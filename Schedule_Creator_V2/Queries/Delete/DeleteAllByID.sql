@@ -4,11 +4,6 @@ WHERE
 	id = @id;
 
 DELETE FROM 
-	[UWGB].[DaysOff] 
-WHERE 
-	id = @id;
-
-DELETE FROM 
 	[UWGB].[Staff] 
 WHERE 
 	id = @id;

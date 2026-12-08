@@ -94,19 +94,6 @@ namespace Schedule_Creator_V2 {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to INSERT INTO 
-        ///    [UWGB].[DaysOff] 
-        ///    (id, Date, reason) 
-        ///VALUES 
-        ///    (@id, @date, @reason).
-        /// </summary>
-        internal static string CreateDaysOff {
-            get {
-                return ResourceManager.GetString("CreateDaysOff", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to INSERT INTO
         ///    [UWGB].[JobSettings]
         ///    (DayOfWeek, OpeningTime, ClosingTime)
@@ -162,12 +149,6 @@ namespace Schedule_Creator_V2 {
         ///    [endTime]      TIME (2) NOT NULL
         ///);
         ///
-        ///CREATE TABLE [UWGB].[DaysOff] (
-        ///    [id]     INT           NOT NULL,
-        ///    [Date]   DATE          NOT NULL,
-        ///    [reason] NVARCHAR (50) NOT NULL
-        ///);
-        ///
         ///CREATE TABLE [UWGB].[JobSettings] (
         ///    [DayOfWeek]   NVARCHAR (50) NOT NULL PRIMARY KEY,
         ///    [OpeningTime] TIME (2)      NOT NULL,
@@ -198,18 +179,6 @@ namespace Schedule_Creator_V2 {
         internal static string DeleteAllJobSettings {
             get {
                 return ResourceManager.GetString("DeleteAllJobSettings", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to DELETE FROM 
-        ///    [UWGB].[DaysOff] 
-        ///WHERE 
-        ///    id = @id AND Date = @date.
-        /// </summary>
-        internal static string DeleteDaysOff {
-            get {
-                return ResourceManager.GetString("DeleteDaysOff", resourceCulture);
             }
         }
         
@@ -310,18 +279,6 @@ namespace Schedule_Creator_V2 {
         internal static string ReadAvailForStaffByID {
             get {
                 return ResourceManager.GetString("ReadAvailForStaffByID", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to SELECT 
-        ///	* 
-        ///FROM 
-        ///	[UWGB].[DaysOff].
-        /// </summary>
-        internal static string ReadDaysOff {
-            get {
-                return ResourceManager.GetString("ReadDaysOff", resourceCulture);
             }
         }
         

@@ -348,7 +348,7 @@ internal static class StaffCommand
                 target = $"{matches[0].displayName} (staff ID {id})";
             }
 
-            if (!ConfirmWrite($"Removing {target}, deleting their availability and days off, "
+            if (!ConfirmWrite($"Removing {target}, deleting their availability, "
                 + "and unassigning their scheduled shifts", decision == "--y"))
             {
                 return 1;

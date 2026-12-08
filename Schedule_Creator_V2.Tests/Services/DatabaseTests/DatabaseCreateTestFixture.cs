@@ -139,25 +139,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
 
 
                 IF OBJECT_ID(
-                    'UWGB.DaysOff',
-                    'U'
-                ) IS NULL
-                BEGIN
-                    CREATE TABLE [UWGB].[DaysOff]
-                    (
-                        [id] INT
-                            NOT NULL,
-
-                        [Date] DATE
-                            NOT NULL,
-
-                        [reason] NVARCHAR(50)
-                            NOT NULL
-                    );
-                END;
-
-
-                IF OBJECT_ID(
                     'UWGB.JobSettings',
                     'U'
                 ) IS NULL

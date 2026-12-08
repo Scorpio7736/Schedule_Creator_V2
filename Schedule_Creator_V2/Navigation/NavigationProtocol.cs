@@ -29,8 +29,6 @@ internal sealed record RemoveStaffSelection(int? StaffId, string? Name)
 }
 internal sealed record AvailabilityRange(DayOfWeek Day, TimeOnly Start, TimeOnly End);
 internal sealed record AvailabilityPrefill(string Action, RemoveStaffSelection Staff, AvailabilityRange[] Ranges);
-internal sealed record DaysOffDraft(RemoveStaffSelection Staff, DateOnly Start, DateOnly End, string Reason);
-internal sealed record DaysOffFilter(RemoveStaffSelection? Staff, DateOnly? Date);
 internal sealed record CustomEmailDraft(string? Subject, string? Body, string? Heading, string? Greeting,
     RemoveStaffSelection[] To, RemoveStaffSelection[] Cc, Dictionary<string, string>? Appearance = null,
     CustomEmailSectionDraft[]? Sections = null, string Template = "Custom", string[]? Jobs = null,
@@ -75,12 +73,6 @@ internal static class NavigationProtocol
     internal const string AvailabilityPrefillPrefix = AddAvailability + " ";
     internal const string AddBelayCertification = "add-belay-certification";
     internal const string BelayCertificationPrefix = AddBelayCertification + " ";
-    internal const string AddDaysOff = "add-days-off";
-    internal const string AddDaysOffPrefix = AddDaysOff + " ";
-    internal const string RemoveDaysOff = "remove-days-off";
-    internal const string RemoveDaysOffPrefix = RemoveDaysOff + " ";
-    internal const string ViewDaysOff = "view-days-off";
-    internal const string ViewDaysOffPrefix = ViewDaysOff + " ";
     internal const string JobHours = "job-hours";
     internal const string JobHoursPrefix = JobHours + " ";
     internal const string BuildSchedule = "build-schedule";
@@ -106,9 +98,6 @@ internal static class NavigationProtocol
             [RemoveStaff] = "Remove Staff",
             [AddAvailability] = "Add Availability",
             [AddBelayCertification] = "Add Belay Certification",
-            [AddDaysOff] = "Add Days Off",
-            [RemoveDaysOff] = "Remove Days Off",
-            [ViewDaysOff] = "View Days Off",
             [JobHours] = "Job Hours",
             [BuildSchedule] = "Build Schedule",
             [ViewSchedule] = "View Schedule",

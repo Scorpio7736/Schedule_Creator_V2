@@ -811,56 +811,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
 
 
         // =========================================================
-        // READ DAYS OFF
-        // =========================================================
-
-        [Fact]
-        public void ReadDaysOff_ExistingDayOff_ReturnsDayOff()
-        {
-            // Arrange
-
-            int staffId =
-                Random.Shared.Next(
-                    100000,
-                    999999);
-
-            DateOnly date =
-                new DateOnly(
-                    2035,
-                    6,
-                    15);
-
-            string reason =
-                $"ReadTest_{Guid.NewGuid():N}"
-                    .Substring(
-                        0,
-                        30);
-
-            InsertDayOff(
-                staffId,
-                date,
-                reason);
-
-
-            // Act
-
-            List<DaysOff> daysOff =
-                DatabaseReadService
-                    .ReadDaysOff();
-
-
-            // Assert
-
-            Assert.Contains(
-                daysOff,
-                item =>
-                    item.id == staffId &&
-                    item.date == date &&
-                    item.reason == reason);
-        }
-
-
-        // =========================================================
         // HELPERS
         // =========================================================
 
@@ -1112,49 +1062,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
                 new SqlParameter(
                     "@day",
                     day.ToString()));
-        }
-
-
-        private static void InsertDayOff(
-            int staffId,
-            DateOnly date,
-            string reason)
-        {
-            const string commandText =
-                """
-                INSERT INTO [UWGB].[DaysOff]
-                (
-                    id,
-                    Date,
-                    reason
-                )
-                VALUES
-                (
-                    @id,
-                    @date,
-                    @reason
-                );
-                """;
-
-            DatabaseBase.ExecuteNonQuery(
-                commandText,
-
-                new SqlParameter(
-                    "@id",
-                    staffId),
-
-                new SqlParameter(
-                    "@date",
-                    SqlDbType.Date)
-                {
-                    Value =
-                        date.ToDateTime(
-                            TimeOnly.MinValue)
-                },
-
-                new SqlParameter(
-                    "@reason",
-                    reason));
         }
 
 

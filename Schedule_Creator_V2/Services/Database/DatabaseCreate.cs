@@ -44,18 +44,6 @@ namespace Schedule_Creator_V2.Services.Database
                 new SqlParameter("@belayCert", isBelayCertified.ToString())
                 );
         }
-        public static void CreateDaysOff(int id, List<DateOnly> dates, string reason)
-        {
-            foreach (DateOnly date in dates)
-            {
-                ExecuteNonQuery(
-                Queries.CreateDaysOff,
-                new SqlParameter("@id", id),
-                new SqlParameter("@date", date),
-                new SqlParameter("@reason", reason));
-            }
-        }
-
         public static void CreateAvailability( Availability availability)
         {
                 ExecuteNonQuery(

@@ -19,15 +19,13 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open remove-staff [--staff-id <id> | --name <display-name>]");
         Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
         Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
-        Console.WriteLine("  SCV2 open add-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>]");
-        Console.WriteLine("  SCV2 open remove-days-off <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD)");
-        Console.WriteLine("  SCV2 open view-days-off [--name <display-name> | --staff-id <id> | --date YYYY-MM-DD]");
         Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
         Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
         Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
         Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
         Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
-        Console.WriteLine("  SCV2 open send-email <custom|interview-offer|position-offer|position-rejection>");
+        Console.WriteLine("  SCV2 open send-email <preset> [preset options]");
+        Console.WriteLine("       Email presets: " + string.Join(", ", CustomEmailDraftService.TemplateAliases));
         Console.WriteLine("       [--recipient <email> <first-name> ...] [--subject <text>] [--body <text>]");
         Console.WriteLine("  SCV2 open send-email custom [--to <display-name>] [--subject <text>] [--body <text>]");
         Console.WriteLine("  SCV2 open send-email interview-offer [--to-email <address>] [--job <title>] [--body <text>]");
@@ -46,9 +44,6 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 belay set (--staff-id <id> | --name <display-name>)");
         Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
         Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
-        Console.WriteLine("  SCV2 time-off add <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--reason <text>] [--y|--n]");
-        Console.WriteLine("  SCV2 time-off remove <staff selector> (--date YYYY-MM-DD | --start YYYY-MM-DD --end YYYY-MM-DD) [--y|--n]");
-        Console.WriteLine("  SCV2 time-off view (--name <display-name> | --staff-id <id> | --date YYYY-MM-DD)");
         Console.WriteLine("  SCV2 job-hours list");
         Console.WriteLine("  SCV2 job-hours set --range Monday=09:00-17:00 [--range ...] [--y|--n]");
         Console.WriteLine("  SCV2 job-hours remove --day Monday [--day ...] [--y|--n]");
@@ -68,6 +63,9 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft tower-ball-score-update --to <display-name> --score <staff-id>=<score> [--score ...] --out <file.eml>");
+        Console.WriteLine("  SCV2 email draft next-semester-availability --to <display-name> --request-link <url> --out <file.eml>");
+        Console.WriteLine("       Themed schedule, announcements, and requests presets accept --image-source, --announcement,");
+        Console.WriteLine("       and --request-title/--request-body/--request-button/--request-link, respectively.");
         Console.WriteLine("       Use --input-json - or --input-json <file> in place of sensitive options.");
         Console.WriteLine("       Finish an email command with --preview, --preview-only, --outlook, or --outlook-draft instead of --out.");
         Console.WriteLine("       Schedule Announcement also accepts --image-source, --image-alt-text and the request fields below.");
@@ -123,16 +121,6 @@ static async Task<int> RunCommandAsync(string[] args)
     if (args is ["belay", var belayAction, .. var belayOptions])
     {
         return BelayCommand.Run(belayAction, belayOptions);
-    }
-
-    if (args is ["time-off", ("add" or "remove") and var timeOffAction, .. var timeOffOptions])
-    {
-        return DaysOffCommand.Run(timeOffOptions, remove: timeOffAction == "remove");
-    }
-
-    if (args is ["time-off", "view", .. var viewOptions])
-    {
-        return DaysOffCommand.View(viewOptions);
     }
 
     if (args is ["job-hours", var jobHoursAction, .. var jobHoursOptions])
@@ -223,17 +211,6 @@ static async Task<int> RunCommandAsync(string[] args)
                     var belay = BelayCommand.Parse(options[0], options[1..]);
                     request = NavigationProtocol.BelayCertificationPrefix + JsonSerializer.Serialize(belay);
                     break;
-                case NavigationProtocol.AddDaysOff:
-                    request = NavigationProtocol.AddDaysOffPrefix + JsonSerializer.Serialize(DaysOffCommand.Parse(options));
-                    break;
-                case NavigationProtocol.RemoveDaysOff:
-                    request = NavigationProtocol.RemoveDaysOffPrefix
-                        + JsonSerializer.Serialize(DaysOffCommand.Parse(options, remove: true));
-                    break;
-                case NavigationProtocol.ViewDaysOff:
-                    request = NavigationProtocol.ViewDaysOffPrefix
-                        + JsonSerializer.Serialize(DaysOffCommand.ParseFilter(options));
-                    break;
                 case NavigationProtocol.JobHours:
                     request = NavigationProtocol.JobHoursPrefix
                         + JsonSerializer.Serialize(JobHoursCommand.Parse(options[0], options[1..]));
@@ -268,7 +245,7 @@ static async Task<int> RunCommandAsync(string[] args)
                     break;
                 case NavigationProtocol.SendEmail:
                     string template = CustomEmailDraftService.GetTemplateName(options[0])
-                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, schedule-announcement, tower-ball-score-update, or secret-santa-reminder.");
+                        ?? throw new ArgumentException("Unknown email preset. Choose " + string.Join(", ", CustomEmailDraftService.TemplateAliases) + ".");
                     string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
                     string[] emailFields = launch is null ? options[1..] : options[1..^1];
                     if (launch is "--preview-only" or "--outlook" or "--outlook-draft")

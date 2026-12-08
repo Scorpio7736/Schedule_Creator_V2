@@ -5,12 +5,6 @@
     [endTime]      TIME (2) NOT NULL
 );
 
-CREATE TABLE [UWGB].[DaysOff] (
-    [id]     INT           NOT NULL,
-    [Date]   DATE          NOT NULL,
-    [reason] NVARCHAR (50) NOT NULL
-);
-
 CREATE TABLE [UWGB].[JobSettings] (
     [DayOfWeek]   NVARCHAR (50) NOT NULL PRIMARY KEY,
     [OpeningTime] TIME (2)      NOT NULL,

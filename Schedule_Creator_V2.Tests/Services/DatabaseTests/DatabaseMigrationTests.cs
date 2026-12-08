@@ -60,7 +60,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
             string[] expectedTables =
             {
                 "Availability",
-                "DaysOff",
                 "JobSettings",
                 "Schedule",
                 "Staff"
@@ -132,38 +131,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
             List<string> actualColumns =
                 GetColumnNames(
                     "Availability");
-
-
-            // Assert
-
-            Assert.Equal(
-                expectedColumns,
-                actualColumns);
-        }
-
-
-        // =========================================================
-        // DAYS OFF
-        // =========================================================
-
-        [Fact]
-        public void CreateTables_DaysOff_HasExpectedColumns()
-        {
-            // Arrange
-
-            string[] expectedColumns =
-            {
-                "id",
-                "Date",
-                "reason"
-            };
-
-
-            // Act
-
-            List<string> actualColumns =
-                GetColumnNames(
-                    "DaysOff");
 
 
             // Assert
@@ -399,10 +366,6 @@ namespace Schedule_Creator_V2.Tests.Services.Database
             "Availability",
             "endTime",
             "time")]
-        [InlineData(
-            "DaysOff",
-            "Date",
-            "date")]
         [InlineData(
             "JobSettings",
             "DayOfWeek",

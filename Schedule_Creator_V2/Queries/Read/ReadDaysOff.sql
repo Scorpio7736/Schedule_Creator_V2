@@ -1,4 +1,0 @@
-﻿SELECT 
-	* 
-FROM 
-	[UWGB].[DaysOff]

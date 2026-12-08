@@ -395,13 +395,6 @@ namespace Schedule_Creator_V2
             await OpenPageAsync(NavigationProtocol.AvailableStaffEmails);
         }
 
-        private async void View_Days_Off_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.ViewDaysOff);
-        }
-
         private async void Add_Belay_Cert_Btn_Click(
             object sender,
             RoutedEventArgs e)
@@ -414,20 +407,6 @@ namespace Schedule_Creator_V2
             RoutedEventArgs e)
         {
             await OpenPageAsync(NavigationProtocol.RemoveStaff);
-        }
-
-        private async void Remove_Days_Off_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.RemoveDaysOff);
-        }
-
-        private async void Add_Days_Off_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.AddDaysOff);
         }
 
         private async void Add_Staff_Btn_Click(

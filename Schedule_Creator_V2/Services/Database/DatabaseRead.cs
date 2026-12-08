@@ -254,22 +254,5 @@ namespace Schedule_Creator_V2.Services.Database
             return returnList;
         }
 
-        public static List<DaysOff> ReadDaysOff()
-        {
-            List<DaysOff> returnList = new List<DaysOff> ();
-            using (var reader = ExecuteReader(Queries.ReadDaysOff))
-            {
-                while (reader.Read())
-                {
-                    returnList.Add(new DaysOff(
-                        (int)reader["id"],
-                        DateOnly.FromDateTime((DateTime)reader["date"]),
-                        (string)reader["reason"]
-                        ));
-                }
-            }
-            return returnList;
-        }
-
     }
 }

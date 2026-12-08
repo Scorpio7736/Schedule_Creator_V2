@@ -44,7 +44,7 @@ public partial class MainWindow
 
     private Task OpenPageAsync(string page, AddStaffPrefill? staff = null, EditStaffPrefill? edit = null,
         RemoveStaffSelection? staffSelection = null, AvailabilityPrefill? availability = null,
-        BelayCertificationDraft? belay = null, DaysOffDraft? daysOff = null, DaysOffFilter? daysOffFilter = null,
+        BelayCertificationDraft? belay = null,
         JobHoursDraft? jobHours = null, BuildScheduleDraft? buildSchedule = null, string? viewScheduleName = null,
         string? availableStaffEmailFilter = null, CustomEmailDraft? customEmail = null)
     {
@@ -56,9 +56,6 @@ public partial class MainWindow
             NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(staffSelection)),
             NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
             NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
-            NavigationProtocol.AddDaysOff => NavigateToPageAsync(new Add_Days_Off(daysOff)),
-            NavigationProtocol.RemoveDaysOff => NavigateToPageAsync(new Remove_Days_Off(daysOff)),
-            NavigationProtocol.ViewDaysOff => NavigateToPageAsync(new View_Days_Off(daysOffFilter)),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings(jobHours)),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),
@@ -140,8 +137,6 @@ public partial class MainWindow
         RemoveStaffSelection? staffSelection = null;
         AvailabilityPrefill? availability = null;
         BelayCertificationDraft? belay = null;
-        DaysOffDraft? daysOff = null;
-        DaysOffFilter? daysOffFilter = null;
         JobHoursDraft? jobHours = null;
         BuildScheduleDraft? buildSchedule = null;
         string? viewScheduleName = null;
@@ -208,34 +203,6 @@ public partial class MainWindow
                 }
 
                 page = NavigationProtocol.AddBelayCertification;
-            }
-            else if (request.StartsWith(NavigationProtocol.AddDaysOffPrefix, StringComparison.Ordinal)
-                || request.StartsWith(NavigationProtocol.RemoveDaysOffPrefix, StringComparison.Ordinal))
-            {
-                int separator = request.IndexOf(' ');
-                page = request[..separator];
-                daysOff = JsonSerializer.Deserialize<DaysOffDraft>(request[(separator + 1)..]);
-                if (daysOff is not { Staff: not null, Reason: not null }
-                    || daysOff.Start > daysOff.End || daysOff.Reason.Length > Services.Database.DatabaseDaysOff.MaxReasonLength
-                    || (page == NavigationProtocol.RemoveDaysOff && daysOff.Reason.Length != 0)
-                    || (daysOff.Staff is not { StaffId: > 0, Name: null }
-                        && (daysOff.Staff.StaffId is not null || string.IsNullOrWhiteSpace(daysOff.Staff.Name))))
-                {
-                    throw new JsonException();
-                }
-            }
-            else if (request.StartsWith(NavigationProtocol.ViewDaysOffPrefix, StringComparison.Ordinal))
-            {
-                daysOffFilter = JsonSerializer.Deserialize<DaysOffFilter>(
-                    request[NavigationProtocol.ViewDaysOffPrefix.Length..]);
-                if (daysOffFilter is null || (daysOffFilter.Staff is null) == (daysOffFilter.Date is null)
-                    || (daysOffFilter.Staff is { } selector && selector is not { StaffId: > 0, Name: null }
-                        && (selector.StaffId is not null || string.IsNullOrWhiteSpace(selector.Name))))
-                {
-                    throw new JsonException();
-                }
-
-                page = NavigationProtocol.ViewDaysOff;
             }
             else if (request.StartsWith(NavigationProtocol.JobHoursPrefix, StringComparison.Ordinal))
             {
@@ -325,7 +292,7 @@ public partial class MainWindow
         }
 
         string response = await Dispatcher.InvokeAsync(
-                () => NavigateFromTerminalAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter,
+                () => NavigateFromTerminalAsync(page, staff, edit, staffSelection, availability, belay,
                     jobHours, buildSchedule, viewScheduleName, availableStaffEmailFilter, customEmail),
                 System.Windows.Threading.DispatcherPriority.Normal, timeout.Token).Task.Unwrap()
             .WaitAsync(timeout.Token).ConfigureAwait(false);
@@ -335,7 +302,7 @@ public partial class MainWindow
 
     private async Task<string> NavigateFromTerminalAsync(string page, AddStaffPrefill? staff, EditStaffPrefill? edit,
         RemoveStaffSelection? staffSelection, AvailabilityPrefill? availability, BelayCertificationDraft? belay,
-        DaysOffDraft? daysOff, DaysOffFilter? daysOffFilter, JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule,
+        JobHoursDraft? jobHours, BuildScheduleDraft? buildSchedule,
         string? viewScheduleName, string? availableStaffEmailFilter, CustomEmailDraft? customEmail)
     {
         if (!NavigationProtocol.Pages.ContainsKey(page))
@@ -364,7 +331,7 @@ public partial class MainWindow
             }
             else
             {
-                await OpenPageAsync(page, staff, edit, staffSelection, availability, belay, daysOff, daysOffFilter,
+                await OpenPageAsync(page, staff, edit, staffSelection, availability, belay,
                     jobHours, buildSchedule, viewScheduleName, availableStaffEmailFilter, customEmail);
             }
 

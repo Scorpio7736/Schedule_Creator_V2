@@ -5,30 +5,6 @@ namespace Schedule_Creator_V2.Services.Database
     internal class DatabaseDelete : Database
     {
         // =========================================================
-        // DELETE DAYS OFF
-        // =========================================================
-
-        public static void DeleteDaysOff(
-            int id,
-            List<DateOnly> dates)
-        {
-            foreach (DateOnly date in dates)
-            {
-                ExecuteNonQuery(
-                    Queries.DeleteDaysOff,
-
-                    new SqlParameter(
-                        "@id",
-                        id),
-
-                    new SqlParameter(
-                        "@date",
-                        date));
-            }
-        }
-
-
-        // =========================================================
         // DELETE AVAILABILITY
         // =========================================================
 
@@ -88,9 +64,6 @@ namespace Schedule_Creator_V2.Services.Database
                 WHERE staffID = @id;
 
                 DELETE FROM [UWGB].[Availability]
-                WHERE id = @id;
-
-                DELETE FROM [UWGB].[DaysOff]
                 WHERE id = @id;
 
                 DELETE FROM [UWGB].[Staff]

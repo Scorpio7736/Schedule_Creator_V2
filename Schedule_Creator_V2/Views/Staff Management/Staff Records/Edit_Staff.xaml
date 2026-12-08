@@ -729,7 +729,7 @@
                                                Text="&#xE946;"/>
 
                                     <TextBlock Margin="9,0,0,0"
-                                               Text="Availability, certification, and time-off records remain connected to the staff member after editing."
+                                               Text="Availability and certification records remain connected to the staff member after editing."
                                                FontSize="12"
                                                LineHeight="18"
                                                TextWrapping="Wrap"

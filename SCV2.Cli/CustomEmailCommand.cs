@@ -333,6 +333,12 @@ internal static class CustomEmailCommand
             sections.Add("announcements");
         }
 
+        if (CustomEmailDraftService.GetBuiltInSection(template) is { } builtInSection
+            && CustomEmailSections.Fields[builtInSection].Any(sectionInputs.ContainsKey))
+        {
+            sections.Add(builtInSection);
+        }
+
         ScheduleAnnouncementDraft? schedule = null;
         if (scheduleAnnouncement)
         {

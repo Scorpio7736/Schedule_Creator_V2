@@ -13,10 +13,9 @@ internal static class PrivateCommandInput
         {
             ["email", ("draft" or "send" or "mass"), _, InputOption, ..] => 3,
             ["open", "send-email", _, InputOption, ..] => 3,
-            ["open", ("add-staff" or "edit-staff" or "remove-staff" or "add-days-off" or "remove-days-off"
+            ["open", ("add-staff" or "edit-staff" or "remove-staff"
                 or "add-availability" or "add-belay-certification"), InputOption, ..] => 2,
             ["staff", ("add" or "edit" or "remove"), InputOption, ..] => 2,
-            ["time-off", ("add" or "remove"), InputOption, ..] => 2,
             ["availability", ("add-fresh" or "add-to" or "reset"), InputOption, ..] => 2,
             ["belay", ("set" or "remove"), InputOption, ..] => 2,
             _ => 0
@@ -26,7 +25,7 @@ internal static class PrivateCommandInput
             return await runCommand(args);
         }
 
-        bool requiresConfirmation = args[0] is "staff" or "time-off" or "availability" or "belay";
+        bool requiresConfirmation = args[0] is "staff" or "availability" or "belay";
         if (args.Length < prefixLength + 2 || string.IsNullOrWhiteSpace(args[prefixLength + 1]))
         {
             Console.Error.WriteLine("Provide --input-json - for redirected standard input or specify a local JSON file.");

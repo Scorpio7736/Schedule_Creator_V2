@@ -389,19 +389,6 @@
 
                 </MenuItem>
 
-                <MenuItem Header="Time Off">
-
-                    <MenuItem Header="Add Days Off"
-                              Click="Add_Days_Off_Btn_Click"/>
-
-                    <MenuItem Header="Remove Days Off"
-                              Click="Remove_Days_Off_Btn_Click"/>
-
-                    <MenuItem Header="View Days Off"
-                              Click="View_Days_Off_Btn_Click"/>
-
-                </MenuItem>
-
             </MenuItem>
 
             <MenuItem Header="Scheduling">
@@ -505,7 +492,7 @@
 
                                 <TextBlock Margin="0,12,0,0"
                                            MaxWidth="650"
-                                           Text="Manage staff, availability, schedules, time-off requests, and team communications from one place."
+                                           Text="Manage staff, availability, schedules, and team communications from one place."
                                            FontSize="15"
                                            LineHeight="23"
                                            TextWrapping="Wrap"
@@ -797,7 +784,7 @@
                                                Foreground="#1F2937"/>
 
                                     <TextBlock Margin="0,5,0,17"
-                                               Text="Configure hours and review staff time off."
+                                               Text="Configure job hours for scheduling."
                                                Foreground="#6B7280"/>
 
                                     <Button Height="38"
@@ -806,19 +793,6 @@
                                             Padding="12,0"
                                             Content="◫  Configure job hours"
                                             Click="Add_Collection_Btn_Click"/>
-
-                                    <Button Height="38"
-                                            Margin="0,0,0,8"
-                                            HorizontalContentAlignment="Left"
-                                            Padding="12,0"
-                                            Content="＋  Add days off"
-                                            Click="Add_Days_Off_Btn_Click"/>
-
-                                    <Button Height="38"
-                                            HorizontalContentAlignment="Left"
-                                            Padding="12,0"
-                                            Content="☷  View days off"
-                                            Click="View_Days_Off_Btn_Click"/>
 
                                 </StackPanel>
 

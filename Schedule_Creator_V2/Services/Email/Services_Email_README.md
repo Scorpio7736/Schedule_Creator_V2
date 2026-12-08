@@ -133,7 +133,6 @@ Custom
 Staff Training
 Schedule
 Belay Certification
-Time Off
 ```
 
 Each `EmailType` contains a collection of input records implementing:
@@ -1484,7 +1483,7 @@ Maintaining these boundaries helps prevent the email UI from accumulating render
 
 The following items describe the current implementation and are worth checking when this subsystem changes:
 
-- `EmailTypeService` currently defines Custom, Staff Training, Schedule, Belay Certification, and Time Off email configurations.
+- `EmailTypeService` currently defines Custom, Staff Training, Schedule, and Belay Certification email configurations.
 - `EmailInputFormService` builds controls dynamically using reflection over `IEmailInputs` records.
 - Rich-text properties currently include `EmailBody`, `RequestBody`, `AnnouncementsIntro`, `AttachmentsIntro`, `HeaderSubtitle`, and `SignatureClosing`.
 - The rich-text marker is currently `[[RICH_TEXT_HTML]]`.

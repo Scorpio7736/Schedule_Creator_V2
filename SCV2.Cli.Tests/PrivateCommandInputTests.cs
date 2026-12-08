@@ -50,18 +50,18 @@ public sealed class PrivateCommandInputTests
     }
 
     [Theory]
-    [InlineData("""{"arguments":["--reason","Synthetic reason"]}""", false, "require --y")]
-    [InlineData("""{"arguments":["--reason","Synthetic reason","--y"]}""", true, "Could not read private input")]
-    [InlineData("""{"arguments":["--reason",null]}""", true, "Could not read private input")]
+    [InlineData("""{"arguments":["--first-name","Synthetic name"]}""", false, "require --y")]
+    [InlineData("""{"arguments":["--first-name","Synthetic name","--y"]}""", true, "Could not read private input")]
+    [InlineData("""{"arguments":["--first-name",null]}""", true, "Could not read private input")]
     public async Task DatabaseWriteRequiresApprovalOutsideValidJson(string json, bool approved, string error)
     {
-        string[] command = ["time-off", "add", "--input-json", "-"];
+        string[] command = ["staff", "add", "--input-json", "-"];
         var result = await RunAsync(approved ? [.. command, "--y"] : command, json);
 
         Assert.Equal(2, result.ExitCode);
         Assert.Empty(result.Output);
         Assert.Contains(error, result.Error);
-        Assert.DoesNotContain("Synthetic reason", result.Error);
+        Assert.DoesNotContain("Synthetic name", result.Error);
     }
 
     private static async Task<(int ExitCode, string Output, string Error)> RunAsync(string[] args, string? input = null)

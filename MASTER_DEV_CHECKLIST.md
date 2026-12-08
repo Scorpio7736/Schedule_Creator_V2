@@ -83,7 +83,7 @@ These are proposed planning categories and improvement candidates, not commitmen
 
 - [ ] SCHED-001 — Evaluate more flexible shift constraints and staff preferences.
 - [ ] SCHED-002 — Improve staffing conflict explanations and uncovered-shift reporting.
-- [ ] SCHED-003 — Expand automated scheduling tests for availability, days off, leadership coverage, and fairness.
+- [ ] SCHED-003 — Expand automated scheduling tests for availability, leadership coverage, and fairness.
 
 ### Staff management and availability
 

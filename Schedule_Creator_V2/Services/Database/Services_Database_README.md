@@ -9,10 +9,10 @@ The database services use `Microsoft.Data.SqlClient` and SQL statements exposed 
 | File | Responsibility |
 | --- | --- |
 | `Database.cs` | Shared SQL execution helpers and connection creation. |
-| `DatabaseCreate.cs` | INSERT operations for schedules, job settings, staff, days off, and availability. |
+| `DatabaseCreate.cs` | INSERT operations for schedules, job settings, staff, and availability. |
 | `DatabaseRead.cs` | SELECT operations and conversion of database rows into application models/records. |
 | `DatabaseUpdate.cs` | UPDATE operations for staff information and belay certification. |
-| `DatabaseDelete.cs` | DELETE operations for availability, days off, job settings, and staff-related data. |
+| `DatabaseDelete.cs` | DELETE operations for availability, job settings, and staff-related data. |
 | `DataMigragtion.cs` | First-run database creation and schema initialization. |
 
 > **Note:** `DataMigragtion.cs` is the current filename/class name in the project. The spelling is preserved here so the documentation matches the code.
@@ -175,12 +175,6 @@ Creates a new staff record using:
 
 The current method accepts a `profilePicture` argument, but that value is not currently included in the SQL parameters sent to the database.
 
-## `CreateDaysOff`
-
-Accepts a staff ID, a list of dates, and a reason.
-
-The service loops through the supplied dates and executes one insert for each date.
-
 ## `CreateAvailability`
 
 Accepts an `Availability` record and inserts:
@@ -269,14 +263,6 @@ Returns the configured opening and closing times for each stored day.
 
 Returns only the `DayOfWeek` values that currently have job settings. This is useful when the UI needs to determine which schedule-day columns should be enabled or displayed.
 
-## Days-Off Reads
-
-### `ReadDaysOff()`
-
-Returns all stored `DaysOff` records and converts the SQL date into `DateOnly`.
-
----
-
 # `DatabaseUpdate.cs`
 
 `DatabaseUpdate` contains modifications to existing database records.
@@ -309,10 +295,6 @@ The date parameters are optional. Nullable `DateOnly` values are converted to `D
 
 `DatabaseDelete` groups removal operations.
 
-## `DeleteDaysOff`
-
-Accepts a staff ID and a collection of dates, then deletes each matching day-off record individually.
-
 ## `DeleteAllAvailability`
 
 Deletes all availability rows associated with a staff ID.
@@ -329,7 +311,7 @@ Deletes all job-setting records.
 
 ## `DeleteAllByID`
 
-Deletes the staff record and its availability and days-off records in one transaction. Existing shifts stay on their schedules with their staff assignment cleared.
+Deletes the staff record and its availability records in one transaction. Existing shifts stay on their schedules with their staff assignment cleared.
 
 Job settings are preserved. The method returns `true` when it removes the staff record, or `false` if the staff ID does not exist.
 
@@ -403,7 +385,6 @@ The current schema creates the following main tables under the `[UWGB]` schema:
 | --- | --- |
 | `UWGB.Staff` | Staff identity, role, email, and belay-certification information. |
 | `UWGB.Availability` | Day/time availability ranges for staff. |
-| `UWGB.DaysOff` | Individual requested/unavailable dates and reasons. |
 | `UWGB.JobSettings` | Opening and closing hours for each operating day. |
 | `UWGB.Schedule` | Saved schedule assignments, shift times, and schedule names. |
 
@@ -419,7 +400,6 @@ The database services generally do not contain the complete SQL statements thems
 Queries.CreateSchedule
 Queries.ReadStaff
 Queries.UpdateStaff
-Queries.DeleteDaysOff
 ```
 
 These values originate from the SQL/query resources in the project. Keeping the SQL separate from the C# service methods makes it easier to inspect and modify database statements without mixing large SQL blocks into the application logic.

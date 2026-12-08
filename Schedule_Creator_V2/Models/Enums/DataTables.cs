@@ -9,7 +9,6 @@ namespace Schedule_Creator_V2.Models.Enums
     public enum DataTables
     {
         Availability,
-        DaysOff,
         JobSettings,
         Schedule,
         Staff

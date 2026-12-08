@@ -23,8 +23,6 @@ public sealed class RemoveStaffTests : IClassFixture<DatabaseCreateTestFixture>
             DECLARE @staffId int = CONVERT(int, SCOPE_IDENTITY());
             INSERT INTO [UWGB].[Availability] (id, dayOfTheWeek, startTime, endTime)
             VALUES (@staffId, 1, '10:00', '12:00');
-            INSERT INTO [UWGB].[DaysOff] (id, [Date], reason)
-            VALUES (@staffId, '2026-12-15', 'Test');
             INSERT INTO [UWGB].[Schedule] (dayOfWeek, staffID, scheduleName, startTime, endTime)
             VALUES ('Monday', @staffId, @schedule, '10:00', '12:00');
             INSERT INTO [UWGB].[JobSettings] (DayOfWeek, OpeningTime, ClosingTime)
@@ -40,7 +38,6 @@ public sealed class RemoveStaffTests : IClassFixture<DatabaseCreateTestFixture>
             SELECT
                 (SELECT COUNT(*) FROM [UWGB].[Staff] WHERE id = @id),
                 (SELECT COUNT(*) FROM [UWGB].[Availability] WHERE id = @id),
-                (SELECT COUNT(*) FROM [UWGB].[DaysOff] WHERE id = @id),
                 (SELECT COUNT(*) FROM [UWGB].[Schedule] WHERE scheduleName = @schedule AND staffID IS NULL),
                 (SELECT COUNT(*) FROM [UWGB].[JobSettings]
                  WHERE DayOfWeek = @settingsKey AND OpeningTime = '08:00' AND ClosingTime = '18:00');
@@ -49,8 +46,7 @@ public sealed class RemoveStaffTests : IClassFixture<DatabaseCreateTestFixture>
         Assert.True(result.Read());
         Assert.Equal(0, result.GetInt32(0));
         Assert.Equal(0, result.GetInt32(1));
-        Assert.Equal(0, result.GetInt32(2));
+        Assert.Equal(1, result.GetInt32(2));
         Assert.Equal(1, result.GetInt32(3));
-        Assert.Equal(1, result.GetInt32(4));
     }
 }

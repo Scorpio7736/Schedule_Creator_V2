@@ -59,21 +59,33 @@ internal static class CustomEmailSections
                 string.Equals(item.DisplayName, section.Name, StringComparison.OrdinalIgnoreCase));
             EmailSectionService.AddSection(custom, option);
             int index = custom.inputs.FindIndex(input => option.InputType.IsInstanceOfType(input));
-            string? Value(string flag) => section.Inputs.GetValueOrDefault(flag)?[0];
-            custom.inputs[index] = custom.inputs[index] switch
-            {
-                CustomImageInputs image => ApplyImage(image, section),
-                CustomAnnouncementsInputs announcements => ApplyAnnouncements(announcements, section),
-                CustomRequestInputs request => ApplyRequest(request, section),
-                CustomAttachmentsInputs attachments => attachments with
-                {
-                    AttachmentsLabel = Value("--attachments-label") ?? attachments.AttachmentsLabel,
-                    AttachmentsIntro = Value("--attachments-intro") ?? attachments.AttachmentsIntro,
-                    AttachmentsList = section.Inputs.GetValueOrDefault("--attachment")?.ToList() ?? attachments.AttachmentsList
-                },
-                _ => throw new InvalidOperationException($"Unsupported section '{section.Name}'.")
-            };
+            ApplyFields(custom, index, section);
         }
+    }
+
+    internal static void ApplyBuiltIn(EmailType email, CustomEmailSectionDraft section)
+    {
+        var active = EmailSectionService.GetRemovableSections(email).Single(item =>
+            string.Equals(item.DisplayName, section.Name, StringComparison.OrdinalIgnoreCase));
+        ApplyFields(email, email.inputs.IndexOf(active.Input), section);
+    }
+
+    private static void ApplyFields(EmailType email, int index, CustomEmailSectionDraft section)
+    {
+        string? Value(string flag) => section.Inputs.GetValueOrDefault(flag)?[0];
+        email.inputs[index] = email.inputs[index] switch
+        {
+            CustomImageInputs image => ApplyImage(image, section),
+            CustomAnnouncementsInputs announcements => ApplyAnnouncements(announcements, section),
+            CustomRequestInputs request => ApplyRequest(request, section),
+            CustomAttachmentsInputs attachments => attachments with
+            {
+                AttachmentsLabel = Value("--attachments-label") ?? attachments.AttachmentsLabel,
+                AttachmentsIntro = Value("--attachments-intro") ?? attachments.AttachmentsIntro,
+                AttachmentsList = section.Inputs.GetValueOrDefault("--attachment")?.ToList() ?? attachments.AttachmentsList
+            },
+            _ => throw new InvalidOperationException($"Unsupported section '{section.Name}'.")
+        };
     }
 
     internal static CustomImageInputs ApplyImage(CustomImageInputs image, CustomEmailSectionDraft section) => image with

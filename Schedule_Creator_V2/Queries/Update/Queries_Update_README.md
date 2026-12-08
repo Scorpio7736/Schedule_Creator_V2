@@ -636,7 +636,6 @@ There are currently no dedicated Update query resources for:
 
 ```text
 UWGB.Availability
-UWGB.DaysOff
 UWGB.JobSettings
 UWGB.Schedule
 ```
@@ -792,6 +791,6 @@ The following details reflect the current repository implementation:
 - Nullable `DateOnly` values are converted to either a midnight `DateTime` or `DBNull.Value`.
 - `Staff.mName` is nullable in the database, but `UpdateStaff` currently accepts a non-nullable `string` and does not explicitly convert blank values to SQL `NULL`.
 - `Database.ExecuteNonQuery()` currently returns `void`, so `DatabaseUpdate` does not inspect the affected-row count to determine whether the requested staff ID actually existed.
-- There are currently no direct Update query resources for Availability, DaysOff, JobSettings, or Schedule.
+- There are currently no direct Update query resources for Availability, JobSettings, or Schedule.
 
 Update this README whenever the Staff schema, update parameters, resource registration, business rules, or `DatabaseUpdate` methods change.

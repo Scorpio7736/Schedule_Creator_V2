@@ -290,7 +290,6 @@ The application's tables are therefore referenced using names such as:
 ```text
 [UWGB].[Staff]
 [UWGB].[Availability]
-[UWGB].[DaysOff]
 [UWGB].[JobSettings]
 [UWGB].[Schedule]
 ```
@@ -350,7 +349,6 @@ The current script creates five tables:
 
 ```text
 UWGB.Availability
-UWGB.DaysOff
 UWGB.JobSettings
 UWGB.Staff
 UWGB.Schedule
@@ -394,44 +392,6 @@ Staff ID 4
    +--> Monday      2:45 PM - 8:15 PM
    +--> Tuesday     2:45 PM - 6:15 PM
    +--> Wednesday   5:30 PM - 8:15 PM
-```
-
----
-
-# `UWGB.DaysOff`
-
-## Definition
-
-```sql
-CREATE TABLE [UWGB].[DaysOff] (
-    [id]     INT           NOT NULL,
-    [Date]   DATE          NOT NULL,
-    [reason] NVARCHAR (50) NOT NULL
-);
-```
-
-## Purpose
-
-Stores specific calendar dates on which a staff member is unavailable.
-
-This differs from `Availability`, which describes recurring weekly availability.
-
-## Columns
-
-| Column | Type | Nullable | Purpose |
-| --- | --- | --- | --- |
-| `id` | `INT` | No | Staff member ID. |
-| `Date` | `DATE` | No | Date the staff member is unavailable. |
-| `reason` | `NVARCHAR(50)` | No | Reason for the day off. |
-
-Conceptually:
-
-```text
-Availability
-    = recurring weekly schedule
-
-DaysOff
-    = specific calendar exceptions
 ```
 
 ---
@@ -641,8 +601,6 @@ UWGB.Staff.id
       |
       +------> UWGB.Availability.id
       |
-      +------> UWGB.DaysOff.id
-      |
       +------> UWGB.Schedule.staffID
 ```
 
@@ -651,7 +609,6 @@ However, the current `CreateTables.sql` does **not** create SQL Server foreign-k
 Therefore SQL Server itself does not currently enforce:
 
 - that an Availability ID exists in Staff
-- that a DaysOff ID exists in Staff
 - that a Schedule `staffID` exists in Staff
 - cascade-delete behavior
 - referential cleanup
@@ -682,7 +639,6 @@ The current script does not define primary keys for:
 
 ```text
 UWGB.Availability
-UWGB.DaysOff
 UWGB.Schedule
 ```
 
@@ -1046,7 +1002,6 @@ The exact high-level sequence is:
 
 11. Execute CreateTables.sql
        -> Availability
-       -> DaysOff
        -> JobSettings
        -> Staff
        -> Schedule
@@ -1071,7 +1026,7 @@ The following points reflect the current implementation and are useful when modi
 - The database files are stored beneath `%LOCALAPPDATA%\Schedule_Creator_V2`.
 - The `[UWGB]` schema must be created before the table script runs.
 - `UWGB.Staff` and `UWGB.JobSettings` currently define primary keys.
-- `UWGB.Availability`, `UWGB.DaysOff`, and `UWGB.Schedule` currently do not define primary keys.
+- `UWGB.Availability` and `UWGB.Schedule` currently do not define primary keys.
 - The schema currently does not define foreign-key constraints between staff and related records.
 - Day-of-week storage currently varies by table: Availability uses `INT`, while JobSettings and Schedule use `NVARCHAR`.
 - `belayCert` is currently stored as `NVARCHAR(50)` rather than SQL `BIT`.

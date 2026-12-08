@@ -34,7 +34,6 @@ Because `DELETE` operations permanently remove rows, the scope of each query is 
 | File | Query Resource | Called By | Target Table | Scope |
 | --- | --- | --- | --- | --- |
 | `DeleteAllAvailability.sql` | `Queries.DeleteAllAvailability` | `DatabaseDelete.DeleteAllAvailability` | `UWGB.Availability` | All availability for one staff ID |
-| `DeleteDaysOff.sql` | `Queries.DeleteDaysOff` | `DatabaseDelete.DeleteDaysOff` | `UWGB.DaysOff` | One staff/date combination |
 | `DeleteJobSettingsOnDay.sql` | `Queries.DeleteJobSettingsOnDay` | `DatabaseDelete.DeleteJobSettingsOnDay` | `UWGB.JobSettings` | One day |
 | `DeleteAllJobSettings.sql` | `Queries.DeleteAllJobSettings` | `DatabaseDelete.DeleteAllJobSettings` | `UWGB.JobSettings` | Entire table |
 | `DeleteAllByID.sql` | **Not currently registered** | **Not currently used** | Multiple tables | Intended staff cleanup |
@@ -51,11 +50,11 @@ For example:
 
 ```xml
 <data
-    name="DeleteDaysOff"
+    name="DeleteAllAvailability"
     type="System.Resources.ResXFileRef, System.Windows.Forms">
 
     <value>
-        Queries\Delete\DeleteDaysOff.sql;
+        Queries\Delete\DeleteAllAvailability.sql;
         System.String, mscorlib;
         utf-8
     </value>
@@ -65,16 +64,15 @@ For example:
 Visual Studio then exposes the script as:
 
 ```csharp
-Queries.DeleteDaysOff
+Queries.DeleteAllAvailability
 ```
 
 The database service executes it with parameters:
 
 ```csharp
 ExecuteNonQuery(
-    Queries.DeleteDaysOff,
-    new SqlParameter("@id", id),
-    new SqlParameter("@date", date));
+    Queries.DeleteAllAvailability,
+    new SqlParameter("@id", id));
 ```
 
 This keeps the destructive SQL itself separate from the application logic that decides when a delete should happen.
@@ -169,84 +167,6 @@ DeleteAllAvailability(id)
         |
         v
 Create new Availability rows
-```
-
----
-
-# `DeleteDaysOff.sql`
-
-## Purpose
-
-Deletes one specific day-off entry for a staff member.
-
-## SQL
-
-```sql
-DELETE FROM
-    [UWGB].[DaysOff]
-WHERE
-    id = @id
-    AND Date = @date
-```
-
-## Parameters
-
-| Parameter | Meaning |
-| --- | --- |
-| `@id` | Staff member ID. |
-| `@date` | Specific day-off date to remove. |
-
-## Called By
-
-```csharp
-DatabaseDelete.DeleteDaysOff(
-    int id,
-    List<DateOnly> dates)
-```
-
-The SQL file removes one staff/date combination per execution.
-
-The C# method handles deleting multiple dates by looping:
-
-```csharp
-foreach (DateOnly date in dates)
-{
-    ExecuteNonQuery(
-        Queries.DeleteDaysOff,
-        new SqlParameter("@id", id),
-        new SqlParameter("@date", date));
-}
-```
-
-The resulting flow is:
-
-```text
-List<DateOnly>
-      |
-      +--> date 1 -> DELETE
-      |
-      +--> date 2 -> DELETE
-      |
-      +--> date 3 -> DELETE
-```
-
-## Why Both Conditions Matter
-
-The query uses:
-
-```sql
-id = @id
-AND Date = @date
-```
-
-rather than deleting by date alone.
-
-This prevents deleting another staff member's day-off entry when multiple staff members requested the same date.
-
-## Target Table
-
-```text
-UWGB.DaysOff
 ```
 
 ---
@@ -417,11 +337,6 @@ WHERE
     id = @id;
 
 DELETE FROM
-    [UWGB].[DaysOff]
-WHERE
-    id = @id;
-
-DELETE FROM
     [UWGB].[Staff]
 WHERE
     id = @id;
@@ -493,8 +408,6 @@ This is an important maintenance distinction.
 ```text
 Availability by staff ID
         |
-DaysOff by staff ID
-        |
 Staff by ID
         |
 Staff WHERE staffID = ID   <-- inconsistent
@@ -509,9 +422,6 @@ DELETE FROM [UWGB].[Staff]
 WHERE id = @id;
 
 DELETE FROM [UWGB].[Availability]
-WHERE id = @id;
-
-DELETE FROM [UWGB].[DaysOff]
 WHERE id = @id;
 
 DELETE FROM [UWGB].[JobSettings];
@@ -541,8 +451,6 @@ Conceptually, staff deletion needs to consider:
 Staff ID
    |
    +--> UWGB.Availability.id
-   |
-   +--> UWGB.DaysOff.id
    |
    +--> UWGB.Schedule.staffID
    |
@@ -577,9 +485,8 @@ Conceptually:
 
 ```text
 1. Availability
-2. Days Off
-3. Schedule references
-4. Staff
+2. Schedule references
+3. Staff
 ```
 
 This order is particularly important if foreign keys are added in the future.
@@ -588,9 +495,6 @@ For example:
 
 ```sql
 DELETE FROM [UWGB].[Availability]
-WHERE id = @id;
-
-DELETE FROM [UWGB].[DaysOff]
 WHERE id = @id;
 
 DELETE FROM [UWGB].[Schedule]
@@ -647,18 +551,18 @@ The SQL files define **which rows SQL Server should remove**.
 For example:
 
 ```text
-DatabaseDelete.DeleteDaysOff(...)
+DatabaseDelete.DeleteAllAvailability(...)
           |
-          | loops through selected dates
+          | uses the staff ID
           v
-Queries.DeleteDaysOff
+Queries.DeleteAllAvailability
           |
-          | @id + @date
+          | @id
           v
-DeleteDaysOff.sql
+DeleteAllAvailability.sql
           |
           v
-UWGB.DaysOff
+UWGB.Availability
 ```
 
 This separation means the SQL file should stay focused on the database operation itself.
@@ -667,7 +571,7 @@ Business rules such as:
 
 - whether deletion should be allowed
 - whether confirmation is required
-- which dates the user selected
+- which staff record the user selected
 - whether dependent records should also be removed
 
 belong in the application/service layer rather than in a simple single-purpose query.
@@ -781,7 +685,7 @@ Before changing or adding a delete query, verify:
 
 The following details reflect the current repository implementation:
 
-- `DeleteAllAvailability.sql`, `DeleteDaysOff.sql`, `DeleteJobSettingsOnDay.sql`, and `DeleteAllJobSettings.sql` are active query resources.
+- `DeleteAllAvailability.sql`, `DeleteJobSettingsOnDay.sql`, and `DeleteAllJobSettings.sql` are active query resources.
 - `DeleteAllByID.sql` exists in the folder but is not currently registered in `Queries.resx`.
 - `DatabaseDelete.DeleteAllByID` currently uses inline SQL instead of `DeleteAllByID.sql`.
 - The standalone `DeleteAllByID.sql` appears to contain an incorrect final table/column combination: `[UWGB].[Staff] WHERE staffID = @id`.
@@ -789,6 +693,6 @@ The following details reflect the current repository implementation:
 - The active inline `DatabaseDelete.DeleteAllByID` currently deletes all rows from `UWGB.JobSettings`.
 - The active staff-deletion method does not currently clean up schedule rows containing the removed staff ID.
 - `DeleteAllJobSettings.sql` intentionally contains no `WHERE` clause and removes every job-settings row.
-- The current schema does not define foreign-key relationships between staff and availability, days off, or schedules, so cleanup behavior is controlled by application logic.
+- The current schema does not define foreign-key relationships between staff and availability or schedules, so cleanup behavior is controlled by application logic.
 
 Update this README whenever delete-query parameters, table relationships, resource registration, or `DatabaseDelete` behavior changes.

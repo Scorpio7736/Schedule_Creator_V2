@@ -580,7 +580,7 @@
                                        Foreground="#1F2937"/>
 
                             <TextBlock Margin="0,8,0,0"
-                                       Text="After the staff member is added, you can configure their availability, time off, and belay certification from the Staff Management menu."
+                                       Text="After the staff member is added, you can configure their availability and belay certification from the Staff Management menu."
                                        FontSize="13"
                                        LineHeight="20"
                                        TextWrapping="Wrap"

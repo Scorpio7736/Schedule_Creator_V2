@@ -16,19 +16,40 @@ internal static class CustomEmailDraftService
     internal const string ScheduleAnnouncementTemplate = "Schedule Announcement";
     internal const string SecretSantaReminderTemplate = "Secret Santa Reminder";
     internal const string TowerBallTemplate = "Tower Ball Score Update";
+    private const string WelcomeTemplate = "(No Request) Welcome to the Climbing Tower Team";
 
-    internal static string? GetTemplateName(string key) => key switch
+    private static readonly Dictionary<string, string> Templates = new(StringComparer.Ordinal)
     {
-        "custom" => TemplateName,
-        "interview-offer" => InterviewOfferTemplate,
-        "position-offer" => "Position Offer",
-        "position-rejection" => "Position Rejection",
-        "announcements" => AnnouncementsTemplate,
-        "schedule-announcement" => ScheduleAnnouncementTemplate,
-        "tower-ball-score-update" => TowerBallTemplate,
-        "secret-santa-reminder" => SecretSantaReminderTemplate,
+        ["custom"] = TemplateName,
+        ["interview-offer"] = InterviewOfferTemplate,
+        ["position-offer"] = "Position Offer",
+        ["position-rejection"] = "Position Rejection",
+        ["welcome-to-the-climbing-tower-team"] = WelcomeTemplate,
+        ["secret-santa-reminder"] = SecretSantaReminderTemplate,
+        ["announcements"] = AnnouncementsTemplate,
+        ["tower-ball-score-update"] = TowerBallTemplate,
+        ["next-semester-availability"] = "Next Semester Availability",
+        ["schedule-announcement"] = ScheduleAnnouncementTemplate,
+        ["lets-glow-schedule"] = "Let's Glow Schedule",
+        ["lets-glow-announcements"] = "Let's Glow Announcements",
+        ["lets-glow-requests"] = "Let's Glow Requests",
+        ["tower-of-power-schedule"] = "Tower of Power Schedule",
+        ["tower-of-power-announcements"] = "Tower of Power Announcements",
+        ["tower-of-power-requests"] = "Tower of Power Requests"
+    };
+
+    internal static IEnumerable<string> TemplateAliases => Templates.Keys;
+
+    internal static string? GetTemplateName(string key) => Templates.GetValueOrDefault(key);
+
+    internal static string? GetBuiltInSection(string template) => template switch
+    {
+        "Let's Glow Schedule" or "Tower of Power Schedule" => "image",
+        "Let's Glow Announcements" or "Tower of Power Announcements" => "announcements",
+        "Next Semester Availability" or "Let's Glow Requests" or "Tower of Power Requests" => "request",
         _ => null
     };
+
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
         new[] { "--organization", "--header-label", "--header-subtitle", "--header-image",
             "--signature-closing", "--sender-name", "--sender-title", "--sender-organization", "--sender-email", "--sender-phone",
@@ -44,8 +65,7 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Provide valid staff recipients.");
         }
 
-        if (draft.Template is not (TemplateName or InterviewOfferTemplate or "Position Offer" or "Position Rejection"
-            or AnnouncementsTemplate or ScheduleAnnouncementTemplate or TowerBallTemplate or SecretSantaReminderTemplate))
+        if (!Templates.ContainsValue(draft.Template))
         {
             throw new ArgumentException("Unknown email draft preset.");
         }
@@ -109,6 +129,15 @@ internal static class CustomEmailDraftService
         }
 
         CustomEmailSections.Validate(draft.Sections ?? [], requireComplete && draft.Template == TemplateName);
+        string? builtInSection = GetBuiltInSection(draft.Template);
+        if ((builtInSection is not null || draft.Template == WelcomeTemplate)
+            && draft.Sections?.Any(section => section.Name != builtInSection) == true)
+        {
+            throw new ArgumentException(builtInSection is null
+                ? "This preset has no configurable sections."
+                : $"This preset accepts only its built-in {builtInSection} section.");
+        }
+
         if (draft.Template != TemplateName
             && draft.Appearance?.Keys.Any(flag => flag.StartsWith("--footer-", StringComparison.Ordinal)) == true)
         {
@@ -278,7 +307,7 @@ internal static class CustomEmailDraftService
         var body = (CustomBodyInputs)custom.inputs[bodyIndex];
         custom.inputs[bodyIndex] = body with
         {
-            RecipientGreeting = draft.Greeting ?? body.RecipientGreeting,
+            RecipientGreeting = draft.Greeting ?? (draft.Template == WelcomeTemplate ? "Hello," : body.RecipientGreeting),
             EmailBody = draft.Body ?? body.EmailBody
         };
 
@@ -307,6 +336,12 @@ internal static class CustomEmailDraftService
             int announcementIndex = custom.inputs.FindIndex(input => input is CustomAnnouncementsInputs);
             custom.inputs[announcementIndex] = CustomEmailSections.ApplyAnnouncements(
                 (CustomAnnouncementsInputs)custom.inputs[announcementIndex], section);
+        }
+
+        string? builtInSection = GetBuiltInSection(draft.Template);
+        if (builtInSection is not null && draft.Sections is [var builtInDraft])
+        {
+            CustomEmailSections.ApplyBuiltIn(custom, builtInDraft);
         }
 
         if (draft.Template == ScheduleAnnouncementTemplate)
@@ -361,7 +396,10 @@ internal static class CustomEmailDraftService
             FooterLogoSource = Appearance("--footer-image") is { } logoImage
                 ? EmailContentService.ResolveImageSource(logoImage) : footer.FooterLogoSource
         };
-        CustomEmailSections.Apply(custom, draft.Sections ?? []);
+        if (builtInSection is null)
+        {
+            CustomEmailSections.Apply(custom, draft.Sections ?? []);
+        }
         return custom;
     }
 

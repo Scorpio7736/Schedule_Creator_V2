@@ -482,7 +482,7 @@
                                                Foreground="#52635C"/>
 
                                     <TextBlock Margin="0,5,0,0"
-                                               Text="• Review availability and time off"
+                                               Text="• Review staff availability"
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Foreground="#52635C"/>

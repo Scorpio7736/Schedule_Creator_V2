@@ -45,7 +45,6 @@ The SQL files decide **which rows and columns are returned**. `DatabaseRead` is 
 | `ReadAllScheduleNames.sql` | `Queries.ReadAllScheduleNames` | `DatabaseRead.ReadAllScheduleNames()` | `List<string>` |
 | `ReadAvailByID.sql` | `Queries.ReadAvailByID` | `DatabaseRead.ReadAvailByID(int)` | `List<Availability>` |
 | `ReadAvailForStaffByID.sql` | `Queries.ReadAvailForStaffByID` | `DatabaseRead.ReadAvailForStaffByID(int)` | `List<Availability>` |
-| `ReadDaysOff.sql` | `Queries.ReadDaysOff` | `DatabaseRead.ReadDaysOff()` | `List<DaysOff>` |
 | `ReadJobSettings.sql` | `Queries.ReadJobSettings` | `DatabaseRead.ReadJobSettings()` | `List<JobSettings>` |
 | `ReadJobSettingsDays.sql` | `Queries.ReadJobSettingsDays` | `DatabaseRead.ReadJobSettingsDays()` | `List<DayOfWeek>` |
 | `ReadSchedule.sql` | `Queries.ReadSchedule` | No current `DatabaseRead` wrapper | Raw schedule rows |
@@ -386,59 +385,6 @@ ReadAvailForStaffByID
 ```
 
 If this area is refactored later, these two query resources may be candidates for consolidation.
-
----
-
-# `ReadDaysOff.sql`
-
-## Purpose
-
-Returns all stored day-off records.
-
-## SQL
-
-```sql
-SELECT
-    *
-FROM
-    [UWGB].[DaysOff]
-```
-
-## Parameters
-
-None.
-
-## Called By
-
-```csharp
-DatabaseRead.ReadDaysOff()
-```
-
-## Returned Columns
-
-```text
-id
-Date
-reason
-```
-
-## C# Mapping
-
-Each row becomes:
-
-```csharp
-new DaysOff(
-    (int)reader["id"],
-    DateOnly.FromDateTime(
-        (DateTime)reader["date"]),
-    (string)reader["reason"])
-```
-
-The final result is:
-
-```csharp
-List<DaysOff>
-```
 
 ---
 
@@ -1246,7 +1192,6 @@ including:
 ```text
 ReadAvailByID
 ReadAvailForStaffByID
-ReadDaysOff
 ReadJobSettings
 ReadSchedule
 ReadScheduleByScheduleName
@@ -1359,15 +1304,13 @@ The main relationships are:
                  |       id         |
                  +--------+---------+
                           |
-             +------------+-------------+
-             |                          |
-             v                          v
-+-------------------------+   +----------------------+
-| UWGB.Availability       |   | UWGB.DaysOff        |
-| id                      |   | id                   |
-| dayOfTheWeek            |   | Date                 |
-| startTime               |   | reason               |
-| endTime                 |   +----------------------+
+             v
++-------------------------+
+| UWGB.Availability       |
+| id                      |
+| dayOfTheWeek            |
+| startTime               |
+| endTime                 |
 +-------------------------+
              |
              | staff ID is also used by

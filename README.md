@@ -2,7 +2,7 @@
 
 **Schedule Creator V2** is a Windows desktop application built with **C#**, **.NET 8**, **WPF**, and **SQL Server LocalDB** to simplify employee scheduling and staff administration.
 
-Inspired by real staffing and operational challenges at a university climbing tower, SCV2 brings staff records, availability, time-off requests, schedule creation, and employee communications into a single desktop workflow.
+Inspired by real staffing and operational challenges at a university climbing tower, SCV2 brings staff records, availability, schedule creation, and employee communications into a single desktop workflow.
 
 > **Project status:** Actively developed personal software project. Some workflows and integrations may still be evolving.
 
@@ -12,7 +12,7 @@ Inspired by real staffing and operational challenges at a university climbing to
 
 - Add, edit, view, and remove staff records.
 - Store employee information and job-related qualifications.
-- Manage recurring availability and time-off records.
+- Manage recurring availability.
 - View employee rosters and related information.
 
 ### Scheduling
@@ -30,7 +30,7 @@ Automatic generation is a scheduling aid, not a guarantee that every requested s
 
 SCV2 includes an email-composition workflow for staff communications:
 
-- Choose from email types such as schedules, staff training, belay certifications, time off, and custom messages.
+- Choose from email types such as schedules, staff training, belay certifications, and custom messages.
 - Select recipients from staff records.
 - Build themed HTML messages using reusable templates and configurable sections.
 - Enter formatted content through WPF rich-text controls.
@@ -143,7 +143,7 @@ The command shows the ID and proposed changes before asking `Continue [Y/N]: `. 
 
 The first command selects a staff member by their display name. You can also use `--staff-id`. The form leaves **I understand** unchecked for you to confirm.
 
-The second command cancels the removal. You can also use `staff remove --name "Test Testing"` when the display name matches exactly one record. Omit `--n` for the `Continue [Y/N]: ` prompt, or replace it with `--y` to confirm without a prompt. Removal deletes the staff record, availability, and days off, and leaves their scheduled shifts unassigned.
+The second command cancels the removal. You can also use `staff remove --name "Test Testing"` when the display name matches exactly one record. Omit `--n` for the `Continue [Y/N]: ` prompt, or replace it with `--y` to confirm without a prompt. Removal deletes the staff record and availability, and leaves their scheduled shifts unassigned.
 
 ### Change staff availability from PowerShell
 
@@ -173,35 +173,6 @@ Use these commands to review the same changes in the app before selecting **Save
 ```
 
 The GUI commands select the staff member and prepare the form. Use **Save Certification** or **Remove Certification** to apply the change. The terminal commands prompt `Continue [Y/N]: ` and accept a final `--y` to proceed or `--n` to cancel. Each command also accepts `--staff-id <id>`. Omitting a date when setting a certification uses the app's default of `2000-01-01` for certification and `2100-01-01` for expiration. Removal clears both dates.
-
-### Add days off
-
-```powershell
-& $scv2 open add-days-off --name "Availability Tester" --start 2026-12-18 --end 2026-12-20 --reason "Holiday travel"
-& $scv2 time-off add --name "Availability Tester" --date 2026-12-18 --reason "Appointment"
-```
-
-Both commands accept either `--date YYYY-MM-DD` for a single day or `--start` and `--end` for an inclusive range. The reason is optional. Use **Save Days Off** to apply the GUI draft, or confirm the terminal command with `Y`. A final `--y` proceeds immediately and `--n` cancels. Saving replaces any entries for that staff member on the selected dates.
-
-### Remove days off
-
-```powershell
-& $scv2 open remove-days-off --name "Availability Tester" --start 2026-12-18 --end 2026-12-20
-& $scv2 time-off remove --name "Availability Tester" --date 2026-12-18
-```
-
-Both commands accept a name or `--staff-id <id>`, and either a single date or an inclusive range. The GUI opens a draft for review. The terminal shows `Continue [Y/N]: ` and accepts a final `--y` to proceed or `--n` to cancel. Removal affects only the selected staff member's saved days off in the requested dates.
-
-### View days off
-
-```powershell
-& $scv2 open view-days-off --name "Availability Tester"
-& $scv2 open view-days-off --date 2026-12-18
-& $scv2 time-off view --name "Availability Tester"
-& $scv2 time-off view --date 2026-12-18
-```
-
-Filter by one staff member or one date. Use `--staff-id <id>` in place of `--name` if the display name is shared. These commands read saved entries and need no confirmation.
 
 ### Job hours
 
@@ -317,7 +288,7 @@ SCV2 email draft custom --input-json .\draft-input.json
 }
 ```
 
-Private input is available for email draft, send, and mass commands, email and supported staff-related GUI prefills, and staff, time-off, availability, and belay writes. For database writes, append `--y` after `--input-json <file-or->` only after approving the operation. Use `--n` to cancel. SCV2 reports a generic result so command output does not repeat private fields. JSON files, generated drafts, and agent conversations can still contain the original data.
+Private input is available for email draft, send, and mass commands, email and supported staff-related GUI prefills, and staff, availability, and belay writes. For database writes, append `--y` after `--input-json <file-or->` only after approving the operation. Use `--n` to cancel. SCV2 reports a generic result so command output does not repeat private fields. JSON files, generated drafts, and agent conversations can still contain the original data.
 
 Both commands also accept:
 
@@ -435,7 +406,7 @@ See the [database migration documentation](Schedule_Creator_V2/Queries/Migration
 
 1. **Configure operations:** Define operating days, hours, and job settings.
 2. **Add staff:** Create employee records and maintain qualifications.
-3. **Enter availability:** Record when employees can work and their days off.
+3. **Enter availability:** Record when employees can work.
 4. **Build a schedule:** Assign shifts manually or generate a draft from shift templates.
 5. **Review and adjust:** Check coverage, staffing conflicts, and operational requirements.
 6. **Share information:** View/export schedules or prepare a themed staff email.
@@ -487,7 +458,7 @@ Schedule_Creator_V2/
 - **`DatabaseCreate`**, **`DatabaseRead`**, **`DatabaseUpdate`**, and **`DatabaseDelete`** organize CRUD operations.
 - **`DataMigragtion`** and migration scripts support database setup and changes.
 
-The project uses SQL Server queries for staff, availability, days off, job settings, and schedules.
+The project uses SQL Server queries for staff, availability, job settings, and schedules.
 
 ### Email services
 
