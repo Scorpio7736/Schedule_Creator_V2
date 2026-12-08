@@ -525,6 +525,31 @@ namespace Schedule_Creator_V2.Services.Email
                     }
                 ),
                 
+                new EmailType(
+                    displayName: "Next Semester Availability",
+                    inputs: new List<IEmailInputs>
+                    {
+                        new EmailDetailsInputs(Subject: "Climbing Tower | Next Semester Availability"),
+                        new CustomHeaderInputs(
+                            OrganizationName: EmailInputConstants.OrganizationName,
+                            HeaderLabel: "CLIMBING TOWER STAFF SCHEDULING",
+                            EmailHeading: "Next Semester Availability",
+                            HeaderSubtitle: "Help us plan the upcoming shift schedule",
+                            HeaderImageUrl: EmailImageSources.Default_HeaderImage),
+                        new CustomBodyInputs(
+                            RecipientGreeting: EmailInputConstants.TowerTeamGreeting,
+                            EmailBody: "We're starting to plan shifts for next semester. " +
+                                "Please use the form below to let us know which days and times you can work at the Tower. Thanks!"),
+                        new CustomRequestInputs(
+                            RequestLabel: "AVAILABILITY REQUEST",
+                            RequestTitle: "Submit your availability",
+                            RequestBody: "Feel free to update your availability at any time.",
+                            RequestButton: "Submit Availability",
+                            RequestLink: ""),
+                        EmailInputDefaults.DefaultSignatureInputs,
+                        EmailInputDefaults.DefaultFooterInputs
+                    }),
+
                 // =================================================
                 // SCHEDULE ANNOUNCEMENT
                 // =================================================

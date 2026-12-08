@@ -11,7 +11,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
         // =========================================================
 
         [Fact]
-        public void CreateEmailTypes_ReturnsFifteenEmailTypes()
+        public void CreateEmailTypes_ReturnsSixteenEmailTypes()
         {
             // Act
 
@@ -23,7 +23,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
             // Assert
 
             Assert.Equal(
-                15,
+                16,
                 result.Count);
         }
 
@@ -50,6 +50,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                 "Secret Santa Reminder",
                 "Announcements",
                 "Tower Ball Score Update",
+                "Next Semester Availability",
                 "Schedule Announcement",
                 "Let's Glow Schedule",
                 "Let's Glow Announcements",
@@ -60,6 +61,26 @@ namespace Schedule_Creator_V2.Tests.Services.Email
             };
 
             Assert.Equal(expected, result.Select(email => email.displayName).ToArray());
+        }
+
+        [Fact]
+        public void NextSemesterAvailability_RendersFormButtonWithoutDeadline()
+        {
+            var preset = GetEmailType("Next Semester Availability");
+            int requestIndex = preset.inputs.FindIndex(input => input is CustomRequestInputs);
+            var request = Assert.IsType<CustomRequestInputs>(preset.inputs[requestIndex]);
+            Assert.Empty(request.RequestLink);
+            preset.inputs[requestIndex] = request with
+            {
+                RequestLink = "https://example.com/availability"
+            };
+
+            string html = EmailContentService.BuildHtmlBody(preset);
+
+            Assert.Contains("which days and times you can work at the Tower", html);
+            Assert.Contains("id=\"requestButton\"", html);
+            Assert.Contains("https://example.com/availability", html);
+            Assert.DoesNotContain("[deadline]", html);
         }
 
         [Fact]
