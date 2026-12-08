@@ -14,6 +14,7 @@ internal static class CustomEmailDraftService
     internal const string InterviewOfferTemplate = "Interview Offer";
     internal const string AnnouncementsTemplate = "Announcements";
     internal const string ScheduleAnnouncementTemplate = "Schedule Announcement";
+    internal const string SecretSantaReminderTemplate = "Secret Santa Reminder";
     internal const string TowerBallTemplate = "Tower Ball Score Update";
 
     internal static string? GetTemplateName(string key) => key switch
@@ -25,6 +26,7 @@ internal static class CustomEmailDraftService
         "announcements" => AnnouncementsTemplate,
         "schedule-announcement" => ScheduleAnnouncementTemplate,
         "tower-ball-score-update" => TowerBallTemplate,
+        "secret-santa-reminder" => SecretSantaReminderTemplate,
         _ => null
     };
     internal static IReadOnlyList<string> AppearanceFlags { get; } = Array.AsReadOnly(
@@ -43,7 +45,7 @@ internal static class CustomEmailDraftService
         }
 
         if (draft.Template is not (TemplateName or InterviewOfferTemplate or "Position Offer" or "Position Rejection"
-            or AnnouncementsTemplate or ScheduleAnnouncementTemplate or TowerBallTemplate))
+            or AnnouncementsTemplate or ScheduleAnnouncementTemplate or TowerBallTemplate or SecretSantaReminderTemplate))
         {
             throw new ArgumentException("Unknown email draft preset.");
         }
@@ -155,6 +157,25 @@ internal static class CustomEmailDraftService
         else if (draft.Schedule is not null)
         {
             throw new ArgumentException("Schedule options apply to Schedule Announcement.");
+        }
+
+        if (draft.Template == SecretSantaReminderTemplate)
+        {
+            if (draft.Sections is { Length: > 0 })
+            {
+                throw new ArgumentException("Secret Santa Reminder uses its built-in sections.");
+            }
+
+            if ((requireComplete || draft.SecretSantaEventTime is not null)
+                && (string.IsNullOrWhiteSpace(draft.SecretSantaEventTime)
+                    || draft.SecretSantaEventTime.Any(char.IsControl)))
+            {
+                throw new ArgumentException("Provide --event-time as a single line, such as 'December 12, 6–8 PM'.");
+            }
+        }
+        else if (draft.SecretSantaEventTime is not null)
+        {
+            throw new ArgumentException("Event time applies to Secret Santa Reminder.");
         }
 
         if (draft.Template == TowerBallTemplate)
@@ -291,6 +312,17 @@ internal static class CustomEmailDraftService
         if (draft.Template == ScheduleAnnouncementTemplate)
         {
             ApplyScheduleAnnouncement(custom, draft, details, header);
+        }
+
+        if (draft.Template == SecretSantaReminderTemplate && draft.SecretSantaEventTime is { } eventTime)
+        {
+            int index = custom.inputs.FindIndex(input => input is CustomRemindersInputs);
+            var reminders = (CustomRemindersInputs)custom.inputs[index];
+            custom.inputs[index] = reminders with
+            {
+                RemindersList = reminders.RemindersList.Select(reminder => reminder.Replace(
+                    "[start time] to [end time]", eventTime, StringComparison.Ordinal)).ToList()
+            };
         }
 
         if (draft.TowerBallScores is { Length: > 0 } scores)

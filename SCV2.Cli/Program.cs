@@ -62,6 +62,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
         Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
         Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
+        Console.WriteLine("  SCV2 email draft secret-santa-reminder --to <display-name> --event-time <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
         Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
         Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
@@ -267,7 +268,7 @@ static async Task<int> RunCommandAsync(string[] args)
                     break;
                 case NavigationProtocol.SendEmail:
                     string template = CustomEmailDraftService.GetTemplateName(options[0])
-                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, schedule-announcement, or tower-ball-score-update.");
+                        ?? throw new ArgumentException("Choose custom, interview-offer, position-offer, position-rejection, announcements, schedule-announcement, tower-ball-score-update, or secret-santa-reminder.");
                     string? launch = options.Length > 1 && CustomEmailCommand.IsLaunchOption(options[^1]) ? options[^1] : null;
                     string[] emailFields = launch is null ? options[1..] : options[1..^1];
                     if (launch is "--preview-only" or "--outlook" or "--outlook-draft")

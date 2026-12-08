@@ -296,6 +296,7 @@
                                         </Grid.RowDefinitions>
 
                                         <TextBlock Grid.Row="0"
+                                                   VerticalAlignment="Center"
                                                    Text="Recipients"
                                                    FontSize="15"
                                                    FontWeight="SemiBold"
@@ -304,7 +305,18 @@
                                         <ComboBox x:Name="RecipientModeSelector"
                                                   Grid.Row="0"
                                                   HorizontalAlignment="Right"
+                                                  MinWidth="132"
+                                                  Height="34"
+                                                  Padding="10,4"
+                                                  VerticalContentAlignment="Center"
+                                                  Background="White"
+                                                  BorderBrush="#BFCBC5"
+                                                  BorderThickness="1"
+                                                  Foreground="#1F2937"
+                                                  FontSize="13"
+                                                  FontWeight="SemiBold"
                                                   Visibility="Collapsed"
+                                                  AutomationProperties.Name="Recipient mode"
                                                   SelectionChanged="RecipientMode_SelectionChanged">
                                             <ComboBoxItem Content="Staff Email" IsSelected="True"/>
                                             <ComboBoxItem Content="Mass Email"/>
@@ -601,11 +613,49 @@
                                     <DataGrid x:Name="MassRecipientGrid"
                                               ItemsSource="{Binding MassRecipients}"
                                               AutoGenerateColumns="False" CanUserAddRows="False"
-                                              CanUserDeleteRows="False" SelectionMode="Single">
+                                              CanUserDeleteRows="False" SelectionMode="Single"
+                                              Background="White"
+                                              Foreground="#1F2937"
+                                              BorderBrush="#D6E1DC"
+                                              BorderThickness="1"
+                                              RowBackground="White"
+                                              AlternatingRowBackground="#F5F9F7"
+                                              MinRowHeight="36"
+                                              ColumnHeaderHeight="36"
+                                              HeadersVisibility="Column"
+                                              GridLinesVisibility="Horizontal"
+                                              HorizontalGridLinesBrush="#E1E8E4">
+                                        <DataGrid.Resources>
+                                            <Style TargetType="DataGridColumnHeader">
+                                                <Setter Property="Background" Value="#EAF2EE"/>
+                                                <Setter Property="Foreground" Value="#315E4D"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                <Setter Property="Padding" Value="12,0"/>
+                                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                <Setter Property="BorderBrush" Value="#D6E1DC"/>
+                                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                            </Style>
+
+                                            <Style x:Key="MassRecipientTextStyle" TargetType="TextBlock">
+                                                <Setter Property="Margin" Value="12,0"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            </Style>
+
+                                            <Style x:Key="MassRecipientEditorStyle" TargetType="TextBox">
+                                                <Setter Property="Padding" Value="10,0"/>
+                                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGrid.Resources>
+
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Email" Width="3*"
+                                                                ElementStyle="{StaticResource MassRecipientTextStyle}"
+                                                                EditingElementStyle="{StaticResource MassRecipientEditorStyle}"
                                                                 Binding="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
                                             <DataGridTextColumn Header="First Name" Width="2*"
+                                                                ElementStyle="{StaticResource MassRecipientTextStyle}"
+                                                                EditingElementStyle="{StaticResource MassRecipientEditorStyle}"
                                                                 Binding="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}"/>
                                         </DataGrid.Columns>
                                     </DataGrid>

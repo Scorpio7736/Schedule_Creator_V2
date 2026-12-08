@@ -321,6 +321,7 @@ internal static class CustomEmailCommand
             }
             else if ((option is not ("--subject" or "--body" or "--heading" or "--greeting")
                 && !(scheduleAnnouncement && option is ("--schedule" or "--start-date" or "--end-date"))
+                && !(template == CustomEmailDraftService.SecretSantaReminderTemplate && option == "--event-time")
                 && !(export && option == "--out")) || !fields.TryAdd(option, value))
             {
                 throw new ArgumentException($"Invalid or repeated option '{option}'. Run SCV2 --help for usage.");
@@ -357,7 +358,8 @@ internal static class CustomEmailCommand
             fields.GetValueOrDefault("--greeting"), to.ToArray(), cc.ToArray(), appearance, selectedSections,
             template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule,
             OpenPreview: launch == "--preview", MassRecipients: massRecipients.Count > 0 ? massRecipients.ToArray() : null,
-            TowerBallScores: scores.Count > 0 ? scores.ToArray() : null);
+            TowerBallScores: scores.Count > 0 ? scores.ToArray() : null,
+            SecretSantaEventTime: fields.GetValueOrDefault("--event-time")?.Trim());
         CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
             requireRecipient: !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
             allowDirectAddresses: launch == "send");

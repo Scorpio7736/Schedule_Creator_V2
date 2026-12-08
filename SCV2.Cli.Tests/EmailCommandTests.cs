@@ -6,6 +6,35 @@ using Schedule_Creator_V2.Services.Email;
 
 namespace SCV2.Cli.Tests;
 
+public sealed class SecretSantaReminderCommandTests
+{
+    [Fact]
+    public void DraftRendersTheEventTimeInTheExistingReminder()
+    {
+        var template = CustomEmailDraftService.GetTemplateName("secret-santa-reminder");
+        Assert.Equal("Secret Santa Reminder", template);
+        var (draft, output) = CustomEmailCommand.Parse(template!,
+            ["--to-id", "12", "--event-time", "December 12, 6 to 8 PM", "--out", "reminder.eml"], export: true);
+        var email = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == template);
+        CustomEmailDraftService.Apply(email, draft);
+
+        string html = EmailContentService.BuildHtmlBody(email);
+        Assert.Equal("reminder.eml", output);
+        Assert.Contains("December 12, 6 to 8 PM", html);
+        Assert.Contains("staff potluck", html);
+        Assert.DoesNotContain("[start time]", html);
+    }
+
+    [Fact]
+    public void DirectExportRequiresAnEventTime()
+    {
+        var error = Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse(
+            CustomEmailDraftService.SecretSantaReminderTemplate,
+            ["--to-id", "12", "--out", "reminder.eml"], export: true));
+        Assert.Contains("--event-time", error.Message);
+    }
+}
+
 public sealed class EmailCommandTests
 {
     [Fact]
