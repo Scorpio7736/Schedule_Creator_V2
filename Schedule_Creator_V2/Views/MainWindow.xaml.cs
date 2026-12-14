@@ -3,6 +3,7 @@ using System;
 using Schedule_Creator_V2.Navigation;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -37,6 +38,7 @@ namespace Schedule_Creator_V2
 
             HomeDashboard.Visibility = Visibility.Visible;
             HomeDashboard.Opacity = 1;
+            SetActiveNavigation(HomeNav);
         }
 
         // =========================================================
@@ -52,6 +54,23 @@ namespace Schedule_Creator_V2
             DisplayScreen.Content = page;
             DisplayScreen.Opacity = 1;
             DisplayScreen.Visibility = Visibility.Visible;
+            SetActiveNavigation(page switch
+            {
+                View_Staff => StaffNav,
+                View_Schedule => SchedulesNav,
+                Send_Email => EmailNav,
+                _ => null
+            });
+        }
+
+        private void SetActiveNavigation(Button? active)
+        {
+            foreach (Button item in new[] { HomeNav, StaffNav, SchedulesNav, EmailNav })
+            {
+                bool isActive = item == active;
+                item.Tag = isActive ? "Active" : null;
+                AutomationProperties.SetItemStatus(item, isActive ? "Current page" : "");
+            }
         }
 
         // =========================================================
