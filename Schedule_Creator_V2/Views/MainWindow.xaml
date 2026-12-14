@@ -409,9 +409,6 @@
                 <MenuItem Header="Staff Lookup"
                           Click="Staff_Lookup_Btn_Click"/>
 
-                <MenuItem Header="Available Staff Emails"
-                          Click="View_Email_List_Btn_Click"/>
-
                 <MenuItem Header="Send Email"
                           Click="Send_Email_Btn_Click"/>
 

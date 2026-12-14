@@ -388,13 +388,6 @@ namespace Schedule_Creator_V2
             await OpenPageAsync(NavigationProtocol.ViewSchedule);
         }
 
-        private async void View_Email_List_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.AvailableStaffEmails);
-        }
-
         private async void Add_Belay_Cert_Btn_Click(
             object sender,
             RoutedEventArgs e)

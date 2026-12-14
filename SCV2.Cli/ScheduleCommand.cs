@@ -13,6 +13,123 @@ namespace SCV2.Cli;
 
 internal static class ScheduleCommand
 {
+    internal static int Create(string[] options)
+    {
+        string? decision = options.LastOrDefault() is "--y" or "--n" or "--dry-run" ? options[^1] : null;
+        List<ScheduleRow> rows;
+        try
+        {
+            rows = ParseManualShifts(decision is null ? options : options[..^1]);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        if (decision == "--n")
+        {
+            Console.Error.WriteLine("Cancelled. No schedule was saved.");
+            return 1;
+        }
+
+        string name = rows[0].scheduleName;
+        try
+        {
+            StaffCommand.ConfigureDatabase();
+            if (ScheduleService.ScheduleNameExists(name))
+            {
+                throw new InvalidOperationException($"A schedule named '{name}' already exists.");
+            }
+
+            var staff = DatabaseRead.ReadStaff().ToDictionary(person => person.id);
+            foreach (int staffId in rows.Select(row => row.staffID!.Value).Distinct())
+            {
+                if (!staff.ContainsKey(staffId))
+                {
+                    throw new ArgumentException($"No staff member found for ID {staffId}.");
+                }
+            }
+
+            Console.WriteLine($"{name} ({rows.Count} shifts)");
+            foreach (var row in rows)
+            {
+                var person = staff[row.staffID!.Value];
+                Console.WriteLine(FormattableString.Invariant(
+                    $"{row.dayOfWeek} {row.startTime:HH:mm}-{row.endTime:HH:mm}  {person.displayName} (ID {person.id})"));
+            }
+
+            if (decision == "--dry-run")
+            {
+                return 0;
+            }
+
+            if (!StaffCommand.ConfirmWrite($"Saving schedule '{name}' with {rows.Count} shifts", decision == "--y"))
+            {
+                return 1;
+            }
+
+            ScheduleService.SaveSchedule(rows);
+            Console.WriteLine($"Saved schedule '{name}'.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException
+            or ArgumentException or TransactionException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    internal static List<ScheduleRow> ParseManualShifts(string[] options)
+    {
+        string? name = null;
+        var rows = new List<ScheduleRow>();
+        for (int index = 0; index < options.Length; index += 2)
+        {
+            string option = options[index];
+            if (index + 1 == options.Length || options[index + 1].StartsWith("--", StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Expected a value for {option}.");
+            }
+
+            string value = options[index + 1];
+            if (option == "--name" && name is null)
+            {
+                name = value.Trim();
+                continue;
+            }
+
+            if (option != "--shift")
+            {
+                throw new ArgumentException($"Invalid schedule create option '{option}'.");
+            }
+
+            var parts = value.Split('=');
+            var times = parts.Length == 3 ? parts[1].Split('-') : [];
+            if (times.Length != 2
+                || !Enum.TryParse(parts[0], ignoreCase: true, out DayOfWeek day)
+                || !day.ToString().Equals(parts[0], StringComparison.OrdinalIgnoreCase)
+                || !TimeOnly.TryParseExact(times[0], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+                || !TimeOnly.TryParseExact(times[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
+                || start >= end
+                || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int staffId) || staffId <= 0)
+            {
+                throw new ArgumentException($"Invalid shift '{value}'. Use --shift Monday=14:45-18:15=27.");
+            }
+
+            rows.Add(new ScheduleRow(day, staffId, start, end, ""));
+        }
+
+        ScheduleService.ValidateScheduleName(name ?? "");
+        if (rows.Count == 0 || rows.Distinct().Count() != rows.Count)
+        {
+            throw new ArgumentException("Provide one or more distinct --shift assignments.");
+        }
+
+        return rows.Select(row => row with { scheduleName = name! }).ToList();
+    }
+
     internal static int Export(string[] options)
     {
         string name;

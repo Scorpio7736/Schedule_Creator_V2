@@ -23,7 +23,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
         Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
         Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
-        Console.WriteLine("  SCV2 open available-staff-emails [--day <weekday> | --no-availability]");
+        Console.WriteLine("  SCV2 open send-email [--day <weekday> | --no-availability]");
         Console.WriteLine("  SCV2 open send-email <preset> [preset options]");
         Console.WriteLine("       Email presets: " + string.Join(", ", CustomEmailDraftService.TemplateAliases));
         Console.WriteLine("       [--recipient <email> <first-name> ...] [--subject <text>] [--body <text>]");
@@ -38,6 +38,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
         Console.WriteLine("  SCV2 staff lookup (--staff-id <id> | --name <display-name>) [--field <field> ...] [--json]");
         Console.WriteLine($"       Fields: {StaffCommand.LookupFields}");
+        Console.WriteLine("  SCV2 staff list [--name <text>] [--json]");
         Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
         Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
         Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
@@ -49,16 +50,20 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 job-hours remove --day Monday [--day ...] [--y|--n]");
         Console.WriteLine("  SCV2 job-hours reset [--y|--n]");
         Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
+        Console.WriteLine("  SCV2 schedule create --name <name> --shift Monday=14:45-18:15=27 [--shift ...] [--dry-run|--y|--n]");
         Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
         Console.WriteLine("  SCV2 schedule delete --name <name> [--y|--n]");
         Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
         Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
         Console.WriteLine("       --recipient <email> <first-name> [--recipient <email> <first-name> ...]");
+        Console.WriteLine("       Or choose staff with --to-availability <weekday|none>.");
         Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
         Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
+        Console.WriteLine("  SCV2 email recipients (--day <weekday> | --no-availability) [--json]");
         Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft secret-santa-reminder --to <display-name> --event-time <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
+        Console.WriteLine("       Email draft and send commands accept --to-availability <weekday|none>, including Outlook drafts.");
         Console.WriteLine("  SCV2 email draft interview-offer --to-email <address> [--job <title>] [--body <text>] --out <file.eml>");
         Console.WriteLine("  SCV2 email draft announcements --to <display-name> --subject <text> --announcement <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft schedule-announcement --to <display-name> --schedule <saved-name> --out <file.eml>");
@@ -85,7 +90,7 @@ static async Task<int> RunCommandAsync(string[] args)
 
     if (args is ["pages"])
     {
-        foreach (var page in NavigationProtocol.Pages)
+        foreach (var page in NavigationProtocol.Pages.Where(page => page.Key != NavigationProtocol.AvailableStaffEmails))
         {
             Console.WriteLine($"{page.Key}\t{page.Value}");
         }
@@ -113,6 +118,11 @@ static async Task<int> RunCommandAsync(string[] args)
         return StaffCommand.Lookup(lookupOptions);
     }
 
+    if (args is ["staff", "list", .. var staffListOptions])
+    {
+        return StaffCommand.ListStaff(staffListOptions);
+    }
+
     if (args is ["availability", var availabilityAction, .. var availabilityOptions])
     {
         return AvailabilityCommand.Run(availabilityAction, availabilityOptions);
@@ -133,6 +143,11 @@ static async Task<int> RunCommandAsync(string[] args)
         return ScheduleCommand.Generate(scheduleOptions);
     }
 
+    if (args is ["schedule", "create", .. var createScheduleOptions])
+    {
+        return ScheduleCommand.Create(createScheduleOptions);
+    }
+
     if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var scheduleReadOptions])
     {
         return ScheduleCommand.Read(scheduleAction, scheduleReadOptions);
@@ -151,6 +166,11 @@ static async Task<int> RunCommandAsync(string[] args)
     if (args is ["email", "mass", .. var massOptions])
     {
         return await CustomEmailCommand.OpenMassDraftsAsync(massOptions);
+    }
+
+    if (args is ["email", "recipients", .. var recipientOptions])
+    {
+        return CustomEmailCommand.ListRecipients(recipientOptions);
     }
 
     if (args is ["email", "send", var sendPreset, .. var sendOptions]
@@ -182,12 +202,13 @@ static async Task<int> RunCommandAsync(string[] args)
         return 2;
     }
 
-    string request = pageName;
+    string normalizedPageName = pageName.ToLowerInvariant();
+    string request = normalizedPageName;
     if (options.Length > 0)
     {
         try
         {
-            switch (pageName.ToLowerInvariant())
+            switch (normalizedPageName)
             {
                 case NavigationProtocol.AddStaff:
                     request = NavigationProtocol.AddStaffPrefillPrefix
@@ -229,6 +250,7 @@ static async Task<int> RunCommandAsync(string[] args)
                         + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
                     break;
                 case NavigationProtocol.AvailableStaffEmails:
+                case NavigationProtocol.SendEmail when options[0] is "--day" or "--no-availability":
                     string? filter = options switch
                     {
                         ["--no-availability"] => NavigationProtocol.NoAvailability,
@@ -330,7 +352,10 @@ static async Task<int> RunCommandAsync(string[] args)
                 return 1;
             }
 
-            Console.WriteLine($"Opened {NavigationProtocol.Pages[pageName]}.");
+            string openedPage = normalizedPageName == NavigationProtocol.AvailableStaffEmails
+                ? NavigationProtocol.SendEmail
+                : normalizedPageName;
+            Console.WriteLine($"Opened {NavigationProtocol.Pages[openedPage]}.");
             return 0;
         }
         finally

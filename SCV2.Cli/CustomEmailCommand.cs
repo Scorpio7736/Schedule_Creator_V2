@@ -1,16 +1,100 @@
 using System.Configuration;
 using System.Globalization;
 using System.Net.Mail;
+using System.Text.Json;
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
 using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Database;
 using Schedule_Creator_V2.Services.Email;
 
 namespace SCV2.Cli;
 
 internal static class CustomEmailCommand
 {
+    internal static int ListRecipients(string[] options)
+    {
+        bool json = options.Contains("--json");
+        string filter;
+        try
+        {
+            if (options.Count(option => option == "--json") > 1)
+            {
+                throw new ArgumentException("Supply --json once.");
+            }
+
+            filter = options.Where(option => option != "--json").ToArray() switch
+            {
+                ["--day", var day] => ParseAvailabilityFilter(day, allowNone: false),
+                ["--no-availability"] => NavigationProtocol.NoAvailability,
+                _ => throw new ArgumentException("Use --day <weekday> or --no-availability, optionally with --json.")
+            };
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            StaffCommand.ConfigureDatabase();
+            DayOfWeek? day = filter == NavigationProtocol.NoAvailability ? null : Enum.Parse<DayOfWeek>(filter);
+            var rows = ReadMatchingStaff(filter).Select(staff => new
+            {
+                staffId = staff.id,
+                name = staff.displayName,
+                email = staff.email,
+                availableTimes = day is null ? [] : DatabaseRead.ReadAvailByID(staff.id)
+                    .Where(range => range.dayOfTheWeek == day)
+                    .OrderBy(range => range.startTime)
+                    .Select(range => FormattableString.Invariant($"{range.startTime:HH:mm}-{range.endTime:HH:mm}")).ToArray()
+            }).ToArray();
+            if (json)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(rows));
+            }
+            else
+            {
+                Console.WriteLine("Staff ID\tName\tEmail\tAvailable times");
+                foreach (var row in rows)
+                {
+                    Console.WriteLine($"{row.staffId}\t{row.name}\t{row.email}\t{string.Join(", ", row.availableTimes)}");
+                }
+            }
+
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"Could not list email recipients. {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static Staff[] ReadMatchingStaff(string filter) =>
+        (filter == NavigationProtocol.NoAvailability
+            ? DatabaseRead.ReadStaffWithNoAvail()
+            : DatabaseRead.ReadStaffAvailOnDay(Enum.Parse<DayOfWeek>(filter)))
+        .DistinctBy(staff => staff.id).OrderBy(staff => staff.displayName, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(staff => staff.id).ToArray();
+
+    private static string ParseAvailabilityFilter(string value, bool allowNone = true)
+    {
+        value = value.Trim();
+        if (allowNone && value.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            return NavigationProtocol.NoAvailability;
+        }
+
+        return NavigationProtocol.AvailableStaffEmailFilters.FirstOrDefault(filter =>
+            filter != NavigationProtocol.NoAvailability && filter.Equals(value, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException(allowNone
+                ? "Use --to-availability with Monday through Sunday or none."
+                : "Use --day with Monday through Sunday.");
+    }
+
     internal static int Send(string template, string[] options) => Export(template, options, launch: "send");
 
     internal static bool IsLaunchOption(string? option) =>
@@ -20,9 +104,10 @@ internal static class CustomEmailCommand
     {
         CustomEmailDraft draft;
         string? output;
+        string? availability;
         try
         {
-            (draft, output) = Parse(template, options, export: launch is null, launch: launch);
+            (draft, output) = Parse(template, options, out availability, export: launch is null, launch: launch);
         }
         catch (ArgumentException ex)
         {
@@ -41,10 +126,23 @@ internal static class CustomEmailCommand
 
             var roster = new List<Schedule_Creator_V2.Models.Staff>();
             if (draft.To.Length > 0 || draft.Cc.Length > 0 || draft.Schedule?.Name is not null
-                || draft.TowerBallScores is { Length: > 0 })
+                || draft.TowerBallScores is { Length: > 0 } || availability is not null)
             {
                 StaffCommand.ConfigureDatabase();
                 roster = EmailStaffService.LoadStaff();
+            }
+
+            if (availability is not null)
+            {
+                var matchingIds = ReadMatchingStaff(availability).Select(staff => staff.id).ToHashSet();
+                var selectors = roster.Where(staff => matchingIds.Contains(staff.id))
+                    .Select(staff => new RemoveStaffSelection(staff.id, null)).ToArray();
+                if (selectors.Length == 0)
+                {
+                    throw new ArgumentException($"No staff matched the availability filter '{availability}'.");
+                }
+
+                draft = draft with { To = [.. draft.To, .. selectors] };
             }
 
             var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, roster);
@@ -94,6 +192,7 @@ internal static class CustomEmailCommand
         var draftOptions = new List<string>();
         var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? outputDirectory = null;
+        string? availability = null;
         int launchRequests = 0;
         try
         {
@@ -135,6 +234,15 @@ internal static class CustomEmailCommand
                     recipients.Add(new Staff(-1 - recipients.Count, firstName, "", "",
                         Positions.Unknown, address, false, null, null));
                 }
+                else if (option == "--to-availability")
+                {
+                    if (availability is not null)
+                    {
+                        throw new ArgumentException("Supply --to-availability once.");
+                    }
+
+                    availability = ParseAvailabilityFilter(value);
+                }
                 else if (option == "--out-dir")
                 {
                     if (outputDirectory is not null || string.IsNullOrWhiteSpace(value))
@@ -165,13 +273,40 @@ internal static class CustomEmailCommand
                 }
             }
 
-            if (recipients.Count == 0)
+            if (recipients.Count == 0 && availability is null)
             {
-                throw new ArgumentException("Provide at least one --recipient <email> <first-name>.");
+                throw new ArgumentException("Provide --recipient <email> <first-name> or --to-availability <weekday|none>.");
             }
 
             // Validate the batch fields using the selected preset.
             var (draft, _) = Parse(template, draftOptions.ToArray(), launch: "--outlook", mass: true);
+            if (availability is not null)
+            {
+                StaffCommand.ConfigureDatabase();
+                var matches = ReadMatchingStaff(availability);
+                if (matches.Length == 0)
+                {
+                    throw new InvalidOperationException($"No staff matched the availability filter '{availability}'.");
+                }
+
+                foreach (var staff in matches)
+                {
+                    string address = staff.email.Trim();
+                    string firstName = staff.fName.Trim();
+                    if (firstName.Length == 0 || firstName.Any(char.IsControl)
+                        || address.Any(char.IsControl) || !MailAddress.TryCreate(address, out var parsed)
+                        || !string.Equals(address, parsed.Address, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException($"Staff ID {staff.id} needs a valid email and first name.");
+                    }
+
+                    if (addresses.Add(address))
+                    {
+                        recipients.Add(staff with { email = address, fName = firstName });
+                    }
+                }
+            }
+
             var email = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == template);
             CustomEmailDraftService.Apply(email, draft with { Template = template });
             string subject = EmailContentService.BuildSubject(email);
@@ -216,7 +351,7 @@ internal static class CustomEmailCommand
             return 2;
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException
-            or System.ComponentModel.Win32Exception)
+            or System.ComponentModel.Win32Exception or SqlException or ConfigurationErrorsException)
         {
             Console.Error.WriteLine($"Could not complete Mass Email. Outlook open requests issued: {launchRequests}. {ex.Message}");
             return 1;
@@ -224,8 +359,14 @@ internal static class CustomEmailCommand
     }
 
     internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false,
-        string? launch = null, bool mass = false, bool allowGuiRecipients = false)
+        string? launch = null, bool mass = false, bool allowGuiRecipients = false) =>
+        Parse(template, options, out _, export, launch, mass, allowGuiRecipients, allowAvailability: false);
+
+    private static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options,
+        out string? availability, bool export = false, string? launch = null, bool mass = false,
+        bool allowGuiRecipients = false, bool allowAvailability = true)
     {
+        availability = null;
         bool interviewOffer = template == CustomEmailDraftService.InterviewOfferTemplate;
         bool scheduleAnnouncement = template == CustomEmailDraftService.ScheduleAnnouncementTemplate;
         var fields = new Dictionary<string, string>();
@@ -261,6 +402,16 @@ internal static class CustomEmailCommand
 
                 massRecipients.Add(new MassEmailRecipientPrefill(value.Trim(), options[i + 2].Trim()));
                 i++;
+            }
+            else if (option == "--to-availability" && allowAvailability
+                && (export || launch is "send" or "--outlook" or "--outlook-draft"))
+            {
+                if (availability is not null)
+                {
+                    throw new ArgumentException("Supply --to-availability once.");
+                }
+
+                availability = ParseAvailabilityFilter(value);
             }
             else if (option == "--job" && interviewOffer)
             {
@@ -367,7 +518,7 @@ internal static class CustomEmailCommand
             TowerBallScores: scores.Count > 0 ? scores.ToArray() : null,
             SecretSantaEventTime: fields.GetValueOrDefault("--event-time")?.Trim());
         CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
-            requireRecipient: !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
+            requireRecipient: availability is null && !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
             allowDirectAddresses: launch == "send");
         string? output = fields.GetValueOrDefault("--out");
         if (export && !string.Equals(Path.GetExtension(output), ".eml", StringComparison.OrdinalIgnoreCase))

@@ -60,7 +60,8 @@ public partial class MainWindow
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),
             NavigationProtocol.StaffLookup => NavigateToPageAsync(new View_Staff(staffSelection)),
-            NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new View_Email_List(availableStaffEmailFilter)),
+            NavigationProtocol.AvailableStaffEmails => NavigateToPageAsync(new Send_Email(null, null,
+                availableStaffEmailFilter ?? NavigationProtocol.NoAvailability)),
             NavigationProtocol.SendEmail => NavigateToPageAsync(new Send_Email(null, customEmail)),
             _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page.")
         };

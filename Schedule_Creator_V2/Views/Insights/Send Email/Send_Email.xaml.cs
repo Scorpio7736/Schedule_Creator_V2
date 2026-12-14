@@ -2,6 +2,7 @@ using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Models.Constants;
 using Schedule_Creator_V2.Navigation;
+using Schedule_Creator_V2.Services.Database;
 using Schedule_Creator_V2.Services.Email;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -15,6 +16,8 @@ namespace Schedule_Creator_V2
     public partial class Send_Email : Page
     {
         private EmailType? currentEmailType;
+        private List<EmailRecipientSelection> shownRecipients = [];
+        private bool availabilityLoadFailed;
         public ObservableCollection<MassEmailRecipient> MassRecipients { get; } = new();
 
         public sealed class MassEmailRecipient
@@ -118,7 +121,8 @@ namespace Schedule_Creator_V2
         {
         }
 
-        internal Send_Email(IEnumerable<int>? preselectedStaffIds, CustomEmailDraft? draft)
+        internal Send_Email(IEnumerable<int>? preselectedStaffIds, CustomEmailDraft? draft,
+            string? availabilityFilter = null)
         {
             InitializeComponent();
 
@@ -159,6 +163,14 @@ namespace Schedule_Creator_V2
 
             DataContext =
                 this;
+
+            foreach (var recipient in RecipientSelections)
+            {
+                recipient.PropertyChanged += (_, _) => UpdateRecipientSummary();
+            }
+
+            AvailabilityFilter.ItemsSource = new[] { "All staff" }.Concat(NavigationProtocol.AvailableStaffEmailFilters);
+            AvailabilityFilter.SelectedItem = availabilityFilter ?? "All staff";
 
             EmailSectionManagerBorder.Visibility =
                 Visibility.Collapsed;
@@ -483,15 +495,74 @@ namespace Schedule_Creator_V2
         // RECIPIENT CONTROLS
         // =========================================================
 
-        private void SelectAllStaffButton_Click(
+        private void AvailabilityFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (AvailabilityFilter.SelectedItem is not string filter)
+            {
+                return;
+            }
+
+            bool isDay = Enum.TryParse(filter, out DayOfWeek day);
+            availabilityLoadFailed = false;
+            try
+            {
+                if (isDay || filter == NavigationProtocol.NoAvailability)
+                {
+                    var matchingStaff = isDay
+                        ? DatabaseRead.ReadStaffAvailOnDay(day)
+                        : DatabaseRead.ReadStaffWithNoAvail();
+                    var matchingIds = matchingStaff.Select(staff => staff.id).ToHashSet();
+                    shownRecipients = RecipientSelections.Where(recipient => matchingIds.Contains(recipient.Staff.id))
+                        .ToList();
+
+                    if (isDay)
+                    {
+                        foreach (var recipient in shownRecipients)
+                        {
+                            recipient.AvailableTimes = string.Join(", ", DatabaseRead.ReadAvailByID(recipient.Staff.id)
+                                .Where(range => range.dayOfTheWeek == day)
+                                .OrderBy(range => range.startTime)
+                                .Select(range => $"{range.startTime:h:mm tt}–{range.endTime:h:mm tt}"));
+                        }
+                    }
+                }
+                else
+                {
+                    shownRecipients = RecipientSelections;
+                }
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceWarning("Could not load staff availability: {0}", exception);
+                availabilityLoadFailed = true;
+                shownRecipients = [];
+            }
+
+            AvailableTimesColumn.Visibility = isDay ? Visibility.Visible : Visibility.Collapsed;
+            StaffListBox.ItemsSource = shownRecipients;
+            UpdateRecipientSummary();
+        }
+
+        private void UpdateRecipientSummary()
+        {
+            int selected = RecipientSelections.Count(recipient => recipient.IsTo || recipient.IsCc);
+            int shownSelected = shownRecipients.Count(recipient => recipient.IsTo || recipient.IsCc);
+            string matches = availabilityLoadFailed ? "Availability couldn’t be loaded." : $"{shownRecipients.Count} shown.";
+            string outsideFilter = shownSelected < selected ? $" {selected - shownSelected} outside this filter." : "";
+            RecipientSummary.Text = $"{matches} {selected} selected.{outsideFilter}";
+        }
+
+        private void SelectShownStaffButton_Click(
             object sender,
             RoutedEventArgs e)
         {
             foreach (EmailRecipientSelection recipient
-                     in RecipientSelections)
+                     in shownRecipients)
             {
-                recipient.IsTo =
-                    true;
+                if (!recipient.IsCc)
+                {
+                    recipient.IsTo = true;
+                }
             }
         }
 
@@ -868,6 +939,8 @@ namespace Schedule_Creator_V2
         {
             get;
         }
+
+        public string AvailableTimes { get; internal set; } = "";
 
 
         // =========================================================

@@ -204,7 +204,7 @@
                 <Grid Grid.Row="2">
 
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="350"/>
                         <ColumnDefinition Width="20"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
@@ -322,27 +322,36 @@
                                             <ComboBoxItem Content="Mass Email"/>
                                         </ComboBox>
 
-                                        <Grid x:Name="StaffRecipientActions" Grid.Row="2">
+                                        <StackPanel x:Name="StaffRecipientActions" Grid.Row="2">
 
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Availability" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="AvailabilityFilter"
+                                                      Margin="0,0,0,8"
+                                                      AutomationProperties.Name="Filter staff by availability"
+                                                      SelectionChanged="AvailabilityFilter_SelectionChanged"/>
 
-                                            <Button Grid.Column="0"
-                                                    Height="30"
-                                                    Padding="8,3"
-                                                    Content="Select All"
-                                                    Click="SelectAllStaffButton_Click"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
 
-                                            <Button Grid.Column="2"
-                                                    Height="30"
-                                                    Padding="8,3"
-                                                    Content="Clear"
-                                                    Click="ClearStaffSelectionButton_Click"/>
+                                                <Button Grid.Column="0"
+                                                        Height="30"
+                                                        Padding="8,3"
+                                                        Content="Select shown"
+                                                        Click="SelectShownStaffButton_Click"/>
 
-                                        </Grid>
+                                                <Button Grid.Column="2"
+                                                        Height="30"
+                                                        Padding="8,3"
+                                                        Content="Clear all"
+                                                        Click="ClearStaffSelectionButton_Click"/>
+                                            </Grid>
+                                            <TextBlock x:Name="RecipientSummary" Margin="0,8,0,0"
+                                                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                        </StackPanel>
 
                                     </Grid>
 
@@ -353,7 +362,6 @@
 
                                 <DataGrid x:Name="StaffListBox"
                                           Grid.Row="1"
-                                          ItemsSource="{Binding RecipientSelections}"
                                           AutoGenerateColumns="False"
                                           CanUserAddRows="False"
                                           CanUserDeleteRows="False"
@@ -505,7 +513,7 @@
 
                                         <DataGridTextColumn Header="STAFF MEMBER"
                                                             Width="*"
-                                                            MinWidth="150"
+                                                            MinWidth="105"
                                                             IsReadOnly="True"
                                                             Binding="{Binding Staff.displayName}">
 
@@ -529,6 +537,21 @@
 
                                             </DataGridTextColumn.ElementStyle>
 
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn x:Name="AvailableTimesColumn"
+                                                            Header="TIMES"
+                                                            Width="*"
+                                                            IsReadOnly="True"
+                                                            Visibility="Collapsed"
+                                                            Binding="{Binding AvailableTimes}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                    <Setter Property="ToolTip" Value="{Binding AvailableTimes}"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
 
 

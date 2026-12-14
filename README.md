@@ -203,6 +203,17 @@ The first GUI command fills the schedule name for manual editing. The second gen
 
 Generation uses the app's default shift templates and saved Job Hours. To supply your own templates, repeat `--shift` with values such as `leadership=14:45-17:45` and `any-staff=14:45-18:15`. Add `--exclude-staff-id <id>` for each staff member to exclude.
 
+### Create a schedule with manual assignments
+
+To create a schedule with explicit staff assignments from the CLI, repeat
+`--shift <weekday>=<start>-<end>=<staff-id>`. Times use 24-hour `HH:mm` format.
+
+```powershell
+& $scv2 schedule create --name "Winter Week 1" --shift Monday=14:45-18:15=27 --shift Friday=14:45-18:15=42 --dry-run
+```
+
+Remove `--dry-run` to save after confirmation, or use `--y` to confirm in the command.
+
 ### View a saved schedule
 
 ```powershell
@@ -237,6 +248,13 @@ To choose the folder and filename in Windows Save As, use `--save-dialog` in pla
 
 ### Look up a staff member
 
+Use `staff list` to browse staff IDs, names, positions, and email addresses. The
+optional `--name` filter matches part of a name.
+
+```powershell
+& $scv2 staff list --name "Avery" --json
+```
+
 ```powershell
 & $scv2 open staff-lookup --name "Availability Tester"
 & $scv2 staff lookup --name "Availability Tester"
@@ -254,20 +272,41 @@ Use one `--field` for a single value or repeat it to select multiple values. Omi
 
 Fields are `staff-id`, `first-name`, `middle-name`, `last-name`, `position`, `email`, `belay-certified`, `certified-on`, `expires-on`, and `availability`.
 
-### Open Available Staff Emails
+### Open Send Email with an availability filter
 
 ```powershell
-& $scv2 open available-staff-emails --day Friday
-& $scv2 open available-staff-emails --no-availability
+& $scv2 open send-email --day Friday
+& $scv2 open send-email --no-availability
 ```
 
-Each command applies the filter and loads the results in the desktop page. Omit the filter to choose it in the app.
+The composer opens with the requested recipient filter applied. Use **Select shown** or choose recipients individually. Run `open send-email` without a filter to start with all staff. Existing `open available-staff-emails` commands still work as shortcuts to the composer.
+
+Use `email recipients` to review matching names, email addresses, and saved time ranges in the terminal.
+
+```powershell
+& $scv2 email recipients --day Friday --json
+& $scv2 email recipients --no-availability
+```
 
 ### Draft a custom email
 
 ```powershell
 & $scv2 open send-email custom --to "Availability Tester" --subject "Tower update" --body "Thanks for covering Friday."
 & $scv2 email draft custom --to "Availability Tester" --subject "Tower update" --body "Thanks for covering Friday." --out ".\tower-update.eml"
+```
+
+For headless `email draft` and `email send`, use `--to-availability Friday` to add staff with saved Friday availability to To, or `--to-availability none` for staff without saved availability. The filter can be combined with explicit recipients. An empty match stops the command.
+
+```powershell
+& $scv2 email draft custom --to-availability Friday --subject "Friday coverage" --body "Please confirm your shift." --out ".\friday.eml"
+```
+
+Use `email mass` with the same filter to create a separate personalized draft for
+each matching staff member. Supply an existing `--out-dir` to save the drafts as
+`.eml` files, or omit it to open the unsent drafts in Outlook.
+
+```powershell
+& $scv2 email mass custom --to-availability Friday --subject "Friday coverage" --body "Please confirm your shift." --out-dir .
 ```
 
 The GUI opens the Custom editor with the supplied fields for review. The terminal creates an unsent `.eml` file without opening a mail client. Repeat `--to` or `--cc` for multiple staff. Use `--to-id` or `--cc-id` to select by staff ID. `--heading` and `--greeting` override the template defaults. The heading defaults to the subject.
@@ -357,6 +396,12 @@ Finish an `open send-email <preset>` command with one of these flags:
 - `--preview` opens the SCV2 editor and its preview window.
 - `--preview-only` opens only the preview window. The command finishes when you close it.
 - `--outlook` opens an unsent message through the same Windows `.eml` association as **Generate Email**. Use Outlook (new) as the default app for `.eml` files.
+
+To open an Outlook draft addressed to staff with saved Friday availability, put `--outlook` last.
+
+```powershell
+SCV2 email draft custom --to-availability Friday --subject "Friday coverage" --body "Please confirm your shift." --outlook
+```
 
 These options also work with `email draft <preset>` in place of `--out`. Preview modes can run without recipients. Outlook requires a To recipient.
 

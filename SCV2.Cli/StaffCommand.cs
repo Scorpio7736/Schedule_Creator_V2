@@ -16,6 +16,65 @@ internal static class StaffCommand
         + "belay-certified, certified-on, expires-on, availability";
     private static readonly string[] LookupFieldNames = LookupFields.Split(", ");
 
+    internal static int ListStaff(string[] options)
+    {
+        bool json = options.Contains("--json");
+        string? name;
+        try
+        {
+            name = options.Where(option => option != "--json").ToArray() switch
+            {
+                [] => null,
+                ["--name", var value] when !string.IsNullOrWhiteSpace(value)
+                    && !value.StartsWith("--", StringComparison.Ordinal) => value.Trim(),
+                _ => throw new ArgumentException("Use staff list [--name <text>] [--json].")
+            };
+            if (options.Count(option => option == "--json") > 1)
+            {
+                throw new ArgumentException("Supply --json once.");
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        try
+        {
+            ConfigureDatabase();
+            var rows = DatabaseRead.ReadStaff()
+                .Where(staff => name is null || staff.displayName.Contains(name, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(staff => staff.displayName, StringComparer.OrdinalIgnoreCase).ThenBy(staff => staff.id)
+                .Select(staff => new
+                {
+                    staffId = staff.id,
+                    name = staff.displayName,
+                    position = staff.position.GetDescription(),
+                    email = staff.email
+                }).ToArray();
+            if (json)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(rows));
+            }
+            else
+            {
+                Console.WriteLine("Staff ID\tName\tPosition\tEmail");
+                foreach (var row in rows)
+                {
+                    Console.WriteLine($"{row.staffId}\t{row.name}\t{row.position}\t{row.email}");
+                }
+            }
+
+            return 0;
+        }
+        catch (Exception ex) when (ex is SqlException or ConfigurationErrorsException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"Could not list staff. {ex.Message}");
+            return 1;
+        }
+    }
+
     internal static int Lookup(string[] options)
     {
         bool json = false;
