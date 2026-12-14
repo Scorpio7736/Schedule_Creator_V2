@@ -101,12 +101,19 @@ internal static class NavigationProtocol
             [AddAvailability] = "Staff Availability",
             [AddBelayCertification] = "Belay Certification",
             [JobHours] = "Job Hours",
-            [BuildSchedule] = "Build Schedule",
-            [ViewSchedule] = "View Schedule",
+            [BuildSchedule] = "New Schedule",
+            [ViewSchedule] = "Schedules",
             [StaffLookup] = "Staff",
             [AvailableStaffEmails] = "Available Staff Emails",
             [SendEmail] = "Send Email",
         };
+
+    internal static string NormalizePageName(string name) => name.ToLowerInvariant() switch
+    {
+        "new-schedule" => BuildSchedule,
+        "schedules" => ViewSchedule,
+        var page => page
+    };
 
     internal const string Success = "OK";
 

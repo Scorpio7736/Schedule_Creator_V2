@@ -20,8 +20,9 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open add-availability <add-fresh|add-to|reset> <staff selector> [--range ...]");
         Console.WriteLine("  SCV2 open add-belay-certification <set|remove> <staff selector> [dates]");
         Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
-        Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
-        Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
+        Console.WriteLine("  SCV2 open new-schedule [--name <name> | generate --name <name> [templates]]");
+        Console.WriteLine("  SCV2 open schedules [--name <name>]");
+        Console.WriteLine("       Also accepts build-schedule and view-schedule, respectively.");
         Console.WriteLine("  SCV2 open staff-lookup [--search <name, email, or position> | --name <display-name> | --staff-id <id>]");
         Console.WriteLine("  SCV2 open send-email [--day <weekday> | --no-availability]");
         Console.WriteLine("  SCV2 open send-email <preset> [preset options]");
@@ -211,13 +212,13 @@ static async Task<int> RunCommandAsync(string[] args)
         return 2;
     }
 
-    if (!NavigationProtocol.Pages.ContainsKey(pageName))
+    string normalizedPageName = NavigationProtocol.NormalizePageName(pageName);
+    if (!NavigationProtocol.Pages.ContainsKey(normalizedPageName))
     {
         Console.Error.WriteLine($"Unknown page '{pageName}'. Run SCV2 pages for valid page names.");
         return 2;
     }
 
-    string normalizedPageName = pageName.ToLowerInvariant();
     string request = normalizedPageName;
     if (options.Length > 0)
     {

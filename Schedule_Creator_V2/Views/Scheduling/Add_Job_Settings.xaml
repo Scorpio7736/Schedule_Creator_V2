@@ -7,7 +7,7 @@
       mc:Ignorable="d"
       d:DesignHeight="700"
       d:DesignWidth="1100"
-      Title="Job Settings"
+      Title="Job Hours"
       Background="#F1F5F3"
       FontFamily="Segoe UI">
 
@@ -21,30 +21,16 @@
                     Value="White"/>
 
             <Setter Property="BorderBrush"
-                    Value="#DDE5E1"/>
+                    Value="#D6E2DB"/>
 
             <Setter Property="BorderThickness"
                     Value="1"/>
 
             <Setter Property="CornerRadius"
-                    Value="12"/>
+                    Value="10"/>
 
             <Setter Property="Padding"
-                    Value="24"/>
-
-            <Setter Property="Effect">
-
-                <Setter.Value>
-
-                    <DropShadowEffect BlurRadius="14"
-                                      Direction="270"
-                                      ShadowDepth="3"
-                                      Opacity="0.08"
-                                      Color="#143D30"/>
-
-                </Setter.Value>
-
-            </Setter>
+                    Value="18"/>
 
         </Style>
 
@@ -521,8 +507,7 @@
             <Setter Property="SelectionUnit"
                     Value="FullRow"/>
 
-            <Setter Property="AlternatingRowBackground"
-                    Value="#FAFCFB"/>
+            <Setter Property="AlternationCount" Value="2"/>
 
         </Style>
 
@@ -580,22 +565,14 @@
 
                 </Trigger>
 
-                <Trigger Property="IsSelected"
-                         Value="True">
-
-                    <Setter Property="Background"
-                            Value="#DDEFE7"/>
-
-                    <Setter Property="Foreground"
-                            Value="#1F2937"/>
-
-                </Trigger>
-
             </Style.Triggers>
 
         </Style>
 
         <Style TargetType="DataGridCell">
+
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
 
             <Setter Property="Padding"
                     Value="10,7"/>
@@ -609,6 +586,13 @@
             <Setter Property="FocusVisualStyle"
                     Value="{x:Null}"/>
 
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="#7D9F8E"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                </Trigger>
+            </Style.Triggers>
+
         </Style>
 
     </Page.Resources>
@@ -618,283 +602,185 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <Grid Margin="28"
-                  MaxWidth="1150"
-                  HorizontalAlignment="Stretch">
+            <Border Margin="24,18,24,20" MaxWidth="1050" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Width="54" Height="54" Margin="0,0,16,0"
+                                VerticalAlignment="Center" Background="#DDEFE7" CornerRadius="12">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#0F5640" Text="&#xE823;"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Job Hours" FontSize="27" FontWeight="SemiBold" Foreground="#1F2937"/>
+                            <TextBlock Margin="0,4,0,0" FontSize="14" Foreground="#53685E" TextWrapping="Wrap"
+                                       Text="Set the opening and closing times used when building schedules."/>
+                        </StackPanel>
+                    </DockPanel>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="20"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+                    <Border Margin="0,18,0,0" Padding="14" Background="#F8FBF9"
+                            BorderBrush="#D6E2DB" BorderThickness="1" CornerRadius="8">
+                        <StackPanel>
+                            <TextBlock Text="Weekly Operating Hours" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"/>
+                            <TextBlock x:Name="JobHoursStatus" Margin="0,4,0,0" FontSize="13"
+                                       Foreground="#53685E" TextWrapping="Wrap"
+                                       Text="Add one row for each operating day and select its opening and closing time."/>
+                            <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="#53685E"
+                                       Text="Times can be entered in 15-minute intervals." TextWrapping="Wrap"/>
 
-                <!-- Page heading -->
-                <Grid Grid.Row="0">
+                            <Border Margin="0,12,0,0" MinHeight="180" Background="White"
+                                    BorderBrush="#D6E2DB" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                <DataGrid x:Name="JobSettingsGrid">
 
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                                    <DataGrid.Columns>
 
-                    <Border Grid.Column="0"
-                            Width="54"
-                            Height="54"
-                            VerticalAlignment="Top"
-                            Background="#DDEFE7"
-                            CornerRadius="12">
+                                        <DataGridTemplateColumn Width="1.35*"
+                                                                Header="Day of the Week">
 
-                        <TextBlock HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   FontSize="26"
-                                   Foreground="#0F5640"
-                                   Text="&#xE8A5;"/>
+                                            <DataGridTemplateColumn.CellTemplate>
 
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding dayOfTheWeek}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="1.25*"
+                                                                Header="Opening Time">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding startTimePicker}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="1.25*"
+                                                                Header="Closing Time">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding endTimePicker}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="110"
+                                                                Header="Add Row">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <Button Style="{StaticResource AddRowButtonStyle}"
+                                                            Click="MakeNewRow"
+                                                            Content="+ Add"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="110"
+                                                                Header="Remove">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <Button Style="{StaticResource RemoveRowButtonStyle}"
+                                                            Click="RemoveRow"
+                                                            Content="Remove"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                    </DataGrid.Columns>
+
+                                </DataGrid>
+                            </Border>
+                        </StackPanel>
                     </Border>
 
-                    <StackPanel Grid.Column="2">
+                    <!-- Bottom actions -->
+                    <Grid Margin="0,18,0,0">
 
-                        <TextBlock Text="Job Hour Settings"
-                                   FontSize="27"
-                                   FontWeight="SemiBold"
-                                   Foreground="#1F2937"/>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                    </StackPanel>
+                        <Button Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Click="RemoveAll_Click">
 
-                </Grid>
+                            <StackPanel Orientation="Horizontal">
 
-                <!-- Main settings card -->
-                <Border Grid.Row="2"
-                        Style="{StaticResource CardStyle}">
+                                <TextBlock Margin="0,0,7,0"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Text="&#xE74D;"/>
 
-                    <Grid>
-
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="14"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="18"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- Section heading -->
-                        <Grid Grid.Row="0">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel>
-
-                                <TextBlock Text="Weekly Operating Hours"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1F2937"/>
-
-                                <TextBlock Margin="0,5,0,0"
-                                           x:Name="JobHoursStatus"
-                                           Text="Add one row for each operating day and select its opening and closing time."
-                                           FontSize="13"
-                                           TextWrapping="Wrap"
-                                           Foreground="#6B7280"/>
+                                <TextBlock Text="Remove All Settings"/>
 
                             </StackPanel>
 
-                            <Border Grid.Column="1"
-                                    Padding="12,7"
-                                    VerticalAlignment="Center"
-                                    Background="#EAF2EE"
-                                    BorderBrush="#D4E2DB"
-                                    BorderThickness="1"
-                                    CornerRadius="7">
+                        </Button>
 
-                                <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="ButtonPannel"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal">
 
-                                    <TextBlock VerticalAlignment="Center"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="14"
-                                               Foreground="#315E4D"
-                                               Text="&#xE823;"/>
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Click="CancelButton_Click"
+                                    Content="Reset"/>
 
-                                    <TextBlock Margin="7,0,0,0"
-                                               VerticalAlignment="Center"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="#315E4D"
-                                               Text="15-minute intervals"/>
-
-                                </StackPanel>
-
-                            </Border>
-
-                        </Grid>
-
-                        <!-- Settings grid -->
-                        <Border Grid.Row="2"
-                                MinHeight="340"
-                                Background="White"
-                                BorderBrush="#DDE5E1"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                ClipToBounds="True">
-
-                            <DataGrid x:Name="JobSettingsGrid">
-
-                                <DataGrid.Columns>
-
-                                    <DataGridTemplateColumn Width="1.35*"
-                                                            Header="Day of the Week">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding dayOfTheWeek}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="1.25*"
-                                                            Header="Opening Time">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding startTimePicker}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="1.25*"
-                                                            Header="Closing Time">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding endTimePicker}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="110"
-                                                            Header="Add Row">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <Button Style="{StaticResource AddRowButtonStyle}"
-                                                        Click="MakeNewRow"
-                                                        Content="+ Add"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="110"
-                                                            Header="Remove">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <Button Style="{StaticResource RemoveRowButtonStyle}"
-                                                        Click="RemoveRow"
-                                                        Content="Remove"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                </DataGrid.Columns>
-
-                            </DataGrid>
-
-                        </Border>
-
-                        <!-- Bottom actions -->
-                        <Grid Grid.Row="4">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <Button Grid.Column="0"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource DangerButtonStyle}"
-                                    Click="RemoveAll_Click">
+                            <Button Margin="10,0,0,0"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="SaveButton_Click">
 
                                 <StackPanel Orientation="Horizontal">
 
                                     <TextBlock Margin="0,0,7,0"
                                                FontFamily="Segoe MDL2 Assets"
                                                FontSize="14"
-                                               Text="&#xE74D;"/>
+                                               Text="&#xE74E;"/>
 
-                                    <TextBlock Text="Remove All Settings"/>
+                                    <TextBlock Text="Save Settings"/>
 
                                 </StackPanel>
 
                             </Button>
 
-                            <StackPanel x:Name="ButtonPannel"
-                                        Grid.Column="1"
-                                        Orientation="Horizontal">
-
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="CancelButton_Click"
-                                        Content="Reset"/>
-
-                                <Button Margin="10,0,0,0"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Click="SaveButton_Click">
-
-                                    <StackPanel Orientation="Horizontal">
-
-                                        <TextBlock Margin="0,0,7,0"
-                                                   FontFamily="Segoe MDL2 Assets"
-                                                   FontSize="14"
-                                                   Text="&#xE74E;"/>
-
-                                        <TextBlock Text="Save Settings"/>
-
-                                    </StackPanel>
-
-                                </Button>
-
-                            </StackPanel>
-
-                        </Grid>
+                        </StackPanel>
 
                     </Grid>
-
-                </Border>
-
-            </Grid>
+                </StackPanel>
+            </Border>
 
         </ScrollViewer>
 

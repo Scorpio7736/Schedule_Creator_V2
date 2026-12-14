@@ -194,8 +194,8 @@ The GUI commands open the Job Hours page and show any proposed changes for revie
 ### Build a schedule
 
 ```powershell
-& $scv2 open build-schedule --name "Winter Draft"
-& $scv2 open build-schedule generate --name "Winter Draft"
+& $scv2 open new-schedule --name "Winter Draft"
+& $scv2 open new-schedule generate --name "Winter Draft"
 & $scv2 schedule generate --name "Winter Draft" --dry-run
 & $scv2 schedule generate --name "Winter Draft"
 ```
@@ -219,7 +219,7 @@ Remove `--dry-run` to save after confirmation, or use `--y` to confirm in the co
 
 ```powershell
 & $scv2 schedule list
-& $scv2 open view-schedule --name "Winter Schedule"
+& $scv2 open schedules --name "Winter Schedule"
 & $scv2 schedule view --name "Winter Schedule"
 ```
 
@@ -239,7 +239,7 @@ To save a PNG without opening the app:
 & $scv2 schedule export --name "Winter Schedule" --out ".\winter-schedule.png"
 ```
 
-Omit `--out` to save a PNG named after the schedule in the current directory. The command prints the full output path and preserves existing files. In the GUI, use **Download Image** on the View Schedule page.
+Omit `--out` to save a PNG named after the schedule in the current directory. The command prints the full output path and preserves existing files. In the GUI, use **Download Schedule Image** on the Schedules page.
 
 To choose the folder and filename in Windows Save As, use `--save-dialog` in place of `--out`:
 
