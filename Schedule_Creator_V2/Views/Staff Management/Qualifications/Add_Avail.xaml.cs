@@ -10,17 +10,25 @@ namespace Schedule_Creator_V2
 {
     public partial class Add_Avail : Page
     {
+        internal Action? ReturnToStaff { get; set; }
         private const string SelectionHint = "Existing availability will load automatically after selecting a staff member.";
 
         public Add_Avail() : this(null)
         {
         }
 
-        internal Add_Avail(AvailabilityPrefill? draft)
+        internal Add_Avail(AvailabilityPrefill? draft, RemoveStaffSelection? profile = null)
         {
             InitializeComponent();
             var staff = DatabaseRead.ReadStaff();
             StaffComboBox.ItemsSource = staff;
+            if (profile is not null)
+            {
+                StaffComboBox.SelectedItem = profile.Resolve(staff);
+                StaffPicker.Visibility = Visibility.Collapsed;
+                return;
+            }
+
             if (draft is null)
             {
                 return;
@@ -129,14 +137,26 @@ namespace Schedule_Creator_V2
 
             AvailabilityStatus.Text = SelectionHint;
             Messages.Display(new Message("All availability data for this staff member has been saved.", "Availability Saved"));
+            ReturnToStaff?.Invoke();
         }
 
         private void Clear_Btn_Click(object sender, RoutedEventArgs e)
         {
-            int staffID = ((Staff)StaffComboBox.SelectedItem).id;
-            DatabaseDelete.DeleteAllAvailability(staffID);
-            Cancel_Btn_Click();
+            if (StaffComboBox.SelectedItem is not Staff staff)
+            {
+                Messages.Display(new Message("Select a staff member first.", "Availability"));
+                return;
+            }
+
+            DatabaseDelete.DeleteAllAvailability(staff.id);
             Messages.Display(new Message("All saved availability data for this staff member has been cleared.", "Availability Reset"));
+            if (ReturnToStaff is { } close)
+            {
+                close();
+                return;
+            }
+
+            Cancel_Btn_Click();
         }
 
         private void Cancel_Btn_Click(object? sender = null, RoutedEventArgs? e = null)

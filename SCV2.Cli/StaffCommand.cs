@@ -18,20 +18,32 @@ internal static class StaffCommand
 
     internal static int ListStaff(string[] options)
     {
-        bool json = options.Contains("--json");
-        string? name;
+        bool json = false;
+        var filters = new Dictionary<string, string>();
         try
         {
-            name = options.Where(option => option != "--json").ToArray() switch
+            for (int index = 0; index < options.Length; index++)
             {
-                [] => null,
-                ["--name", var value] when !string.IsNullOrWhiteSpace(value)
-                    && !value.StartsWith("--", StringComparison.Ordinal) => value.Trim(),
-                _ => throw new ArgumentException("Use staff list [--name <text>] [--json].")
-            };
-            if (options.Count(option => option == "--json") > 1)
+                string option = options[index];
+                if (option == "--json" && !json)
+                {
+                    json = true;
+                    continue;
+                }
+
+                if (option is not ("--name" or "--search" or "--belay") || index + 1 == options.Length
+                    || string.IsNullOrWhiteSpace(options[index + 1])
+                    || options[index + 1].StartsWith("--", StringComparison.Ordinal)
+                    || !filters.TryAdd(option, options[++index].Trim()))
+                {
+                    throw new ArgumentException("Use staff list [--name <text>] [--search <text>] [--belay <status>] [--json], with each option at most once.");
+                }
+            }
+
+            if (filters.TryGetValue("--belay", out string? status)
+                && status.ToLowerInvariant() is not ("active" or "expired" or "expiring-soon" or "uncertified"))
             {
-                throw new ArgumentException("Supply --json once.");
+                throw new ArgumentException("Use --belay active, expired, expiring-soon, or uncertified.");
             }
         }
         catch (ArgumentException ex)
@@ -43,26 +55,43 @@ internal static class StaffCommand
         try
         {
             ConfigureDatabase();
+            string? name = filters.GetValueOrDefault("--name");
+            string? query = filters.GetValueOrDefault("--search");
+            string? belay = filters.GetValueOrDefault("--belay")?.ToLowerInvariant();
+            var today = DateOnly.FromDateTime(DateTime.Today);
             var rows = DatabaseRead.ReadStaff()
                 .Where(staff => name is null || staff.displayName.Contains(name, StringComparison.OrdinalIgnoreCase))
+                .Where(staff => query is null || MatchesStaffSearch(staff, query))
+                .Where(staff => belay switch
+                {
+                    "active" => staff.isBelayCertified && (staff.expiresOn is null || staff.expiresOn >= today),
+                    "expired" => staff.isBelayCertified && staff.expiresOn < today,
+                    "expiring-soon" => staff.isBelayCertified && staff.expiresOn >= today && staff.expiresOn <= today.AddDays(30),
+                    "uncertified" => !staff.isBelayCertified,
+                    _ => true
+                })
                 .OrderBy(staff => staff.displayName, StringComparer.OrdinalIgnoreCase).ThenBy(staff => staff.id)
                 .Select(staff => new
                 {
                     staffId = staff.id,
                     name = staff.displayName,
                     position = staff.position.GetDescription(),
-                    email = staff.email
+                    email = staff.email,
+                    staff.expiresOn
                 }).ToArray();
             if (json)
             {
-                Console.WriteLine(JsonSerializer.Serialize(rows));
+                Console.WriteLine(belay is null
+                    ? JsonSerializer.Serialize(rows.Select(row => new { row.staffId, row.name, row.position, row.email }))
+                    : JsonSerializer.Serialize(rows));
             }
             else
             {
-                Console.WriteLine("Staff ID\tName\tPosition\tEmail");
+                Console.WriteLine("Staff ID\tName\tPosition\tEmail" + (belay is null ? "" : "\tBelay expiration"));
                 foreach (var row in rows)
                 {
-                    Console.WriteLine($"{row.staffId}\t{row.name}\t{row.position}\t{row.email}");
+                    string expiration = belay is null ? "" : FormattableString.Invariant($"\t{row.expiresOn:yyyy-MM-dd}");
+                    Console.WriteLine($"{row.staffId}\t{row.name}\t{row.position}\t{row.email}{expiration}");
                 }
             }
 
@@ -74,6 +103,14 @@ internal static class StaffCommand
             return 1;
         }
     }
+
+    private static bool MatchesStaffSearch(Staff staff, string query) =>
+        staff.displayName.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || string.Join(" ", new[] { staff.fName, staff.mName, staff.lName }
+            .Where(part => !string.IsNullOrWhiteSpace(part))).Contains(query, StringComparison.OrdinalIgnoreCase)
+        || staff.email.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || staff.position.GetDescription().Contains(query, StringComparison.OrdinalIgnoreCase)
+        || staff.position.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
 
     internal static int Lookup(string[] options)
     {

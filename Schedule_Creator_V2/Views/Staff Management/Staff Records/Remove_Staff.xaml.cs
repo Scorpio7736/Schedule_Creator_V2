@@ -12,11 +12,12 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Remove_Staff : Page
     {
+        internal Action? ReturnToStaff { get; set; }
         public Remove_Staff() : this(null)
         {
         }
 
-        internal Remove_Staff(RemoveStaffSelection? selection)
+        internal Remove_Staff(RemoveStaffSelection? selection, bool lockStaff = false)
         {
             InitializeComponent();
             var staff = DatabaseRead.ReadStaff();
@@ -35,6 +36,7 @@ namespace Schedule_Creator_V2
                 0 => throw new KeyNotFoundException($"No staff member found for {selection.Name ?? $"ID {selection.StaffId}"}."),
                 _ => throw new KeyNotFoundException($"Multiple staff members match '{selection.Name}'. Use --staff-id.")
             };
+            StaffSelector.IsEnabled = !lockStaff;
         }
 
         private PageInputsAndLabels GetInputsAndLabels()
@@ -55,6 +57,12 @@ namespace Schedule_Creator_V2
 
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
+            if (ReturnToStaff is { } close)
+            {
+                close();
+                return;
+            }
+
             GetInputsAndLabels().ResetAll();
         }
 
@@ -76,6 +84,11 @@ namespace Schedule_Creator_V2
                 Messages.Display(removed
                     ? new Message("We are sad to see you leave :(", "Staff Deleted")
                     : new Message("That staff member is no longer in the database.", "Staff Not Found"));
+                if (ReturnToStaff is { } close)
+                {
+                    close();
+                    return;
+                }
                 inputsAndLabels.ResetAll();
                 StaffSelector.ItemsSource = DatabaseRead.ReadStaff();
             }

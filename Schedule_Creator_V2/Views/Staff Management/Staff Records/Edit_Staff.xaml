@@ -375,83 +375,18 @@
                                    FontWeight="SemiBold"
                                    Foreground="#1F2937"/>
 
-                        <TextBlock Margin="0,5,0,0"
-                                   MaxWidth="760"
-                                   Text="Select an existing staff member and update their name, position, or university email address."
-                                   FontSize="14"
-                                   LineHeight="21"
-                                   TextWrapping="Wrap"
-                                   Foreground="#66736D"/>
-
                     </StackPanel>
 
                 </Grid>
 
-                <!-- Staff selector -->
-                <Border Grid.Row="2"
-                        Style="{StaticResource CardStyle}">
-
-                    <Grid>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="24"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0">
-
-                            <Label x:Name="Staff_Member_Label"
-                                   Style="{StaticResource FieldLabelStyle}"
-                                   Content="Select Staff Member"/>
-
-                            <ComboBox x:Name="StaffSelector"
-                                      MinWidth="320"
-                                      MaxWidth="520"
-                                      HorizontalAlignment="Left"
-                                      DisplayMemberPath="displayName"
-                                      SelectionChanged="StaffSelected"/>
-
-                            <TextBlock Margin="1,7,0,0"
-                                       Text="The selected staff member's existing information will be loaded below."
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Foreground="#7A8680"/>
-
-                        </StackPanel>
-
-                        <Border Grid.Column="2"
-                                Padding="14,11"
-                                VerticalAlignment="Center"
-                                Background="#F4F8F6"
-                                BorderBrush="#D7E4DE"
-                                BorderThickness="1"
-                                CornerRadius="8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock VerticalAlignment="Center"
-                                           FontFamily="Segoe MDL2 Assets"
-                                           FontSize="17"
-                                           Foreground="#4C7565"
-                                           Text="&#xE77B;"/>
-
-                                <TextBlock Margin="9,0,0,0"
-                                           MaxWidth="240"
-                                           VerticalAlignment="Center"
-                                           Text="Select a record before editing."
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="#52635C"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                    </Grid>
-
-                </Border>
-
+                <StackPanel x:Name="StaffPicker" Grid.Row="2" HorizontalAlignment="Left">
+                    <Label x:Name="Staff_Member_Label" Content="Staff member"
+                           Target="{Binding ElementName=StaffSelector}"
+                           Style="{StaticResource FieldLabelStyle}"/>
+                    <ComboBox x:Name="StaffSelector" MinWidth="280" MaxWidth="480"
+                              HorizontalAlignment="Left" DisplayMemberPath="displayName"
+                              SelectionChanged="StaffSelected"/>
+                </StackPanel>
                 <!-- Main content -->
                 <Grid Grid.Row="4">
 

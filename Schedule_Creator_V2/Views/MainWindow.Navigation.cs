@@ -51,11 +51,11 @@ public partial class MainWindow
         return page.ToLowerInvariant() switch
         {
             NavigationProtocol.Home => OpenHomeAsync(),
-            NavigationProtocol.AddStaff => NavigateToPageAsync(new Add_Staff(staff)),
-            NavigationProtocol.EditStaff => NavigateToPageAsync(new Edit_Staff(edit)),
-            NavigationProtocol.RemoveStaff => NavigateToPageAsync(new Remove_Staff(staffSelection)),
-            NavigationProtocol.AddAvailability => NavigateToPageAsync(new Add_Avail(availability)),
-            NavigationProtocol.AddBelayCertification => NavigateToPageAsync(new Add_Belay_Cert(belay)),
+            NavigationProtocol.AddStaff => NavigateToPageAsync(View_Staff.WithEditor(new Add_Staff(staff))),
+            NavigationProtocol.EditStaff => NavigateToPageAsync(View_Staff.WithEditor(new Edit_Staff(edit))),
+            NavigationProtocol.RemoveStaff => NavigateToPageAsync(View_Staff.WithEditor(new Remove_Staff(staffSelection))),
+            NavigationProtocol.AddAvailability => NavigateToPageAsync(View_Staff.WithEditor(new Add_Avail(availability))),
+            NavigationProtocol.AddBelayCertification => NavigateToPageAsync(View_Staff.WithEditor(new Add_Belay_Cert(belay))),
             NavigationProtocol.JobHours => NavigateToPageAsync(new Add_Job_Settings(jobHours)),
             NavigationProtocol.BuildSchedule => NavigateToPageAsync(new Build_Schedule(buildSchedule)),
             NavigationProtocol.ViewSchedule => NavigateToPageAsync(new View_Schedule(viewScheduleName)),

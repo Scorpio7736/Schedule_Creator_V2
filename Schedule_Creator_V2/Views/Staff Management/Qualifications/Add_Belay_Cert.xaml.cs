@@ -12,15 +12,26 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Add_Belay_Cert : Page
     {
+        internal Action? ReturnToStaff { get; set; }
         public Add_Belay_Cert() : this(null)
         {
         }
 
-        internal Add_Belay_Cert(BelayCertificationDraft? draft)
+        internal Add_Belay_Cert(BelayCertificationDraft? draft, RemoveStaffSelection? profile = null)
         {
             InitializeComponent();
             var staff = DatabaseRead.ReadStaff();
             StaffSelector.ItemsSource = staff;
+            if (profile is not null)
+            {
+                var selected = profile.Resolve(staff);
+                StaffSelector.SelectedItem = selected;
+                StaffSelector.IsEnabled = false;
+                CertDatePicker.SelectedDate = selected.certifiedOn?.ToDateTime(TimeOnly.MinValue);
+                ExpireDatePicker.SelectedDate = selected.expiresOn?.ToDateTime(TimeOnly.MinValue);
+                return;
+            }
+
             if (draft is null)
             {
                 return;
@@ -98,6 +109,11 @@ namespace Schedule_Creator_V2
                 Messages.Display(saved
                     ? new Message($"Belay certification added from {startDate} - {endDate}", "Belay Cert Added")
                     : new Message("That staff member is no longer in the database.", "Staff Not Found"));
+                if (ReturnToStaff is { } close)
+                {
+                    close();
+                    return;
+                }
             }
             else
             {
@@ -110,6 +126,12 @@ namespace Schedule_Creator_V2
 
         public void CancelButton_Click(object sender, RoutedEventArgs e)
         {
+            if (ReturnToStaff is { } close)
+            {
+                close();
+                return;
+            }
+
             GetPageInputsAndLabels().ResetAll();
         }
 
@@ -123,6 +145,11 @@ namespace Schedule_Creator_V2
                 Messages.Display(removed
                     ? new Message("Belay certification removed", "Belay Cert Removed")
                     : new Message("That staff member is no longer in the database.", "Staff Not Found"));
+                if (ReturnToStaff is { } close)
+                {
+                    close();
+                    return;
+                }
 
             }
             else

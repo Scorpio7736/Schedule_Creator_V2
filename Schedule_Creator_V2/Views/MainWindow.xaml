@@ -364,32 +364,7 @@
             <MenuItem Header="Home"
                       Click="Home_Btn_Click"/>
 
-            <MenuItem Header="Staff Management">
-
-                <MenuItem Header="Staff Records">
-
-                    <MenuItem Header="Add Staff"
-                              Click="Add_Staff_Btn_Click"/>
-
-                    <MenuItem Header="Edit Staff"
-                              Click="Edit_Staff_Btn_Click"/>
-
-                    <MenuItem Header="Remove Staff"
-                              Click="Remove_Staff_Btn_Click"/>
-
-                </MenuItem>
-
-                <MenuItem Header="Qualifications">
-
-                    <MenuItem Header="Add Availability"
-                              Click="Add_Avail_Btn_Click"/>
-
-                    <MenuItem Header="Add Belay Certification"
-                              Click="Add_Belay_Cert_Btn_Click"/>
-
-                </MenuItem>
-
-            </MenuItem>
+            <MenuItem Header="Staff" Click="Staff_Lookup_Btn_Click"/>
 
             <MenuItem Header="Scheduling">
 
@@ -404,13 +379,8 @@
 
             </MenuItem>
 
-            <MenuItem Header="Insights">
-
-                <MenuItem Header="Staff Lookup"
-                          Click="Staff_Lookup_Btn_Click"/>
-
-                <MenuItem Header="Send Email"
-                          Click="Send_Email_Btn_Click"/>
+            <MenuItem Header="Send Email"
+                        Click="Send_Email_Btn_Click">
 
             </MenuItem>
 
@@ -668,13 +638,13 @@
                                     </Border>
 
                                     <TextBlock Margin="0,16,0,0"
-                                               Text="Staff Lookup"
+                                               Text="Staff"
                                                FontSize="17"
                                                FontWeight="SemiBold"
                                                Foreground="#1F2937"/>
 
                                     <TextBlock Margin="0,7,0,0"
-                                               Text="Find staff details, positions, and availability."
+                                               Text="View and manage staff profiles, availability, and certification."
                                                TextWrapping="Wrap"
                                                LineHeight="19"
                                                Foreground="#6B7280"/>
@@ -756,14 +726,8 @@
                                             Margin="0,0,0,8"
                                             HorizontalContentAlignment="Left"
                                             Padding="12,0"
-                                            Content="✎  Edit staff information"
-                                            Click="Edit_Staff_Btn_Click"/>
-
-                                    <Button Height="38"
-                                            HorizontalContentAlignment="Left"
-                                            Padding="12,0"
-                                            Content="◷  Add staff availability"
-                                            Click="Add_Avail_Btn_Click"/>
+                                            Content="Manage staff"
+                                            Click="Staff_Lookup_Btn_Click"/>
 
                                 </StackPanel>
 

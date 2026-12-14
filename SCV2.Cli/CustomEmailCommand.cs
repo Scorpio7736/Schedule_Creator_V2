@@ -17,6 +17,7 @@ internal static class CustomEmailCommand
     {
         bool json = options.Contains("--json");
         string filter;
+        AvailabilityRange? shift = null;
         try
         {
             if (options.Count(option => option == "--json") > 1)
@@ -24,11 +25,18 @@ internal static class CustomEmailCommand
                 throw new ArgumentException("Supply --json once.");
             }
 
-            filter = options.Where(option => option != "--json").ToArray() switch
+            var criteria = options.Where(option => option != "--json").ToArray();
+            if (criteria is ["--shift", var range])
+            {
+                shift = AvailabilityCommand.ParseRange(range);
+            }
+
+            filter = criteria switch
             {
                 ["--day", var day] => ParseAvailabilityFilter(day, allowNone: false),
                 ["--no-availability"] => NavigationProtocol.NoAvailability,
-                _ => throw new ArgumentException("Use --day <weekday> or --no-availability, optionally with --json.")
+                _ when shift is not null => shift.Day.ToString(),
+                _ => throw new ArgumentException("Use --day <weekday>, --shift Friday=14:45-18:15, or --no-availability, optionally with --json.")
             };
         }
         catch (ArgumentException ex)
@@ -41,16 +49,21 @@ internal static class CustomEmailCommand
         {
             StaffCommand.ConfigureDatabase();
             DayOfWeek? day = filter == NavigationProtocol.NoAvailability ? null : Enum.Parse<DayOfWeek>(filter);
-            var rows = ReadMatchingStaff(filter).Select(staff => new
+            var rows = ReadMatchingStaff(filter).Select(staff =>
             {
-                staffId = staff.id,
-                name = staff.displayName,
-                email = staff.email,
-                availableTimes = day is null ? [] : DatabaseRead.ReadAvailByID(staff.id)
-                    .Where(range => range.dayOfTheWeek == day)
-                    .OrderBy(range => range.startTime)
-                    .Select(range => FormattableString.Invariant($"{range.startTime:HH:mm}-{range.endTime:HH:mm}")).ToArray()
-            }).ToArray();
+                var ranges = day is null ? [] : DatabaseRead.ReadAvailByID(staff.id)
+                    .Where(range => range.dayOfTheWeek == day).OrderBy(range => range.startTime).ToArray();
+                return new
+                {
+                    staffId = staff.id,
+                    name = staff.displayName,
+                    email = staff.email,
+                    matchesShift = shift is null || ranges.Any(range => range.startTime <= shift.Start && range.endTime >= shift.End),
+                    availableTimes = ranges
+                        .Select(range => FormattableString.Invariant($"{range.startTime:HH:mm}-{range.endTime:HH:mm}")).ToArray()
+                };
+            }).Where(row => row.matchesShift)
+                .Select(row => new { row.staffId, row.name, row.email, row.availableTimes }).ToArray();
             if (json)
             {
                 Console.WriteLine(JsonSerializer.Serialize(rows));

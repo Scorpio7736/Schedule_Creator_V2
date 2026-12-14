@@ -16,7 +16,7 @@ internal static class PrivateCommandInput
             ["open", ("add-staff" or "edit-staff" or "remove-staff"
                 or "add-availability" or "add-belay-certification"), InputOption, ..] => 2,
             ["staff", ("add" or "edit" or "remove"), InputOption, ..] => 2,
-            ["availability", ("add-fresh" or "add-to" or "reset"), InputOption, ..] => 2,
+            ["availability", ("add-fresh" or "add-to" or "remove" or "reset"), InputOption, ..] => 2,
             ["belay", ("set" or "remove"), InputOption, ..] => 2,
             _ => 0
         };

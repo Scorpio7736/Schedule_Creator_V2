@@ -595,85 +595,20 @@
                                    FontWeight="SemiBold"
                                    Foreground="#1F2937"/>
 
-                        <TextBlock Margin="0,5,0,0"
-                                   MaxWidth="760"
-                                   Text="Select a staff member, then enter each day and time range when they are available to work."
-                                   FontSize="14"
-                                   LineHeight="21"
-                                   TextWrapping="Wrap"
-                                   Foreground="#66736D"/>
-
                     </StackPanel>
 
                 </Grid>
 
-                <!-- Staff selection -->
-                <Border Grid.Row="2"
-                        Style="{StaticResource CardStyle}">
-
-                    <Grid>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="30"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0">
-
-                            <TextBlock Text="Select Staff Member"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Foreground="#1F2937"/>
-
-                            <TextBlock x:Name="AvailabilityStatus"
-                                       Margin="0,4,0,12"
-                                       Text="Existing availability will load automatically after selecting a staff member."
-                                       FontSize="13"
-                                       TextWrapping="Wrap"
-                                       Foreground="#6B7280"/>
-
-                            <ComboBox x:Name="StaffComboBox"
-                                      MinWidth="300"
-                                      MaxWidth="520"
-                                      HorizontalAlignment="Left"
-                                      DisplayMemberPath="displayName"
-                                      SelectionChanged="FillGrid"/>
-
-                        </StackPanel>
-
-                        <Border Grid.Column="2"
-                                Padding="16,12"
-                                VerticalAlignment="Center"
-                                Background="#F4F8F6"
-                                BorderBrush="#D7E4DE"
-                                BorderThickness="1"
-                                CornerRadius="8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock VerticalAlignment="Center"
-                                           FontFamily="Segoe MDL2 Assets"
-                                           FontSize="17"
-                                           Foreground="#4C7565"
-                                           Text="&#xE946;"/>
-
-                                <TextBlock Margin="9,0,0,0"
-                                           MaxWidth="260"
-                                           VerticalAlignment="Center"
-                                           Text="Use separate rows when availability changes during the week."
-                                           FontSize="12"
-                                           LineHeight="17"
-                                           TextWrapping="Wrap"
-                                           Foreground="#52635C"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                    </Grid>
-
-                </Border>
+                <StackPanel x:Name="StaffPicker" Grid.Row="2" HorizontalAlignment="Left">
+                    <Label Content="Staff member" Target="{Binding ElementName=StaffComboBox}"
+                           Padding="0,0,0,5" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="StaffComboBox" MinWidth="280" MaxWidth="480"
+                              HorizontalAlignment="Left" DisplayMemberPath="displayName"
+                              SelectionChanged="FillGrid"/>
+                    <TextBlock x:Name="AvailabilityStatus" Margin="0,6,0,0"
+                               TextWrapping="Wrap" Foreground="#52635C"
+                               Text="Existing availability will load automatically after selecting a staff member."/>
+                </StackPanel>
 
                 <!-- Availability editor -->
                 <Border Grid.Row="4"

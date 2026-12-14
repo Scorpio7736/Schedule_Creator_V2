@@ -430,14 +430,6 @@
                                    FontWeight="SemiBold"
                                    Foreground="#1F2937"/>
 
-                        <TextBlock Margin="0,5,0,0"
-                                   MaxWidth="760"
-                                   Text="Add, update, or remove a staff member's belay certification information."
-                                   FontSize="14"
-                                   LineHeight="21"
-                                   TextWrapping="Wrap"
-                                   Foreground="#66736D"/>
-
                     </StackPanel>
 
                 </Grid>

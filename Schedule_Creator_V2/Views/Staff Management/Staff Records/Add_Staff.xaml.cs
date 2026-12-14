@@ -13,6 +13,7 @@ namespace Schedule_Creator_V2
     /// </summary>
     public partial class Add_Staff : Page
     {
+        internal Action? ReturnToStaff { get; set; }
         
         public Add_Staff()
         {
@@ -59,6 +60,12 @@ namespace Schedule_Creator_V2
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
+            if (ReturnToStaff is { } close)
+            {
+                close();
+                return;
+            }
+
             ((PageInputsAndLabels)GetInputsAndLabels()).ResetAll();
         }
 
@@ -81,6 +88,7 @@ namespace Schedule_Creator_V2
                 Messages.Display(new Message($"Staff member {firstName} {lastName} was added to the team!", "Staff Added!"));
 
                 inputsAndLabels.ResetInputs();
+                ReturnToStaff?.Invoke();
             }
             else
             {

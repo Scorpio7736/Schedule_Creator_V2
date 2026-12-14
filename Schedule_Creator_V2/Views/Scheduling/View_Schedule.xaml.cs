@@ -404,8 +404,6 @@ namespace Schedule_Creator_V2
         // DELETE SCHEDULE 
         // =========================================================
 
-        private bool _isDeletingSchedule = false;
-
         private void DeleteSelectedSchedule_Click(object sender, RoutedEventArgs e)
         {
             DeleteSelectedSchedule(name => DatabaseDelete.DeleteScheduleByName(name),
@@ -433,8 +431,6 @@ namespace Schedule_Creator_V2
                 return;
             }
 
-            _isDeletingSchedule = true;
-
             try
             {
                 deleteSchedule(selectedScheduleName);
@@ -451,10 +447,6 @@ namespace Schedule_Creator_V2
                     "Delete Schedule Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
-            }
-            finally
-            {
-                _isDeletingSchedule = false;
             }
         }
 

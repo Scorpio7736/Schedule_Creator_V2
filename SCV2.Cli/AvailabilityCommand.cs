@@ -20,7 +20,7 @@ internal static class AvailabilityCommand
         AvailabilityPrefill draft;
         try
         {
-            draft = Parse(action, options);
+            draft = Parse(action, options, allowRemove: true);
         }
         catch (ArgumentException ex)
         {
@@ -67,6 +67,7 @@ internal static class AvailabilityCommand
             {
                 "add-fresh" => $"Replacing all availability for staff ID {staffId} with {summary}",
                 "add-to" => $"Adding {summary} to availability for staff ID {staffId}",
+                "remove" => $"Removing {summary} from availability for staff ID {staffId}",
                 _ => $"Clearing all availability for staff ID {staffId}"
             };
 
@@ -76,6 +77,18 @@ internal static class AvailabilityCommand
             }
 
             var rows = ranges.Select(range => new Availability(staffId, range.Day, range.Start, range.End)).ToArray();
+            if (action == "remove")
+            {
+                if (!DatabaseAvailability.RemoveRange(rows[0]))
+                {
+                    Console.Error.WriteLine($"No exact availability range matched {summary} for staff ID {staffId}.");
+                    return 1;
+                }
+
+                Console.WriteLine($"Removed {summary} for staff ID {staffId}.");
+                return 0;
+            }
+
             if (!DatabaseAvailability.Save(staffId, clearExisting: action != "add-to", rows))
             {
                 Console.Error.WriteLine($"No staff member found with ID {staffId}.");
@@ -92,16 +105,23 @@ internal static class AvailabilityCommand
         }
     }
 
-    internal static AvailabilityPrefill Parse(string action, string[] options)
+    internal static AvailabilityPrefill Parse(string action, string[] options, bool allowRemove = false)
     {
-        if (action is not ("add-fresh" or "add-to" or "reset"))
+        if (action is not ("add-fresh" or "add-to" or "reset") && !(allowRemove && action == "remove"))
         {
-            throw new ArgumentException("Use add-fresh, add-to, or reset for availability.");
+            throw new ArgumentException(allowRemove
+                ? "Use add-fresh, add-to, remove, or reset for availability."
+                : "Use add-fresh, add-to, or reset for availability.");
         }
 
         var ranges = new List<AvailabilityRange>();
 
         var selection = StaffCommand.ParseSelection(options.Take(2).ToArray());
+        if (action == "remove" && options.Length != 4)
+        {
+            throw new ArgumentException("Availability remove requires exactly one --range such as Monday=09:00-12:00.");
+        }
+
         if ((action == "reset") != (options.Length == 2))
         {
             throw new ArgumentException(action == "reset"

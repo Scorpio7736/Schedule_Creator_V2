@@ -388,32 +388,11 @@ namespace Schedule_Creator_V2
             await OpenPageAsync(NavigationProtocol.ViewSchedule);
         }
 
-        private async void Add_Belay_Cert_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.AddBelayCertification);
-        }
-
-        private async void Remove_Staff_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.RemoveStaff);
-        }
-
         private async void Add_Staff_Btn_Click(
             object sender,
             RoutedEventArgs e)
         {
             await OpenPageAsync(NavigationProtocol.AddStaff);
-        }
-
-        private async void Add_Avail_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.AddAvailability);
         }
 
         private async void Add_Collection_Btn_Click(
@@ -430,11 +409,5 @@ namespace Schedule_Creator_V2
             await OpenPageAsync(NavigationProtocol.StaffLookup);
         }
 
-        private async void Edit_Staff_Btn_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            await OpenPageAsync(NavigationProtocol.EditStaff);
-        }
     }
 }

@@ -150,10 +150,11 @@ The second command cancels the removal. You can also use `staff remove --name "T
 ```powershell
 & $scv2 availability add-fresh --staff-id 27 --range Monday=09:00-12:00 --range Wednesday=13:00-16:00
 & $scv2 availability add-to --staff-id 27 --range Friday=10:00-14:00
+& $scv2 availability remove --staff-id 27 --range Friday=10:00-14:00
 & $scv2 availability reset --staff-id 27
 ```
 
-`add-fresh` replaces all saved ranges, `add-to` keeps them and adds new ranges, and `reset` clears them. You can use `--name "Test Testing"` in place of `--staff-id 27` if the display name is unique. Each command supports `Continue [Y/N]: ` or a final `--y` to proceed or `--n` to cancel.
+`add-fresh` replaces all saved ranges, `add-to` adds ranges, `remove` deletes one range that exactly matches the day and both times, and `reset` clears all ranges. You can use `--name "Test Testing"` in place of `--staff-id 27` if the display name is unique. Each command supports `Continue [Y/N]: ` or a final `--y` to proceed or `--n` to cancel.
 
 Use these commands to review the same changes in the app before selecting **Save Availability**:
 
@@ -249,10 +250,14 @@ To choose the folder and filename in Windows Save As, use `--save-dialog` in pla
 ### Look up a staff member
 
 Use `staff list` to browse staff IDs, names, positions, and email addresses. The
-optional `--name` filter matches part of a name.
+optional `--name` filter matches part of a name. Use `--search` to match names,
+email addresses, or positions. Combine it with `--belay active`, `expired`,
+`expiring-soon`, or `uncertified` to include certification expiration dates.
+`expiring-soon` includes certifications expiring today through 30 days from today.
 
 ```powershell
 & $scv2 staff list --name "Avery" --json
+& $scv2 staff list --search "Shift Lead" --belay expiring-soon
 ```
 
 ```powershell
@@ -285,8 +290,11 @@ Use `email recipients` to review matching names, email addresses, and saved time
 
 ```powershell
 & $scv2 email recipients --day Friday --json
+& $scv2 email recipients --shift Friday=14:45-18:15 --json
 & $scv2 email recipients --no-availability
 ```
+
+`--shift` matches staff with a saved range that covers the entire shift.
 
 ### Draft a custom email
 

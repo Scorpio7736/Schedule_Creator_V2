@@ -12,7 +12,7 @@ static async Task<int> RunCommandAsync(string[] args)
 {
     if (args.Length == 0 || args is ["--help"])
     {
-        Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove> | availability <add-fresh|add-to|reset>");
+        Console.WriteLine("Usage: SCV2 --help | pages | open <page> | staff <add|edit|remove|lookup|list> | availability <add-fresh|add-to|remove|reset>");
         Console.WriteLine("  SCV2 open add-staff [--first-name <name>] [--middle-name <name>] [--last-name <name>]");
         Console.WriteLine("                      [--position <position>] [--email <student-email>]");
         Console.WriteLine("  SCV2 open edit-staff --staff-id <id> [staff fields to prefill]");
@@ -38,10 +38,12 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 staff remove (--staff-id <id> | --name <display-name>) [--y|--n]");
         Console.WriteLine("  SCV2 staff lookup (--staff-id <id> | --name <display-name>) [--field <field> ...] [--json]");
         Console.WriteLine($"       Fields: {StaffCommand.LookupFields}");
-        Console.WriteLine("  SCV2 staff list [--name <text>] [--json]");
+        Console.WriteLine("  SCV2 staff list [--name <text>] [--search <name, email, or position>] [--json]");
+        Console.WriteLine("                  [--belay active|expired|expiring-soon|uncertified] (expiring soon: next 30 days)");
         Console.WriteLine("  SCV2 availability <add-fresh|add-to> (--staff-id <id> | --name <display-name>)");
         Console.WriteLine("                    --range Monday=09:00-12:00 [--range ...] [--y|--n]");
         Console.WriteLine("  SCV2 availability reset (--staff-id <id> | --name <display-name>) [--y|--n]");
+        Console.WriteLine("  SCV2 availability remove (--staff-id <id> | --name <display-name>) --range Monday=09:00-12:00 [--y|--n]");
         Console.WriteLine("  SCV2 belay set (--staff-id <id> | --name <display-name>)");
         Console.WriteLine("                 [--certified-on YYYY-MM-DD] [--expires-on YYYY-MM-DD] [--y|--n]");
         Console.WriteLine("  SCV2 belay remove (--staff-id <id> | --name <display-name>) [--y|--n]");
@@ -59,7 +61,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("       Or choose staff with --to-availability <weekday|none>.");
         Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");
         Console.WriteLine("       Opens unsent drafts in Outlook by default. Custom requires --subject and --body.");
-        Console.WriteLine("  SCV2 email recipients (--day <weekday> | --no-availability) [--json]");
+        Console.WriteLine("  SCV2 email recipients (--day <weekday> | --shift Friday=14:45-18:15 | --no-availability) [--json]");
         Console.WriteLine("  SCV2 email draft custom --to <display-name> --subject <text> --body <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email draft secret-santa-reminder --to <display-name> --event-time <text> --out <file.eml>");
         Console.WriteLine("  SCV2 email send <preset> --to-email <address> [preset options]");
