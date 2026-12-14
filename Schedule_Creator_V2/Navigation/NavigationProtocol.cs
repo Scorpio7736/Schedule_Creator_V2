@@ -82,6 +82,7 @@ internal static class NavigationProtocol
     internal const string ViewSchedulePrefix = ViewSchedule + " ";
     internal const string StaffLookup = "staff-lookup";
     internal const string StaffLookupPrefix = StaffLookup + " ";
+    internal const string StaffSearchPrefix = StaffLookupPrefix + "search ";
     internal const string AvailableStaffEmails = "available-staff-emails";
     internal const string AvailableStaffEmailsPrefix = AvailableStaffEmails + " ";
     internal const string NoAvailability = "No Availability";
@@ -97,12 +98,12 @@ internal static class NavigationProtocol
             [AddStaff] = "Add Staff",
             [EditStaff] = "Edit Staff",
             [RemoveStaff] = "Remove Staff",
-            [AddAvailability] = "Add Availability",
-            [AddBelayCertification] = "Add Belay Certification",
+            [AddAvailability] = "Staff Availability",
+            [AddBelayCertification] = "Belay Certification",
             [JobHours] = "Job Hours",
             [BuildSchedule] = "Build Schedule",
             [ViewSchedule] = "View Schedule",
-            [StaffLookup] = "Staff Lookup",
+            [StaffLookup] = "Staff",
             [AvailableStaffEmails] = "Available Staff Emails",
             [SendEmail] = "Send Email",
         };

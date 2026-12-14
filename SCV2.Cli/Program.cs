@@ -22,7 +22,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open job-hours [set --range Monday=09:00-17:00 | remove --day Monday | reset]");
         Console.WriteLine("  SCV2 open build-schedule [--name <name> | generate --name <name> [templates]]");
         Console.WriteLine("  SCV2 open view-schedule [--name <name>]");
-        Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
+        Console.WriteLine("  SCV2 open staff-lookup [--search <name, email, or position> | --name <display-name> | --staff-id <id>]");
         Console.WriteLine("  SCV2 open send-email [--day <weekday> | --no-availability]");
         Console.WriteLine("  SCV2 open send-email <preset> [preset options]");
         Console.WriteLine("       [--expand-all | --collapse-all] [--recipient-mode <staff|mass>] [--day <weekday> | --no-availability]");
@@ -261,8 +261,7 @@ static async Task<int> RunCommandAsync(string[] args)
                         + JsonSerializer.Serialize(ScheduleCommand.ParseViewName(options));
                     break;
                 case NavigationProtocol.StaffLookup:
-                    request = NavigationProtocol.StaffLookupPrefix
-                        + JsonSerializer.Serialize(StaffCommand.ParseSelection(options));
+                    request = StaffCommand.BuildDirectoryRequest(options);
                     break;
                 case NavigationProtocol.AvailableStaffEmails:
                 case NavigationProtocol.SendEmail when options[0] is "--day" or "--no-availability":

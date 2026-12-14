@@ -47,6 +47,7 @@ namespace Schedule_Creator_V2
             StaffComboBox.SelectionChanged -= FillGrid;
             StaffComboBox.SelectedItem = selected;
             StaffComboBox.SelectionChanged += FillGrid;
+            UpdateHeading(selected);
 
             if (draft.Action == "add-to")
             {
@@ -63,7 +64,9 @@ namespace Schedule_Creator_V2
         {
             AvailabilityStatus.Text = SelectionHint;
             AvailGrid.Items.Clear();
-            if (StaffComboBox.SelectedItem is not Staff staff)
+            var staff = StaffComboBox.SelectedItem as Staff;
+            UpdateHeading(staff);
+            if (staff is null)
             {
                 return;
             }
@@ -78,6 +81,9 @@ namespace Schedule_Creator_V2
                 MakeNewRow();
             }
         }
+
+        private void UpdateHeading(Staff? staff) =>
+            AvailabilityHeading.Text = staff is null ? "Staff Availability" : $"Edit Availability for {staff.displayName}";
 
         private void MakeNewRows(IEnumerable<Availability> availabilities)
         {

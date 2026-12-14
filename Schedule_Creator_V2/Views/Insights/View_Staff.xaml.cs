@@ -1,5 +1,5 @@
-using Schedule_Creator_V2.ExtensionMethods;
 using Schedule_Creator_V2.Models;
+using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 using System.Windows;
@@ -22,7 +22,7 @@ namespace Schedule_Creator_V2
         {
         }
 
-        internal View_Staff(RemoveStaffSelection? selection, bool loadDirectory = true)
+        internal View_Staff(RemoveStaffSelection? selection, bool loadDirectory = true, string? search = null)
         {
             InitializeComponent();
             if (!loadDirectory)
@@ -30,6 +30,7 @@ namespace Schedule_Creator_V2
                 return;
             }
 
+            StaffSearch.Text = search ?? string.Empty;
             var staff = LoadDirectory();
             if (selection is not null)
             {
@@ -53,11 +54,7 @@ namespace Schedule_Creator_V2
             if (StaffSelector?.ItemsSource is ListCollectionView view)
             {
                 string query = StaffSearch.Text.Trim();
-                view.Filter = item => item is Staff person
-                    && ($"{person.fName} {person.mName} {person.lName}".Replace("  ", " ")
-                            .Contains(query, StringComparison.OrdinalIgnoreCase)
-                        || person.email.Contains(query, StringComparison.OrdinalIgnoreCase)
-                        || person.position.GetDescription().Contains(query, StringComparison.OrdinalIgnoreCase));
+                view.Filter = item => item is Staff person && person.MatchesDirectorySearch(query);
                 StaffMatchStatus.Text = view.Count == 1 ? "1 staff member" : $"{view.Count} staff members";
                 EmptyHeading.Text = view.IsEmpty
                     ? (query.Length == 0 ? "No staff yet" : "No matching staff")
@@ -124,9 +121,6 @@ namespace Schedule_Creator_V2
 
             DirectoryView.Visibility = Visibility.Collapsed;
             EditorView.Visibility = Visibility.Visible;
-            EditingStaffName.Text = StaffSelector.SelectedItem is Staff person
-                ? person.displayName
-                : string.Empty;
             EditorHost.Content = new Frame
             {
                 NavigationUIVisibility = NavigationUIVisibility.Hidden,
@@ -192,7 +186,23 @@ namespace Schedule_Creator_V2
         {
             ProfileName.Text = string.Join(" ", new[] { staff.fName, staff.mName, staff.lName }
                 .Where(part => !string.IsNullOrWhiteSpace(part)));
-            ProfileRole.Text = staff.position.GetDescription();
+            ProfileRole.Text = staff.displayPosition;
+            ProfilePositionIcon.Text = staff.position switch
+            {
+                Positions.Program_Coordinator => "\uE787", // Calendar
+                Positions.Graduate_Assistant => "\uE7BE", // Education
+                Positions.Lead_Supervisor or Positions.Shift_Lead or Positions.Lead_Route_Setter => string.Empty,
+                Positions.Attendant => "\uE77B", // Contact
+                Positions.SUB => "\uE8AB", // Switch
+                _ => "\uE897" // Help
+            };
+            ProfilePositionOutline.Data = staff.position switch
+            {
+                Positions.Lead_Supervisor => (Geometry)Resources["ThreePersonIcon"],
+                Positions.Shift_Lead => (Geometry)Resources["TwoPersonIcon"],
+                Positions.Lead_Route_Setter => (Geometry)Resources["RouteSetterToolIcon"],
+                _ => null
+            };
             EmailText.Text = string.IsNullOrWhiteSpace(staff.email) ? "No email saved" : staff.email;
 
             bool expired = staff.isBelayCertified && staff.expiresOn is DateOnly expiry

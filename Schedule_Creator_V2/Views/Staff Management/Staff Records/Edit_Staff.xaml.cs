@@ -75,7 +75,9 @@ namespace Schedule_Creator_V2
 
         private void StaffSelected(object sender, EventArgs e)
         {
-            if (StaffSelector.SelectedItem is Staff selectedStaff)
+            var selectedStaff = StaffSelector.SelectedItem as Staff;
+            EditStaffHeading.Text = selectedStaff is null ? "Edit Staff Member" : $"Edit {selectedStaff.displayName}";
+            if (selectedStaff is not null)
             {
                 FirstNameBox.Text = selectedStaff.fName;
                 MiddleNameBox.Text = selectedStaff.mName;

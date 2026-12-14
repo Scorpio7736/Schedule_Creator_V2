@@ -1,4 +1,4 @@
-﻿<Page x:Class="Schedule_Creator_V2.Add_Avail"
+<Page x:Class="Schedule_Creator_V2.Add_Avail"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -21,30 +21,16 @@
                     Value="White"/>
 
             <Setter Property="BorderBrush"
-                    Value="#DDE5E1"/>
+                    Value="#D6E2DB"/>
 
             <Setter Property="BorderThickness"
                     Value="1"/>
 
             <Setter Property="CornerRadius"
-                    Value="12"/>
+                    Value="10"/>
 
             <Setter Property="Padding"
-                    Value="22"/>
-
-            <Setter Property="Effect">
-
-                <Setter.Value>
-
-                    <DropShadowEffect BlurRadius="14"
-                                      Direction="270"
-                                      ShadowDepth="3"
-                                      Opacity="0.08"
-                                      Color="#143D30"/>
-
-                </Setter.Value>
-
-            </Setter>
+                    Value="18"/>
 
         </Style>
 
@@ -544,6 +530,13 @@
 
         </Style>
 
+        <Style x:Key="AvailabilitySectionStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+            <Setter Property="Background" Value="#F8FBF9"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+        </Style>
+
     </Page.Resources>
 
     <Grid>
@@ -551,258 +544,205 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <Grid Margin="28"
-                  MaxWidth="1150"
-                  HorizontalAlignment="Stretch">
-
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="20"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="20"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <!-- Page heading -->
-                <Grid Grid.Row="0">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0"
-                            Width="54"
-                            Height="54"
-                            VerticalAlignment="Top"
-                            Background="#DDEFE7"
-                            CornerRadius="12">
-
-                        <TextBlock HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   FontSize="26"
-                                   Foreground="#0F5640"
-                                   Text="&#xE823;"/>
-
-                    </Border>
-
-                    <StackPanel Grid.Column="2">
-
-                        <TextBlock Text="Staff Availability"
-                                   FontSize="27"
-                                   FontWeight="SemiBold"
-                                   Foreground="#1F2937"/>
-
-                    </StackPanel>
-
-                </Grid>
-
-                <StackPanel x:Name="StaffPicker" Grid.Row="2" HorizontalAlignment="Left">
-                    <Label Content="Staff member" Target="{Binding ElementName=StaffComboBox}"
-                           Padding="0,0,0,5" FontWeight="SemiBold"/>
-                    <ComboBox x:Name="StaffComboBox" MinWidth="280" MaxWidth="480"
-                              HorizontalAlignment="Left" DisplayMemberPath="displayName"
-                              SelectionChanged="FillGrid"/>
-                    <TextBlock x:Name="AvailabilityStatus" Margin="0,6,0,0"
-                               TextWrapping="Wrap" Foreground="#52635C"
-                               Text="Existing availability will load automatically after selecting a staff member."/>
-                </StackPanel>
-
-                <!-- Availability editor -->
-                <Border Grid.Row="4"
-                        Style="{StaticResource CardStyle}">
-
+            <Border Margin="24,18,24,20" MaxWidth="1050" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <!-- Page heading -->
                     <Grid>
 
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="14"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="18"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                        <!-- Section heading -->
-                        <Grid Grid.Row="0">
+                        <Border Grid.Column="0"
+                                Width="54"
+                                Height="54"
+                                VerticalAlignment="Top"
+                                Background="#DDEFE7"
+                                CornerRadius="12">
 
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel>
-
-                                <TextBlock Text="Availability Entries"
-                                           FontSize="18"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1F2937"/>
-
-                                <TextBlock Margin="0,4,0,0"
-                                           Text="Times can be entered in 15-minute intervals."
-                                           FontSize="13"
-                                           Foreground="#6B7280"/>
-
-                            </StackPanel>
-
-                            <Border Grid.Column="1"
-                                    Padding="11,6"
-                                    VerticalAlignment="Center"
-                                    Background="#EAF2EE"
-                                    CornerRadius="6">
-
-                                <TextBlock FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="#315E4D"
-                                           Text="Weekly Availability"/>
-
-                            </Border>
-
-                        </Grid>
-
-                        <!-- DataGrid -->
-                        <Border Grid.Row="2"
-                                MinHeight="300"
-                                Background="White"
-                                BorderBrush="#DDE5E1"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                ClipToBounds="True">
-
-                            <DataGrid x:Name="AvailGrid">
-
-                                <DataGrid.Columns>
-
-                                    <DataGridTemplateColumn Width="1.35*"
-                                                            Header="Day of the Week">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding dayOfTheWeek}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="1.25*"
-                                                            Header="Start Time">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding startTimePicker}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="1.25*"
-                                                            Header="End Time">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <ContentControl HorizontalAlignment="Stretch"
-                                                                VerticalAlignment="Center"
-                                                                Content="{Binding endTimePicker}"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="110"
-                                                            Header="Add Row">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <Button Style="{StaticResource AddRowButtonStyle}"
-                                                        Click="MakeNewRow"
-                                                        Content="+ Add"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                    <DataGridTemplateColumn Width="110"
-                                                            Header="Remove">
-
-                                        <DataGridTemplateColumn.CellTemplate>
-
-                                            <DataTemplate>
-
-                                                <Button Style="{StaticResource RemoveRowButtonStyle}"
-                                                        Click="RemoveRow"
-                                                        Content="Remove"/>
-
-                                            </DataTemplate>
-
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                    </DataGridTemplateColumn>
-
-                                </DataGrid.Columns>
-
-                            </DataGrid>
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="26"
+                                       Foreground="#0F5640"
+                                       Text="&#xE823;"/>
 
                         </Border>
 
-                        <!-- Bottom actions -->
-                        <Grid Grid.Row="4">
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
 
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="AvailabilityHeading" Text="Staff Availability"
+                                       FontSize="27"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1F2937" TextWrapping="Wrap"/>
+                            <TextBlock Margin="0,4,0,0" FontSize="14" Foreground="#53685E" TextWrapping="Wrap"
+                                       Text="Set the days and times this staff member is available to work."/>
 
-                            <Button x:Name="Clear_All_Button"
-                                    Grid.Column="0"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource DangerButtonStyle}"
-                                    Click="Clear_Btn_Click"
-                                    Content="Clear All Saved"/>
-
-                            <StackPanel Grid.Column="1"
-                                        Orientation="Horizontal">
-
-                                <Button x:Name="Cancel_Btn"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="Cancel_Btn_Click"
-                                        Content="Reset"/>
-
-                                <Button x:Name="Save_Btn"
-                                        Margin="10,0,0,0"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Click="Save_Btn_Click"
-                                        Content="Save Availability"/>
-
-                            </StackPanel>
-
-                        </Grid>
+                        </StackPanel>
 
                     </Grid>
 
-                </Border>
+                    <Border x:Name="StaffPicker" Style="{StaticResource AvailabilitySectionStyle}">
+                        <StackPanel>
+                            <Label Content="Staff member" Target="{Binding ElementName=StaffComboBox}"
+                                   Padding="0,0,0,5" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="StaffComboBox" MinWidth="280" MaxWidth="480"
+                                      HorizontalAlignment="Left" DisplayMemberPath="displayName"
+                                      SelectionChanged="FillGrid"/>
+                            <TextBlock x:Name="AvailabilityStatus" Margin="0,6,0,0"
+                                       TextWrapping="Wrap" Foreground="#52635C"
+                                       Text="Existing availability will load automatically after selecting a staff member."/>
+                        </StackPanel>
+                    </Border>
 
-            </Grid>
+                    <Border Style="{StaticResource AvailabilitySectionStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Weekly Availability" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"/>
+                            <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#53685E"
+                                       Text="Times can be entered in 15-minute intervals." TextWrapping="Wrap"/>
+
+                            <!-- DataGrid -->
+                            <Border Margin="0,12,0,0"
+                                    MinHeight="300"
+                                    Background="White"
+                                    BorderBrush="#DDE5E1"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    ClipToBounds="True">
+
+                                <DataGrid x:Name="AvailGrid">
+
+                                    <DataGrid.Columns>
+
+                                        <DataGridTemplateColumn Width="1.35*"
+                                                                Header="Day of the Week">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding dayOfTheWeek}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="1.25*"
+                                                                Header="Start Time">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding startTimePicker}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="1.25*"
+                                                                Header="End Time">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <ContentControl HorizontalAlignment="Stretch"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{Binding endTimePicker}"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="110"
+                                                                Header="Add Row">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <Button Style="{StaticResource AddRowButtonStyle}"
+                                                            Click="MakeNewRow"
+                                                            Content="+ Add"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Width="110"
+                                                                Header="Remove">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+
+                                                <DataTemplate>
+
+                                                    <Button Style="{StaticResource RemoveRowButtonStyle}"
+                                                            Click="RemoveRow"
+                                                            Content="Remove"/>
+
+                                                </DataTemplate>
+
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                    </DataGrid.Columns>
+
+                                </DataGrid>
+
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bottom actions -->
+                    <Grid Margin="0,18,0,0">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="Clear_All_Button"
+                                Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Click="Clear_Btn_Click"
+                                Content="Clear All Saved"/>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal">
+
+                            <Button x:Name="Cancel_Btn"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Click="Cancel_Btn_Click"
+                                    Content="Reset"/>
+
+                            <Button x:Name="Save_Btn"
+                                    Margin="10,0,0,0"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="Save_Btn_Click"
+                                    Content="Save Availability"/>
+
+                        </StackPanel>
+
+                    </Grid>
+                </StackPanel>
+            </Border>
 
         </ScrollViewer>
 

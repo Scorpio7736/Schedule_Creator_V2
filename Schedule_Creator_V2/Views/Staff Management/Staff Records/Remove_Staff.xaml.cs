@@ -37,6 +37,14 @@ namespace Schedule_Creator_V2
                 _ => throw new KeyNotFoundException($"Multiple staff members match '{selection.Name}'. Use --staff-id.")
             };
             StaffSelector.IsEnabled = !lockStaff;
+            StaffPicker.Visibility = lockStaff ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void StaffSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            RemovalHeading.Text = StaffSelector.SelectedItem is Staff staff
+                ? $"Remove {staff.displayName}"
+                : "Remove Staff Member";
         }
 
         private PageInputsAndLabels GetInputsAndLabels()

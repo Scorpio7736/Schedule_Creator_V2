@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Models.Enums;
 using Schedule_Creator_V2.Models;
-using Schedule_Creator_V2.ExtensionMethods;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 
@@ -61,7 +60,7 @@ internal static class StaffCommand
             var today = DateOnly.FromDateTime(DateTime.Today);
             var rows = DatabaseRead.ReadStaff()
                 .Where(staff => name is null || staff.displayName.Contains(name, StringComparison.OrdinalIgnoreCase))
-                .Where(staff => query is null || MatchesStaffSearch(staff, query))
+                .Where(staff => query is null || staff.MatchesDirectorySearch(query))
                 .Where(staff => belay switch
                 {
                     "active" => staff.isBelayCertified && (staff.expiresOn is null || staff.expiresOn >= today),
@@ -75,7 +74,7 @@ internal static class StaffCommand
                 {
                     staffId = staff.id,
                     name = staff.displayName,
-                    position = staff.position.GetDescription(),
+                    position = staff.displayPosition,
                     email = staff.email,
                     staff.expiresOn
                 }).ToArray();
@@ -103,14 +102,6 @@ internal static class StaffCommand
             return 1;
         }
     }
-
-    private static bool MatchesStaffSearch(Staff staff, string query) =>
-        staff.displayName.Contains(query, StringComparison.OrdinalIgnoreCase)
-        || string.Join(" ", new[] { staff.fName, staff.mName, staff.lName }
-            .Where(part => !string.IsNullOrWhiteSpace(part))).Contains(query, StringComparison.OrdinalIgnoreCase)
-        || staff.email.Contains(query, StringComparison.OrdinalIgnoreCase)
-        || staff.position.GetDescription().Contains(query, StringComparison.OrdinalIgnoreCase)
-        || staff.position.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
 
     internal static int Lookup(string[] options)
     {
@@ -184,7 +175,7 @@ internal static class StaffCommand
                     firstName = staff.fName,
                     middleName = staff.mName,
                     lastName = staff.lName,
-                    position = staff.position.GetDescription(),
+                    position = staff.displayPosition,
                     email = staff.email,
                     belayCertified = staff.isBelayCertified,
                     staff.certifiedOn,
@@ -197,7 +188,7 @@ internal static class StaffCommand
             string name = string.Join(" ", new[] { staff.fName, staff.mName, staff.lName }
                 .Where(part => !string.IsNullOrWhiteSpace(part)));
             Console.WriteLine($"{name} (staff ID {staff.id})");
-            Console.WriteLine($"Position: {staff.position.GetDescription()}");
+            Console.WriteLine($"Position: {staff.displayPosition}");
             Console.WriteLine($"Email: {staff.email}");
             Console.WriteLine(staff.isBelayCertified ? "Belay: Certified" : "Belay: Not certified");
             if (staff.certifiedOn is DateOnly certifiedOn)
@@ -250,7 +241,7 @@ internal static class StaffCommand
                 "first-name" => ("firstName", staff.fName),
                 "middle-name" => ("middleName", staff.mName),
                 "last-name" => ("lastName", staff.lName),
-                "position" => ("position", staff.position.GetDescription()),
+                "position" => ("position", staff.displayPosition),
                 "email" => ("email", staff.email),
                 "belay-certified" => ("belayCertified", staff.isBelayCertified),
                 "certified-on" => ("certifiedOn", staff.certifiedOn),
@@ -465,6 +456,22 @@ internal static class StaffCommand
             Console.Error.WriteLine($"Could not complete staff removal. {ex.Message}");
             return 1;
         }
+    }
+
+    internal static string BuildDirectoryRequest(string[] options)
+    {
+        if (options.FirstOrDefault() == "--search")
+        {
+            if (options is not ["--search", var query] || string.IsNullOrWhiteSpace(query)
+                || query.StartsWith("--", StringComparison.Ordinal))
+            {
+                throw new ArgumentException("Use open staff-lookup --search <name, email, or position>.");
+            }
+
+            return NavigationProtocol.StaffSearchPrefix + JsonSerializer.Serialize(query.Trim());
+        }
+
+        return NavigationProtocol.StaffLookupPrefix + JsonSerializer.Serialize(ParseSelection(options));
     }
 
     internal static RemoveStaffSelection ParseSelection(string[] options)

@@ -1,4 +1,4 @@
-﻿<Page x:Class="Schedule_Creator_V2.Edit_Staff"
+<Page x:Class="Schedule_Creator_V2.Edit_Staff"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -12,7 +12,7 @@
 
     <Page.Resources>
 
-        <!-- Main cards -->
+        <!-- Form card -->
         <Style x:Key="CardStyle"
                TargetType="Border">
 
@@ -20,30 +20,16 @@
                     Value="White"/>
 
             <Setter Property="BorderBrush"
-                    Value="#DDE5E1"/>
+                    Value="#D6E2DB"/>
 
             <Setter Property="BorderThickness"
                     Value="1"/>
 
             <Setter Property="CornerRadius"
-                    Value="12"/>
+                    Value="10"/>
 
             <Setter Property="Padding"
-                    Value="24"/>
-
-            <Setter Property="Effect">
-
-                <Setter.Value>
-
-                    <DropShadowEffect BlurRadius="14"
-                                      Direction="270"
-                                      ShadowDepth="3"
-                                      Opacity="0.08"
-                                      Color="#143D30"/>
-
-                </Setter.Value>
-
-            </Setter>
+                    Value="18"/>
 
         </Style>
 
@@ -324,6 +310,13 @@
 
         </Style>
 
+        <Style x:Key="FormSectionStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+            <Setter Property="Background" Value="#F8FBF9"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+        </Style>
+
     </Page.Resources>
 
     <Grid>
@@ -331,356 +324,206 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <Grid Margin="28"
-                  MaxWidth="1050"
-                  HorizontalAlignment="Stretch">
+            <Border Margin="24,18,24,20" MaxWidth="1050" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <!-- Page heading -->
+                    <Grid>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="20"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="20"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                <!-- Page heading -->
-                <Grid Grid.Row="0">
+                        <Border Grid.Column="0"
+                                Width="54"
+                                Height="54"
+                                VerticalAlignment="Top"
+                                Background="#DDEFE7"
+                                CornerRadius="12">
 
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="26"
+                                       Foreground="#0F5640"
+                                       Text="&#xE70F;"/>
 
-                    <Border Grid.Column="0"
-                            Width="54"
-                            Height="54"
-                            VerticalAlignment="Top"
-                            Background="#DDEFE7"
-                            CornerRadius="12">
+                        </Border>
 
-                        <TextBlock HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   FontSize="26"
-                                   Foreground="#0F5640"
-                                   Text="&#xE70F;"/>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
 
-                    </Border>
+                            <TextBlock x:Name="EditStaffHeading" Text="Edit Staff Member"
+                                       FontSize="27"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1F2937"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Margin="0,4,0,0" FontSize="14" Foreground="#53685E"
+                                       Text="Update this staff member’s name, position, and email address."
+                                       TextWrapping="Wrap"/>
 
-                    <StackPanel Grid.Column="2">
+                        </StackPanel>
 
-                        <TextBlock Text="Edit Staff Member"
-                                   FontSize="27"
-                                   FontWeight="SemiBold"
-                                   Foreground="#1F2937"/>
+                    </Grid>
 
+                    <StackPanel x:Name="StaffPicker" Margin="0,20,0,0" HorizontalAlignment="Left">
+                        <Label x:Name="Staff_Member_Label" Content="Staff member"
+                               Target="{Binding ElementName=StaffSelector}"
+                               Style="{StaticResource FieldLabelStyle}"/>
+                        <ComboBox x:Name="StaffSelector" MinWidth="280" MaxWidth="480"
+                                  HorizontalAlignment="Left" DisplayMemberPath="displayName"
+                                  SelectionChanged="StaffSelected"/>
                     </StackPanel>
 
-                </Grid>
+                    <Border Style="{StaticResource FormSectionStyle}" Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Name" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"
+                                       Margin="0,0,0,12"/>
 
-                <StackPanel x:Name="StaffPicker" Grid.Row="2" HorizontalAlignment="Left">
-                    <Label x:Name="Staff_Member_Label" Content="Staff member"
-                           Target="{Binding ElementName=StaffSelector}"
-                           Style="{StaticResource FieldLabelStyle}"/>
-                    <ComboBox x:Name="StaffSelector" MinWidth="280" MaxWidth="480"
-                              HorizontalAlignment="Left" DisplayMemberPath="displayName"
-                              SelectionChanged="StaffSelected"/>
-                </StackPanel>
-                <!-- Main content -->
-                <Grid Grid.Row="4">
+                            <!-- First and middle names -->
+                            <Grid>
 
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*"/>
-                        <ColumnDefinition Width="20"/>
-                        <ColumnDefinition Width="1.1*"/>
-                    </Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
 
-                    <!-- Edit form -->
-                    <Border Grid.Column="0"
-                            Style="{StaticResource CardStyle}">
+                                <StackPanel Grid.Column="0">
 
-                        <Grid>
+                                    <Label x:Name="FirstNameLabel"
+                                           Style="{StaticResource FieldLabelStyle}"
+                                           Content="First Name"/>
 
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="22"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="22"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
+                                    <TextBox x:Name="FirstNameBox"/>
 
-                            <!-- Card heading -->
-                            <StackPanel Grid.Row="0">
+                                </StackPanel>
 
-                                <TextBlock Text="Staff Information"
-                                           FontSize="19"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1F2937"/>
+                                <StackPanel Grid.Column="2">
 
-                                <TextBlock Margin="0,5,0,0"
-                                           Text="Update the selected staff member's saved information."
-                                           FontSize="13"
-                                           TextWrapping="Wrap"
-                                           Foreground="#6B7280"/>
+                                    <Grid>
 
-                            </StackPanel>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
 
-                            <!-- Fields -->
-                            <Grid Grid.Row="2">
-
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="18"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="18"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="18"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <!-- First and middle names -->
-                                <Grid Grid.Row="0">
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="18"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0">
-
-                                        <Label x:Name="FirstNameLabel"
+                                        <Label x:Name="MiddleNameLabel"
+                                               Grid.Column="0"
                                                Style="{StaticResource FieldLabelStyle}"
-                                               Content="First Name"/>
+                                               Content="Middle Name"/>
 
-                                        <TextBox x:Name="FirstNameBox"/>
+                                        <Border Grid.Column="2"
+                                                Margin="0,1,0,7"
+                                                Padding="7,2"
+                                                VerticalAlignment="Center"
+                                                Background="#F0F3F1"
+                                                CornerRadius="4">
 
-                                    </StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#75817C"
+                                                       Text="OPTIONAL"/>
 
-                                    <StackPanel Grid.Column="2">
+                                        </Border>
 
-                                        <Grid>
+                                    </Grid>
 
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label x:Name="MiddleNameLabel"
-                                                   Grid.Column="0"
-                                                   Style="{StaticResource FieldLabelStyle}"
-                                                   Content="Middle Name"/>
-
-                                            <Border Grid.Column="2"
-                                                    Margin="0,1,0,7"
-                                                    Padding="7,2"
-                                                    VerticalAlignment="Center"
-                                                    Background="#F0F3F1"
-                                                    CornerRadius="4">
-
-                                                <TextBlock FontSize="10"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#75817C"
-                                                           Text="OPTIONAL"/>
-
-                                            </Border>
-
-                                        </Grid>
-
-                                        <TextBox x:Name="MiddleNameBox"/>
-
-                                    </StackPanel>
-
-                                </Grid>
-
-                                <!-- Last name -->
-                                <StackPanel Grid.Row="2">
-
-                                    <Label x:Name="LastNameLabel"
-                                           Style="{StaticResource FieldLabelStyle}"
-                                           Content="Last Name"/>
-
-                                    <TextBox x:Name="LastNameBox"/>
-
-                                </StackPanel>
-
-                                <!-- Job position -->
-                                <StackPanel Grid.Row="4">
-
-                                    <Label x:Name="Job_Position_Label"
-                                           Style="{StaticResource FieldLabelStyle}"
-                                           Content="Job Position"/>
-
-                                    <ComboBox x:Name="JobPositionComboBox"/>
-
-                                    <TextBlock Margin="1,6,0,0"
-                                               Text="Choose the staff member's current scheduling position."
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Foreground="#7A8680"/>
-
-                                </StackPanel>
-
-                                <!-- Email -->
-                                <StackPanel Grid.Row="6">
-
-                                    <Label x:Name="Staff_Email_Label"
-                                           Style="{StaticResource FieldLabelStyle}"
-                                           Content="Student Email"/>
-
-                                    <TextBox x:Name="StudentEmailBox"
-                                             ToolTip="Enter the staff member's university email address"/>
-
-                                    <TextBlock Margin="1,6,0,0"
-                                               Text="This address is used when generating staff email recipient lists."
-                                               FontSize="12"
-                                               LineHeight="17"
-                                               TextWrapping="Wrap"
-                                               Foreground="#7A8680"/>
+                                    <TextBox x:Name="MiddleNameBox"/>
 
                                 </StackPanel>
 
                             </Grid>
 
-                            <!-- Actions -->
-                            <StackPanel Grid.Row="4"
-                                        HorizontalAlignment="Right"
-                                        Orientation="Horizontal">
+                            <!-- Last name -->
+                            <StackPanel Margin="0,14,0,0">
 
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="cancelBtn_Click"
-                                        Content="Cancel"/>
+                                <Label x:Name="LastNameLabel"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Content="Last Name"/>
 
-                                <Button Margin="10,0,0,0"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Click="EditEmployee_Click">
+                                <TextBox x:Name="LastNameBox"/>
 
-                                    <StackPanel Orientation="Horizontal">
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
-                                        <TextBlock Margin="0,0,7,0"
-                                                   FontFamily="Segoe MDL2 Assets"
-                                                   FontSize="14"
-                                                   Text="&#xE74E;"/>
+                    <Border Style="{StaticResource FormSectionStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Position and email" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"
+                                       Margin="0,0,0,12"/>
 
-                                        <TextBlock Text="Save Changes"/>
+                            <!-- Job position -->
+                            <StackPanel>
 
-                                    </StackPanel>
+                                <Label x:Name="Job_Position_Label"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Content="Job Position"/>
 
-                                </Button>
+                                <ComboBox x:Name="JobPositionComboBox"/>
+
+                                <TextBlock Margin="1,6,0,0"
+                                           Text="Choose the staff member's current scheduling position."
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="#7A8680"/>
 
                             </StackPanel>
 
-                        </Grid>
+                            <!-- Email -->
+                            <StackPanel Margin="0,14,0,0">
 
-                    </Border>
+                                <Label x:Name="Staff_Email_Label"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Content="Student Email"/>
 
-                    <!-- Information panel -->
-                    <Border Grid.Column="2"
-                            Style="{StaticResource CardStyle}">
+                                <TextBox x:Name="StudentEmailBox"
+                                         ToolTip="Enter the staff member's university email address"/>
 
-                        <StackPanel>
+                                <TextBlock Margin="1,6,0,0"
+                                           Text="This address is used when generating staff email recipient lists."
+                                           FontSize="12"
+                                           LineHeight="17"
+                                           TextWrapping="Wrap"
+                                           Foreground="#7A8680"/>
 
-                            <Border Width="48"
-                                    Height="48"
-                                    HorizontalAlignment="Left"
-                                    Background="#E7F2ED"
-                                    CornerRadius="10">
-
-                                <TextBlock HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           FontFamily="Segoe MDL2 Assets"
-                                           FontSize="23"
-                                           Foreground="#0F5640"
-                                           Text="&#xE70F;"/>
-
-                            </Border>
-
-                            <TextBlock Margin="0,16,0,0"
-                                       Text="Editing Staff Records"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       Foreground="#1F2937"/>
-
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="Saving updates the existing staff record without changing the staff member's database ID."
-                                       FontSize="13"
-                                       LineHeight="20"
-                                       TextWrapping="Wrap"
-                                       Foreground="#66736D"/>
-
-                            <Border Margin="0,20,0,0"
-                                    Padding="14"
-                                    Background="#F5F8F6"
-                                    BorderBrush="#D9E4DF"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-
-                                <StackPanel>
-
-                                    <TextBlock Text="Required information"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               Foreground="#315E4D"/>
-
-                                    <TextBlock Margin="0,7,0,0"
-                                               Text="• Staff member selection"
-                                               FontSize="12"
-                                               Foreground="#52635C"/>
-
-                                    <TextBlock Margin="0,5,0,0"
-                                               Text="• First and last name"
-                                               FontSize="12"
-                                               Foreground="#52635C"/>
-
-                                    <TextBlock Margin="0,5,0,0"
-                                               Text="• Job position"
-                                               FontSize="12"
-                                               Foreground="#52635C"/>
-
-                                    <TextBlock Margin="0,5,0,0"
-                                               Text="• Student email"
-                                               FontSize="12"
-                                               Foreground="#52635C"/>
-
-                                </StackPanel>
-
-                            </Border>
-
-                            <Border Margin="0,16,0,0"
-                                    Padding="14"
-                                    Background="#EEF5FA"
-                                    BorderBrush="#C9DBE8"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-
-                                <StackPanel Orientation="Horizontal">
-
-                                    <TextBlock VerticalAlignment="Top"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="16"
-                                               Foreground="#426E89"
-                                               Text="&#xE946;"/>
-
-                                    <TextBlock Margin="9,0,0,0"
-                                               Text="Availability and certification records remain connected to the staff member after editing."
-                                               FontSize="12"
-                                               LineHeight="18"
-                                               TextWrapping="Wrap"
-                                               Foreground="#536D7D"/>
-
-                                </StackPanel>
-
-                            </Border>
-
+                            </StackPanel>
                         </StackPanel>
-
                     </Border>
 
-                </Grid>
+                    <TextBlock Margin="0,18,0,0" FontSize="12" Foreground="#53685E" TextWrapping="Wrap"
+                               Text="Saving keeps availability and certification records linked to this staff profile."/>
 
-            </Grid>
+                    <!-- Actions -->
+                    <StackPanel Margin="0,18,0,0"
+                                HorizontalAlignment="Right"
+                                Orientation="Horizontal">
+
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Click="cancelBtn_Click"
+                                Content="Cancel"/>
+
+                        <Button Margin="10,0,0,0"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="EditEmployee_Click">
+
+                            <StackPanel Orientation="Horizontal">
+
+                                <TextBlock Margin="0,0,7,0"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Text="&#xE74E;"/>
+
+                                <TextBlock Text="Save Changes"/>
+
+                            </StackPanel>
+
+                        </Button>
+
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
         </ScrollViewer>
 

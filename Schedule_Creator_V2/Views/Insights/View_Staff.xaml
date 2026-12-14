@@ -5,12 +5,35 @@
       Foreground="#20372E" PreviewKeyDown="StaffPage_PreviewKeyDown">
 
     <Page.Resources>
+        <GeometryGroup x:Key="TwoPersonIcon">
+            <EllipseGeometry Center="8,7" RadiusX="3.3" RadiusY="3.3"/>
+            <EllipseGeometry Center="18,7.8" RadiusX="2.7" RadiusY="2.7"/>
+            <PathGeometry Figures="M 1,20 V 18 C 1,15 4,13 8,13 C 12,13 15,15 15,18 V 20 M 17,13.5 C 21,13.5 24,15.3 24,18.3 V 20"/>
+        </GeometryGroup>
+        <GeometryGroup x:Key="ThreePersonIcon">
+            <EllipseGeometry Center="4.5,9" RadiusX="2.4" RadiusY="2.4"/>
+            <EllipseGeometry Center="13,6" RadiusX="3.2" RadiusY="3.2"/>
+            <EllipseGeometry Center="21.5,9" RadiusX="2.4" RadiusY="2.4"/>
+            <PathGeometry Figures="M 6,21 V 19 C 6,15 9,13 13,13 C 17,13 20,15 20,19 V 21 M 1,19 V 18 C 1,15.5 2.5,14 5,14 M 21,14 C 23.5,14 25,15.5 25,18 V 19"/>
+        </GeometryGroup>
+        <GeometryGroup x:Key="RouteSetterToolIcon">
+            <PathGeometry Figures="M 3,4 V 20 Q 3,22 5,22 H 10"/>
+            <PathGeometry Figures="M 10,8 C 11,4 16,2 20,3 C 23,4 25,7 24,10 L 22,14 C 21,17 18,19 15,18 C 12,17 9,15 9,12 C 9,10 10,10 10,8 Z"/>
+            <EllipseGeometry Center="17,10" RadiusX="2" RadiusY="2"/>
+        </GeometryGroup>
+
         <Style x:Key="StaffCard" TargetType="Border">
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#D6E2DB"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="18"/>
+        </Style>
+        <Style x:Key="StaffProfileSection" TargetType="Border" BasedOn="{StaticResource StaffCard}">
+            <Setter Property="Background" Value="#F8FBF9"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
         <Style x:Key="SectionHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="17"/>
@@ -23,152 +46,245 @@
         <Style x:Key="StaffAction" TargetType="Button">
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Background" Value="White"/>
             <Setter Property="Foreground" Value="#235942"/>
             <Setter Property="BorderBrush" Value="#B6CCBF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle">
+                <Setter.Value>
+                    <Style TargetType="Control">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Control">
+                                    <Border Margin="-2" CornerRadius="8"
+                                            BorderBrush="#315E4D" BorderThickness="1"/>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="6" SnapsToDevicePixels="True"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#EEF6F2"/>
+                    <Setter Property="BorderBrush" Value="#7D9F8E"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#DCEBE3"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.55"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StaffPrimaryAction" TargetType="Button" BasedOn="{StaticResource StaffAction}">
+            <Setter Property="Background" Value="#205B44"/>
+            <Setter Property="BorderBrush" Value="#205B44"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#194C38"/>
+                    <Setter Property="BorderBrush" Value="#194C38"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#123D2D"/>
+                    <Setter Property="BorderBrush" Value="#123D2D"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StaffDangerAction" TargetType="Button" BasedOn="{StaticResource StaffAction}">
+            <Setter Property="Foreground" Value="#9B3527"/>
+            <Setter Property="BorderBrush" Value="#E2BFB7"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FFF2EF"/>
+                    <Setter Property="BorderBrush" Value="#C88273"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#FAE0DA"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Page.Resources>
 
     <Grid>
-        <Grid x:Name="DirectoryView" Margin="24,18,24,20" MaxWidth="1360">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,0,14">
-                <Button DockPanel.Dock="Right" Content="New Staff" Click="NewStaff_Click"
-                        Style="{StaticResource StaffAction}" Background="#205B44" Foreground="White"
-                        BorderBrush="#205B44" VerticalAlignment="Center"/>
-                <TextBlock Text="Staff" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            </DockPanel>
+        <Border x:Name="DirectoryView" Margin="24,18,24,20" MaxWidth="1360"
+                Style="{StaticResource StaffCard}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,18">
+                    <Button DockPanel.Dock="Right" Content="New Staff" Click="NewStaff_Click"
+                            Style="{StaticResource StaffPrimaryAction}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="10"
+                            Margin="0,0,14,0" VerticalAlignment="Center" Background="#E4F1EB">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="23" Foreground="#315E4D"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE77B;"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Staff" FontSize="28" FontWeight="SemiBold"/>
+                        <TextBlock Margin="0,4,0,0" FontSize="14" Style="{StaticResource SecondaryText}"
+                                   Text="Search the staff directory and manage profiles, availability, and certifications."/>
+                    </StackPanel>
+                </DockPanel>
 
-            <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="265"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="265"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource StaffCard}" Padding="12">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <Label Content="_Search staff" Target="{Binding ElementName=StaffSearch}"
-                                   FontWeight="SemiBold" Padding="0" Margin="0,0,0,5"/>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Clear" Padding="7,3" Margin="5,0,0,0"
-                                        Click="ClearStaffSearch_Click" AutomationProperties.Name="Clear staff search"/>
-                                <TextBox x:Name="StaffSearch" Padding="7,5"
-                                         ToolTip="Search by name, email, or position (Ctrl+F)"
-                                         TextChanged="StaffSearch_TextChanged" KeyDown="StaffSearch_KeyDown"/>
-                            </DockPanel>
-                            <TextBlock x:Name="StaffMatchStatus" Margin="0,7,0,0"
+                    <Border Style="{StaticResource StaffCard}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Label Content="_Search staff" Target="{Binding ElementName=StaffSearch}"
+                                       FontWeight="SemiBold" Padding="0" Margin="0,0,0,5"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Clear" Padding="8,4" Margin="5,0,0,0"
+                                            Style="{StaticResource StaffAction}"
+                                            Click="ClearStaffSearch_Click" AutomationProperties.Name="Clear staff search"/>
+                                    <TextBox x:Name="StaffSearch" Padding="7,5"
+                                             ToolTip="Search by name, email, or position (Ctrl+F)"
+                                             TextChanged="StaffSearch_TextChanged" KeyDown="StaffSearch_KeyDown"/>
+                                </DockPanel>
+                                <TextBlock x:Name="StaffMatchStatus" Margin="0,7,0,0"
+                                           Style="{StaticResource SecondaryText}"/>
+                            </StackPanel>
+                            <ListBox x:Name="StaffSelector" BorderThickness="0"
+                                     AutomationProperties.Name="Staff results"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="StaffSelector_SelectionChanged">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="8,7"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding displayName}" FontSize="14" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding displayName}"/>
+                                            <TextBlock Text="{Binding displayPosition}" Foreground="#53685E" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding displayPosition}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <Border x:Name="ProfilePlaceholder" Grid.Column="2" Style="{StaticResource StaffCard}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="340">
+                            <TextBlock x:Name="EmptyHeading" Text="Select a staff member" TextAlignment="Center"
+                                       Style="{StaticResource SectionHeading}"/>
+                            <TextBlock x:Name="EmptyDescription" Margin="0,6,0,0" TextAlignment="Center"
+                                       Text="Choose a name to view their profile and manage their availability or certification."
                                        Style="{StaticResource SecondaryText}"/>
                         </StackPanel>
-                        <ListBox x:Name="StaffSelector" BorderThickness="0"
-                                 AutomationProperties.Name="Staff results"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 SelectionChanged="StaffSelector_SelectionChanged">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Padding" Value="8,7"/>
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
+                    </Border>
+
+                    <Border x:Name="StaffProfile" Grid.Column="2" Visibility="Collapsed"
+                            Style="{StaticResource StaffCard}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,6,0">
+                                <DockPanel Margin="0,0,0,16">
+                                    <Button DockPanel.Dock="Right" Content="Edit Profile" Click="EditProfile_Click"
+                                            Margin="12,0,0,0" VerticalAlignment="Top" Style="{StaticResource StaffAction}"/>
+                                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="10"
+                                            Margin="0,0,14,0" VerticalAlignment="Center" Background="#E4F1EB">
+                                        <Grid>
+                                            <TextBlock x:Name="ProfilePositionIcon" FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="23" Foreground="#315E4D"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Path x:Name="ProfilePositionOutline" Width="28" Height="24" Stretch="Uniform"
+                                                  Stroke="#315E4D" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding displayName}" FontSize="14" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding displayName}"/>
-                                        <TextBlock Text="{Binding email}" Foreground="#53685E" FontSize="12"
-                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding email}"/>
+                                        <TextBlock x:Name="ProfileName" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ProfileRole" Margin="0,3,0,0"
+                                                   Style="{StaticResource SecondaryText}"/>
+                                        <TextBlock x:Name="EmailText" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </DockPanel>
-                </Border>
-
-                <Border x:Name="ProfilePlaceholder" Grid.Column="2" Style="{StaticResource StaffCard}">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="340">
-                        <TextBlock x:Name="EmptyHeading" Text="Select a staff member" TextAlignment="Center"
-                                   Style="{StaticResource SectionHeading}"/>
-                        <TextBlock x:Name="EmptyDescription" Margin="0,6,0,0" TextAlignment="Center"
-                                   Text="Choose a name to view their profile and manage their availability or certification."
-                                   Style="{StaticResource SecondaryText}"/>
-                    </StackPanel>
-                </Border>
-
-                <ScrollViewer x:Name="StaffProfile" Grid.Column="2" Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="0,0,6,0">
-                        <Border Style="{StaticResource StaffCard}" Margin="0,0,0,10">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Edit Profile" Click="EditProfile_Click"
-                                        Margin="12,0,0,0" VerticalAlignment="Top" Style="{StaticResource StaffAction}"/>
-                                <StackPanel>
-                                    <TextBlock x:Name="ProfileName" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                    <TextBlock x:Name="ProfileRole" Margin="0,3,0,0"
-                                               Style="{StaticResource SecondaryText}"/>
-                                    <TextBlock x:Name="EmailText" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource StaffCard}" Margin="0,0,0,10">
-                            <StackPanel>
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Edit Availability" Click="Availability_Click"
-                                            Style="{StaticResource StaffAction}" Margin="12,0,0,0"/>
-                                    <TextBlock Text="Weekly Availability" VerticalAlignment="Center"
-                                               Style="{StaticResource SectionHeading}"/>
                                 </DockPanel>
 
-                                <TextBlock x:Name="NoAvailabilityText" Text="No availability saved." Margin="0,8,0,0"
-                                           Style="{StaticResource SecondaryText}"/>
-                                <ItemsControl x:Name="AvailabilityRows" Margin="0,6,0,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderThickness="0,1,0,0" BorderBrush="#E3ECE7" Padding="0,7">
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Left" Width="99" FontWeight="SemiBold"
-                                                               Text="{Binding day}"/>
-                                                    <TextBlock Text="{Binding availTimes}" TextWrapping="Wrap"/>
-                                                </DockPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Border Style="{StaticResource StaffProfileSection}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Edit Availability" Click="Availability_Click"
+                                                    Style="{StaticResource StaffAction}" Margin="12,0,0,0"/>
+                                            <TextBlock Text="Weekly Availability" VerticalAlignment="Center"
+                                                       Style="{StaticResource SectionHeading}"/>
+                                        </DockPanel>
+
+                                        <TextBlock x:Name="NoAvailabilityText" Text="No availability saved." Margin="0,8,0,0"
+                                                   Style="{StaticResource SecondaryText}"/>
+                                        <ItemsControl x:Name="AvailabilityRows" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderThickness="0,1,0,0" BorderBrush="#E3ECE7" Padding="0,7">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Left" Width="99" FontWeight="SemiBold"
+                                                                       Text="{Binding day}"/>
+                                                            <TextBlock Text="{Binding availTimes}" TextWrapping="Wrap"/>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource StaffProfileSection}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Manage Certification" Click="Certification_Click"
+                                                VerticalAlignment="Center" Margin="12,0,0,0" Style="{StaticResource StaffAction}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="Belay Certification" Style="{StaticResource SectionHeading}"/>
+                                            <TextBlock x:Name="IsCertText" Margin="0,4,0,0" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="CertDates" Margin="0,3,0,0" Style="{StaticResource SecondaryText}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <Button Content="Remove Staff Member" Click="RemoveStaff_Click" HorizontalAlignment="Left"
+                                        Style="{StaticResource StaffDangerAction}"/>
                             </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource StaffCard}" Margin="0,0,0,10">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Manage Certification" Click="Certification_Click"
-                                        VerticalAlignment="Center" Margin="12,0,0,0" Style="{StaticResource StaffAction}"/>
-                                <StackPanel>
-                                    <TextBlock Text="Belay Certification" Style="{StaticResource SectionHeading}"/>
-                                    <TextBlock x:Name="IsCertText" Margin="0,4,0,0" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="CertDates" Margin="0,3,0,0" Style="{StaticResource SecondaryText}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-
-                        <Button Content="Remove Staff Member" Click="RemoveStaff_Click" HorizontalAlignment="Left"
-                                Style="{StaticResource StaffAction}" Foreground="#9B3527" BorderBrush="#E2BFB7"/>
-                    </StackPanel>
-                </ScrollViewer>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
-        </Grid>
+        </Border>
 
         <DockPanel x:Name="EditorView" Visibility="Collapsed">
             <Border DockPanel.Dock="Top" Padding="24,10" Background="White"
                     BorderBrush="#D6E2DB" BorderThickness="0,0,0,1">
-                <DockPanel>
-                    <Button x:Name="BackToStaffButton" DockPanel.Dock="Left" Content="← Back to Staff"
-                            Click="BackToStaff_Click" Style="{StaticResource StaffAction}" Margin="0,0,12,0"/>
-                    <TextBlock x:Name="EditingStaffName" VerticalAlignment="Center"
-                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                </DockPanel>
+                <Button x:Name="BackToStaffButton" HorizontalAlignment="Left" Content="← Back to Staff"
+                        Click="BackToStaff_Click" Style="{StaticResource StaffAction}"/>
             </Border>
             <ContentControl x:Name="EditorHost" HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch"/>

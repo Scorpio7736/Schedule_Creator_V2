@@ -27,6 +27,7 @@ namespace Schedule_Creator_V2
                 var selected = profile.Resolve(staff);
                 StaffSelector.SelectedItem = selected;
                 StaffSelector.IsEnabled = false;
+                StaffPicker.Visibility = Visibility.Collapsed;
                 CertDatePicker.SelectedDate = selected.certifiedOn?.ToDateTime(TimeOnly.MinValue);
                 ExpireDatePicker.SelectedDate = selected.expiresOn?.ToDateTime(TimeOnly.MinValue);
                 return;
@@ -45,6 +46,13 @@ namespace Schedule_Creator_V2
                 ? "Review the dates, then select Save Certification."
                 : "Review the selected staff member, then select Remove Certification.";
             StaffSelector.SelectionChanged += (_, _) => CertificationStatus.Text = defaultStatus;
+        }
+
+        private void StaffSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            CertificationHeading.Text = StaffSelector.SelectedItem is Staff staff
+                ? $"Belay Certification for {staff.displayName}"
+                : "Belay Certification";
         }
 
         private PageInputsAndLabels GetPageInputsAndLabels()

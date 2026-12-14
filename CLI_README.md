@@ -15,6 +15,7 @@ Use this page-to-command map to find the current CLI entry point before changing
 | Home | Open the dashboard | `SCV2 open home` |
 | Home | List pages the CLI can open | `SCV2 pages` |
 | Staff | Open the directory | `SCV2 open staff-lookup` |
+| Staff | Open the directory with a search applied | `SCV2 open staff-lookup --search "Shift Lead"`. Matches names, email addresses, and positions. |
 | Staff | Search by name, email, or position | `SCV2 staff list --search "Shift Lead" --json` |
 | Staff | Search by partial name | `SCV2 staff list --name "Avery"` |
 | Staff | Filter by belay status | `SCV2 staff list --belay expiring-soon`. Also accepts `active`, `expired`, and `uncertified`. Expiring soon includes today through 30 days from today. |
@@ -26,6 +27,8 @@ Use this page-to-command map to find the current CLI entry point before changing
 | Edit Profile | Save selected changes | `SCV2 staff edit --staff-id 27 --email "avery@example.com"` |
 | Remove Staff | Open the confirmation workflow | `SCV2 open remove-staff --staff-id 27` or use `--name` |
 | Remove Staff | Remove a staff member | `SCV2 staff remove --staff-id 27` or use `--name` |
+
+The Staff directory shows each person’s position beneath their name. Their email address appears in the profile. With `open remove-staff`, select **Delete Staff Member** to start removal. The app asks for confirmation unless you previously chose **Don't ask again this session**.
 
 | Profile field | Add or Edit flag | Lookup field |
 |---|---|---|

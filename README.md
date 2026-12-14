@@ -141,7 +141,7 @@ The command shows the ID and proposed changes before asking `Continue [Y/N]: `. 
 & $scv2 staff remove --staff-id 26 --n
 ```
 
-The first command selects a staff member by their display name. You can also use `--staff-id`. The form leaves **I understand** unchecked for you to confirm.
+The first command opens **Remove Test Testing** for the matching staff member. You can also use `--staff-id`. Select **Delete Staff Member** to start removal. The app asks for confirmation unless you previously chose **Don't ask again this session**.
 
 The second command cancels the removal. You can also use `staff remove --name "Test Testing"` when the display name matches exactly one record. Omit `--n` for the `Continue [Y/N]: ` prompt, or replace it with `--y` to confirm without a prompt. Removal deletes the staff record and availability, and leaves their scheduled shifts unassigned.
 
@@ -258,6 +258,7 @@ email addresses, or positions. Combine it with `--belay active`, `expired`,
 ```powershell
 & $scv2 staff list --name "Avery" --json
 & $scv2 staff list --search "Shift Lead" --belay expiring-soon
+& $scv2 open staff-lookup --search "Shift Lead"
 ```
 
 ```powershell
