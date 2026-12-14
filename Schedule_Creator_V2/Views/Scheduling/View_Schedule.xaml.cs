@@ -6,6 +6,7 @@ using Schedule_Creator_V2.Services.Scheduling;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Navigation;
 
 namespace Schedule_Creator_V2
 {
@@ -17,6 +18,8 @@ namespace Schedule_Creator_V2
         private readonly Dictionary<int, string>
             _staffNameCache = new();
         private readonly Func<string, List<ScheduleRow>> _getSchedule;
+        private readonly Func<IReadOnlyList<string>> _getScheduleNames;
+        private Build_Schedule? _builder;
 
         public View_Schedule() : this(null)
         {
@@ -28,20 +31,89 @@ namespace Schedule_Creator_V2
         }
 
         internal View_Schedule(string? name, Func<IReadOnlyList<string>> getScheduleNames,
-            Func<string, List<ScheduleRow>> getSchedule)
+            Func<string, List<ScheduleRow>> getSchedule, bool loadSchedules = true)
         {
+            _getScheduleNames = getScheduleNames;
             _getSchedule = getSchedule;
             InitializeComponent();
-
-            var names = getScheduleNames();
-            ScheduleComboBox.ItemsSource = names;
-
             HideAllScheduleColumns();
-            if (name is not null)
+            if (loadSchedules)
+            {
+                LoadSavedSchedules(name);
+            }
+        }
+
+        internal static View_Schedule WithEditor(Page editor)
+        {
+            var schedules = new View_Schedule(null, ScheduleService.GetScheduleNames,
+                ScheduleService.GetSchedule, loadSchedules: false);
+            schedules.OpenEditor(editor);
+            return schedules;
+        }
+
+        private void LoadSavedSchedules(string? name, bool requireName = true)
+        {
+            var names = _getScheduleNames();
+            ScheduleComboBox.ItemsSource = names;
+            UpdateSavedScheduleStatus();
+            if (name is not null && (requireName || names.Contains(name, StringComparer.OrdinalIgnoreCase)))
             {
                 ScheduleComboBox.SelectedItem = ScheduleService.ResolveScheduleName(name, names);
             }
         }
+
+        private void UpdateSavedScheduleStatus()
+        {
+            SavedScheduleStatus.Text = ScheduleComboBox.Items.IsEmpty
+                ? "No saved schedules yet. Choose New Schedule to get started."
+                : "Choose a schedule to view its shifts.";
+        }
+
+        private void OpenEditor(Page editor)
+        {
+            _builder = editor as Build_Schedule;
+            if (_builder is not null)
+            {
+                _builder.ScheduleSaved = name => ShowSavedSchedules(name);
+            }
+
+            SavedSchedulesView.Visibility = Visibility.Collapsed;
+            ScheduleEditorView.Visibility = Visibility.Visible;
+            ScheduleEditorHost.Content = new Frame
+            {
+                JournalOwnership = JournalOwnership.OwnsJournal,
+                NavigationUIVisibility = NavigationUIVisibility.Hidden,
+                Content = editor
+            };
+            BackToSchedulesButton.Focus();
+        }
+
+        private void ShowSavedSchedules(string? name)
+        {
+            LoadSavedSchedules(name, requireName: false);
+            ScheduleEditorHost.Content = null;
+            _builder = null;
+            ScheduleEditorView.Visibility = Visibility.Collapsed;
+            SavedSchedulesView.Visibility = Visibility.Visible;
+            ScheduleComboBox.Focus();
+        }
+
+        private void BackToSchedules_Click(object sender, RoutedEventArgs e)
+        {
+            if (_builder is { HasDraft: true } && MessageBox.Show(
+                "Discard the unsaved schedule and return to saved schedules?",
+                "Discard Schedule Draft", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            ShowSavedSchedules(ScheduleComboBox.SelectedItem as string);
+        }
+
+        private void NewSchedule_Click(object sender, RoutedEventArgs e) => OpenEditor(new Build_Schedule());
+
+        private void JobHours_Click(object sender, RoutedEventArgs e) => OpenEditor(new Add_Job_Settings());
 
         /// <summary>
         /// Hides all schedule columns.
@@ -120,6 +192,9 @@ namespace Schedule_Creator_V2
                 string.IsNullOrWhiteSpace(
                     scheduleName))
             {
+                DownloadScheduleImageButton.IsEnabled = false;
+                DeleteSelectedScheduleButton.IsEnabled = false;
+                UpdateSavedScheduleStatus();
                 ScheduleGrid.ItemsSource =
                     Array.Empty<ViewScheduleRow>();
 
@@ -129,6 +204,9 @@ namespace Schedule_Creator_V2
             }
 
             List<ScheduleRow> savedShifts = _getSchedule(scheduleName);
+            DownloadScheduleImageButton.IsEnabled = savedShifts.Count > 0;
+            DeleteSelectedScheduleButton.IsEnabled = true;
+            SavedScheduleStatus.Text = savedShifts.Count == 1 ? "1 shift" : $"{savedShifts.Count} shifts";
 
             if (savedShifts.Count == 0)
             {
@@ -439,6 +517,7 @@ namespace Schedule_Creator_V2
 
                 ScheduleGrid.SelectedItem = null;
                 ScheduleGrid.ItemsSource = null;
+                UpdateSavedScheduleStatus();
             }
             catch (Exception ex)
             {

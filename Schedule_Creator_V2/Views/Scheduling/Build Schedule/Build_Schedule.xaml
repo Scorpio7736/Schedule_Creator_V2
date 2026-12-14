@@ -831,14 +831,6 @@
                            FontWeight="SemiBold"
                            Foreground="#1F2937"/>
 
-                <TextBlock Margin="0,5,0,0"
-                           MaxWidth="850"
-                           Text="Assign a staff member and individual start and end time to every shift on each operating day."
-                           FontSize="14"
-                           LineHeight="21"
-                           TextWrapping="Wrap"
-                           Foreground="#66736D"/>
-
             </StackPanel>
 
         </Grid>

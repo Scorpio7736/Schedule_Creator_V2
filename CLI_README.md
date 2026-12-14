@@ -71,11 +71,17 @@ Use this page-to-command map to find the current CLI entry point before changing
 | Auto Generate Schedule | Open generated assignments for review | `SCV2 open build-schedule generate --name "Winter Week 1" --shift any-staff=14:45-18:15` |
 | Auto Generate Schedule | Generate and save | `SCV2 schedule generate --name "Winter Week 1" --shift any-staff=14:45-18:15` |
 | Build or Auto Generate | Preview without saving | Add `--dry-run` to `schedule create` or `schedule generate`. |
-| View Schedule | List saved schedules | `SCV2 schedule list` |
+| View Schedule | List saved schedules | `SCV2 schedule list` or `SCV2 schedule list --json` |
 | View Schedule | Select a saved schedule | `SCV2 open view-schedule --name "Winter Week 1"` or `SCV2 schedule view --name "Winter Week 1"` |
 | View Schedule | Export a PNG | `SCV2 schedule export --name "Winter Week 1" --out ".\winter.png"`. Use `--save-dialog` to choose the output path interactively. |
 | View Schedule | Delete a saved schedule | `SCV2 schedule delete --name "Winter Week 1"` |
-| View Schedule | Edit a saved shift, rename or copy a schedule, or read schedule JSON | No current CLI command or option. |
+| View Schedule | Read one schedule as JSON | `SCV2 schedule view --name "Winter Week 1" --json`. Returns the name and shifts with day, times, and staff ID and name. |
+| Saved schedule | Add or remove a shift | `SCV2 schedule edit --name "Winter Week 1" --add-shift Monday=14:45-18:15=27` or use `--remove-shift` with the exact saved shift. |
+| Saved schedule | Replace a shift assignment or change its time | `SCV2 schedule edit --name "Winter Week 1" --replace-shift Monday=14:45-18:15=27 Monday=15:00-18:15=42` |
+| Saved schedule | Copy to a new schedule | `SCV2 schedule copy --name "Winter Week 1" --new-name "Winter Week 2"` |
+| Saved schedule | Rename | `SCV2 schedule rename --name "Winter Week 1" --new-name "January Week 1"` |
+
+Edit operations run in argument order. To target an unassigned shift, use `=unassigned` in place of the staff ID. Removal or replacement requires a unique exact match. Use a final `--dry-run` with edit, copy, or rename to review the result before writing it.
 
 ## Send Email
 

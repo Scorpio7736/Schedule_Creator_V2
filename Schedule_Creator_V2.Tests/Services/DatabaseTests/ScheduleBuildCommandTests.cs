@@ -15,6 +15,31 @@ namespace Schedule_Creator_V2.Tests.Services.Database;
 public sealed class ScheduleBuildCommandTests : IClassFixture<DatabaseCreateTestFixture>
 {
     [Fact]
+    public void EditsCopiesAndRenamesWithoutClobberingAStaleSchedule()
+    {
+        using var rollback = new TransactionScope();
+        string name = $"Edit-{Guid.NewGuid():N}";
+        string copy = $"Copy-{Guid.NewGuid():N}";
+        string renamed = $"Renamed-{Guid.NewGuid():N}";
+        var original = new ScheduleRow(DayOfWeek.Monday, null, new TimeOnly(14, 45), new TimeOnly(18, 15), name);
+        var edited = original with { startTime = new TimeOnly(15, 0) };
+        ScheduleService.SaveSchedule([original]);
+        ScheduleService.ChangeSchedule("edit", name, name, [original], [edited], []);
+        Assert.Equal(edited, Assert.Single(ScheduleService.GetSchedule(name)));
+
+        ScheduleService.ChangeSchedule("copy", name, copy, [edited], [edited], []);
+        Assert.Equal(edited with { scheduleName = copy }, Assert.Single(ScheduleService.GetSchedule(copy)));
+        Assert.Equal(edited, Assert.Single(ScheduleService.GetSchedule(name)));
+
+        ScheduleService.ChangeSchedule("rename", copy, renamed, [edited with { scheduleName = copy }], [], []);
+        Assert.Empty(ScheduleService.GetSchedule(copy));
+        Assert.Equal(edited with { scheduleName = renamed }, Assert.Single(ScheduleService.GetSchedule(renamed)));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ScheduleService.ChangeSchedule("edit", name, name, [original], [original], []));
+    }
+
+    [Fact]
     public void GeneratesFromTheConfiguredDatabaseAndSavesOnlyWhenRequested()
     {
         using var rollback = new TransactionScope();

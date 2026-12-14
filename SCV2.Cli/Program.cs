@@ -53,7 +53,11 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 job-hours reset [--y|--n]");
         Console.WriteLine("  SCV2 schedule generate --name <name> [--shift any-staff=14:45-18:15] [--exclude-staff-id <id>] [--dry-run|--y|--n]");
         Console.WriteLine("  SCV2 schedule create --name <name> --shift Monday=14:45-18:15=27 [--shift ...] [--dry-run|--y|--n]");
-        Console.WriteLine("  SCV2 schedule list | schedule view --name <name>");
+        Console.WriteLine("  SCV2 schedule list [--json] | schedule view --name <name> [--json]");
+        Console.WriteLine("  SCV2 schedule edit --name <name> [--add-shift <shift>] [--remove-shift <shift>]");
+        Console.WriteLine("                     [--replace-shift <old-shift> <new-shift>] [--dry-run|--y|--n]");
+        Console.WriteLine("       Shift format: Monday=14:45-18:15=27 or Monday=14:45-18:15=unassigned.");
+        Console.WriteLine("  SCV2 schedule <copy|rename> --name <existing-name> --new-name <new-name> [--dry-run|--y|--n]");
         Console.WriteLine("  SCV2 schedule delete --name <name> [--y|--n]");
         Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
         Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
@@ -153,6 +157,11 @@ static async Task<int> RunCommandAsync(string[] args)
     if (args is ["schedule", ("list" or "view") and var scheduleAction, .. var scheduleReadOptions])
     {
         return ScheduleCommand.Read(scheduleAction, scheduleReadOptions);
+    }
+
+    if (args is ["schedule", ("edit" or "copy" or "rename") and var changeAction, .. var changeOptions])
+    {
+        return ScheduleCommand.Change(changeAction, changeOptions);
     }
 
     if (args is ["schedule", "delete", .. var scheduleDeleteOptions])

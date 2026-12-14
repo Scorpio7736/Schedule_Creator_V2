@@ -19,6 +19,9 @@ namespace Schedule_Creator_V2
         private readonly ObservableCollection<BuildScheduleRow> _rows =
             new ObservableCollection<BuildScheduleRow>();
 
+        internal Action<string>? ScheduleSaved { get; set; }
+        internal bool HasDraft => _rows.Count > 0 || !string.IsNullOrWhiteSpace(ScheduleNameBox.Text);
+
         public Build_Schedule() : this(null)
         {
         }
@@ -162,6 +165,7 @@ namespace Schedule_Creator_V2
                     $"Schedule saved successfully with " +
                     $"{rowsToSave.Count} shift(s)!",
                     "Success"));
+            ScheduleSaved?.Invoke(scheduleName);
         }
 
         // =========================================================
