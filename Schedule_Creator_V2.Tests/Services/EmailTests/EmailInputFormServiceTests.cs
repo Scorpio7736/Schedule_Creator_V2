@@ -274,22 +274,11 @@ namespace Schedule_Creator_V2.Tests.Services.Email
 
                     // Assert
 
-                    List<TextBlock> textBlocks =
-                        FindDescendants<TextBlock>(
-                            container)
-                        .ToList();
-
-                    Assert.Contains(
-                        textBlocks,
-                        textBlock =>
-                            textBlock.Text ==
-                            "Email Details");
-
-                    Assert.Contains(
-                        textBlocks,
-                        textBlock =>
-                            textBlock.Text ==
-                            "Custom Body");
+                    var sections = FindDescendants<Expander>(container).ToList();
+                    Assert.Equal(new[] { "Email Details", "Custom Body" },
+                        sections.Select(section => Assert.IsType<TextBlock>(
+                            Assert.IsType<WrapPanel>(section.Header).Children[0]).Text));
+                    Assert.All(sections, section => Assert.True(section.IsExpanded));
                 });
         }
 
@@ -526,7 +515,7 @@ namespace Schedule_Creator_V2.Tests.Services.Email
 
                 var headings = container.Children.OfType<Border>()
                     .Select(group => Assert.IsType<TextBlock>(
-                        Assert.IsType<StackPanel>(group.Child).Children[0]).Text);
+                        Assert.IsType<WrapPanel>(Assert.IsType<Expander>(group.Child).Header).Children[0]).Text);
                 Assert.Equal(preset.inputs.Select(input => input.GetEmailTypeName()), headings);
                 Assert.DoesNotContain(preset.inputs, input => input is CustomAnnouncementsInputs);
                 Assert.Collection(preset.inputs.Skip(3),
@@ -535,16 +524,49 @@ namespace Schedule_Creator_V2.Tests.Services.Email
                     input => Assert.IsType<CustomSignatureInputs>(input),
                     input => Assert.IsType<CustomFooterInputs>(input));
 
-                var footerPanel = Assert.IsType<StackPanel>(
+                var footerSection = Assert.IsType<Expander>(
                     Assert.IsType<Border>(container.Children[container.Children.Count - 1]).Child);
+                var footerPanel = Assert.IsType<StackPanel>(footerSection.Content);
                 var logo = Assert.Single(FindDescendants<TextBox>(footerPanel), box => box.Text == "");
                 Assert.False(EmailValidationService.GetIsRequired(logo));
                 logo.Text = "https://example.com/logo.png";
                 logo.Clear();
+                footerSection.IsExpanded = false;
 
                 Assert.True(EmailValidationService.ValidateRequiredFields(container, out _));
                 EmailInputFormService.ApplyInputValues(container);
                 Assert.Equal(defaultLogo, footer.FooterLogoSource);
+            });
+        }
+
+        [Fact]
+        public void CollapsedInputSection_ValidatesAndAppliesItsFields()
+        {
+            RunOnSta(() =>
+            {
+                var email = CreateDetailsEmail("");
+                var container = new StackPanel();
+                EmailInputFormService.BuildEmailInputControls(container, email);
+
+                var section = Assert.Single(FindDescendants<Expander>(container));
+                var subject = Assert.Single(FindDescendants<TextBox>(section));
+                var header = Assert.IsType<WrapPanel>(section.Header);
+                var requiredFlag = Assert.Single(header.Children.OfType<Border>());
+                section.IsExpanded = false;
+                Assert.Equal(Visibility.Visible, requiredFlag.Visibility);
+
+                Assert.False(EmailValidationService.ValidateRequiredFields(container, out _));
+                Assert.True(section.IsExpanded);
+
+                subject.Text = "Updated subject";
+                section.IsExpanded = false;
+                Assert.Equal(Visibility.Collapsed, requiredFlag.Visibility);
+                Assert.True(EmailValidationService.ValidateRequiredFields(container, out _));
+                Assert.False(section.IsExpanded);
+                EmailInputFormService.ApplyInputValues(container);
+                Assert.Equal("Updated subject", Assert.Single(email.inputs.OfType<EmailDetailsInputs>()).Subject);
+                subject.Clear();
+                Assert.Equal(Visibility.Visible, requiredFlag.Visibility);
             });
         }
 

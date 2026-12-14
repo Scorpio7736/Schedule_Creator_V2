@@ -25,9 +25,13 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 open staff-lookup [--name <display-name> | --staff-id <id>]");
         Console.WriteLine("  SCV2 open send-email [--day <weekday> | --no-availability]");
         Console.WriteLine("  SCV2 open send-email <preset> [preset options]");
+        Console.WriteLine("       [--expand-all | --collapse-all] [--recipient-mode <staff|mass>] [--day <weekday> | --no-availability]");
+        Console.WriteLine("       Repeat --recipient <email> <first-name> to prefill Mass Email recipients.");
         Console.WriteLine("       Email presets: " + string.Join(", ", CustomEmailDraftService.TemplateAliases));
         Console.WriteLine("       [--recipient <email> <first-name> ...] [--subject <text>] [--body <text>]");
         Console.WriteLine("  SCV2 open send-email custom [--to <display-name>] [--subject <text>] [--body <text>]");
+        Console.WriteLine("       Custom theme for composer, draft, send, and mass: --theme <" +
+            string.Join("|", EmailThemeService.CustomThemes.Select(theme => theme.Key)) + ">");
         Console.WriteLine("  SCV2 open send-email interview-offer [--to-email <address>] [--job <title>] [--body <text>]");
         Console.WriteLine("  SCV2 open send-email announcements [--to <display-name>] [--subject <text>] [--announcement <text>]");
         Console.WriteLine("  SCV2 open send-email schedule-announcement [--schedule <saved-name>] [--start-date YYYY-MM-DD --end-date YYYY-MM-DD]");
@@ -60,7 +64,7 @@ static async Task<int> RunCommandAsync(string[] args)
         Console.WriteLine("  SCV2 schedule <copy|rename> --name <existing-name> --new-name <new-name> [--dry-run|--y|--n]");
         Console.WriteLine("  SCV2 schedule delete --name <name> [--y|--n]");
         Console.WriteLine("  SCV2 schedule export --name <name> [--out <file.png> | --save-dialog]");
-        Console.WriteLine("  SCV2 email mass <custom|interview-offer|position-offer|position-rejection>");
+        Console.WriteLine("  SCV2 email mass <preset> [preset options]");
         Console.WriteLine("       --recipient <email> <first-name> [--recipient <email> <first-name> ...]");
         Console.WriteLine("       Or choose staff with --to-availability <weekday|none>.");
         Console.WriteLine("       [--subject <text>] [--body <text>] [--out-dir <existing-folder>]");

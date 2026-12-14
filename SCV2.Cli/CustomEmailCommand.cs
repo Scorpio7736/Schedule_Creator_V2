@@ -4,6 +4,7 @@ using System.Net.Mail;
 using System.Text.Json;
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Models.Enums;
+using Schedule_Creator_V2.Models.Records;
 using Microsoft.Data.SqlClient;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
@@ -159,8 +160,7 @@ internal static class CustomEmailCommand
             }
 
             var (to, cc) = CustomEmailDraftService.ResolveRecipients(draft, roster);
-            var custom = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == draft.Template);
-            CustomEmailDraftService.Apply(custom, draft, roster);
+            var custom = BuildEmailType(draft, roster);
             string subject = EmailContentService.BuildSubject(custom);
             string html = EmailContentService.BuildHtmlBody(custom);
             if (launch == "--preview-only")
@@ -209,14 +209,8 @@ internal static class CustomEmailCommand
         int launchRequests = 0;
         try
         {
-            string template = options.FirstOrDefault() switch
-            {
-                "custom" => CustomEmailDraftService.TemplateName,
-                "interview-offer" => CustomEmailDraftService.InterviewOfferTemplate,
-                "position-offer" => "Position Offer",
-                "position-rejection" => "Position Rejection",
-                _ => throw new ArgumentException("Choose custom, interview-offer, position-offer, or position-rejection.")
-            };
+            string template = CustomEmailDraftService.GetTemplateName(options.FirstOrDefault() ?? "")
+                ?? throw new ArgumentException("Choose an email preset listed in SCV2 --help.");
 
             for (int index = 1; index < options.Length;)
             {
@@ -320,8 +314,14 @@ internal static class CustomEmailCommand
                 }
             }
 
-            var email = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == template);
-            CustomEmailDraftService.Apply(email, draft with { Template = template });
+            List<Staff>? roster = null;
+            if (draft.Schedule?.Name is not null || draft.TowerBallScores is { Length: > 0 })
+            {
+                StaffCommand.ConfigureDatabase();
+                roster = EmailStaffService.LoadStaff();
+            }
+
+            var email = BuildEmailType(draft, roster);
             string subject = EmailContentService.BuildSubject(email);
             var body = email.inputs.OfType<Schedule_Creator_V2.Models.Records.CustomBodyInputs>().Single();
             int bodyIndex = email.inputs.IndexOf(body);
@@ -371,6 +371,15 @@ internal static class CustomEmailCommand
         }
     }
 
+    private static EmailType BuildEmailType(CustomEmailDraft draft, IEnumerable<Staff>? roster)
+    {
+        var template = EmailTypeService.CreateEmailTypes().Single(type => type.displayName == draft.Template);
+        var email = CustomEmailDraftService.Apply(template, draft, roster);
+        return EmailThemeService.FindCustomTheme(draft.Theme) is { } theme
+            ? email with { templateFileName = theme.TemplateFileName }
+            : email;
+    }
+
     internal static (CustomEmailDraft Draft, string? Output) Parse(string template, string[] options, bool export = false,
         string? launch = null, bool mass = false, bool allowGuiRecipients = false) =>
         Parse(template, options, out _, export, launch, mass, allowGuiRecipients, allowAvailability: false);
@@ -393,28 +402,70 @@ internal static class CustomEmailCommand
         var ccAddresses = new List<string>();
         var massRecipients = new List<MassEmailRecipientPrefill>();
         var scores = new List<TowerBallScoreDraft>();
-        for (int i = 0; i < options.Length; i += 2)
+        bool? expandSections = null;
+        bool? openInMassMode = null;
+        string? availabilityFilter = null;
+        for (int i = 0; i < options.Length;)
         {
-            string option = options[i];
+            string option = options[i++];
+            if (allowGuiRecipients && option is ("--expand-all" or "--collapse-all"))
+            {
+                if (expandSections.HasValue)
+                {
+                    throw new ArgumentException("Supply --expand-all or --collapse-all once.");
+                }
+
+                expandSections = option == "--expand-all";
+                continue;
+            }
+
+            if (allowGuiRecipients && option == "--no-availability")
+            {
+                if (availabilityFilter is not null)
+                {
+                    throw new ArgumentException("Choose one composer availability filter.");
+                }
+
+                availabilityFilter = NavigationProtocol.NoAvailability;
+                continue;
+            }
+
             if (option == "--headerimg")
             {
                 option = "--header-image";
             }
-            if (i + 1 >= options.Length || string.IsNullOrWhiteSpace(options[i + 1]))
+            if (i >= options.Length || string.IsNullOrWhiteSpace(options[i]))
             {
                 throw new ArgumentException($"Expected a value for '{option}'.");
             }
 
-            string value = options[i + 1];
-            if (option == "--recipient" && allowGuiRecipients)
+            string value = options[i++];
+            if (allowGuiRecipients && option == "--recipient-mode")
             {
-                if (i + 2 >= options.Length || options[i + 2].StartsWith("--", StringComparison.Ordinal))
+                if (openInMassMode.HasValue || value is not ("staff" or "mass"))
+                {
+                    throw new ArgumentException("Supply --recipient-mode staff or --recipient-mode mass once.");
+                }
+
+                openInMassMode = value == "mass";
+            }
+            else if (allowGuiRecipients && option == "--day")
+            {
+                if (availabilityFilter is not null)
+                {
+                    throw new ArgumentException("Choose one composer availability filter.");
+                }
+
+                availabilityFilter = ParseAvailabilityFilter(value, allowNone: false);
+            }
+            else if (option == "--recipient" && allowGuiRecipients)
+            {
+                if (i >= options.Length || options[i].StartsWith("--", StringComparison.Ordinal))
                 {
                     throw new ArgumentException("Use --recipient <email> <first-name>.");
                 }
 
-                massRecipients.Add(new MassEmailRecipientPrefill(value.Trim(), options[i + 2].Trim()));
-                i++;
+                massRecipients.Add(new MassEmailRecipientPrefill(value.Trim(), options[i++].Trim()));
             }
             else if (option == "--to-availability" && allowAvailability
                 && (export || launch is "send" or "--outlook" or "--outlook-draft"))
@@ -483,7 +534,7 @@ internal static class CustomEmailCommand
                     throw new ArgumentException($"Option '{option}' can only be supplied once.");
                 }
             }
-            else if ((option is not ("--subject" or "--body" or "--heading" or "--greeting")
+            else if ((option is not ("--subject" or "--body" or "--heading" or "--greeting" or "--theme")
                 && !(scheduleAnnouncement && option is ("--schedule" or "--start-date" or "--end-date"))
                 && !(template == CustomEmailDraftService.SecretSantaReminderTemplate && option == "--event-time")
                 && !(export && option == "--out")) || !fields.TryAdd(option, value))
@@ -520,6 +571,11 @@ internal static class CustomEmailCommand
             }
         }
 
+        if (openInMassMode == false && massRecipients.Count > 0)
+        {
+            throw new ArgumentException("Use --recipient-mode mass with --recipient.");
+        }
+
         var selectedSections = sections.Select(section => new CustomEmailSectionDraft(section,
             CustomEmailSections.Fields[section].Where(sectionInputs.ContainsKey)
                 .ToDictionary(flag => flag, flag => sectionInputs[flag].ToArray()))).ToArray();
@@ -529,7 +585,9 @@ internal static class CustomEmailCommand
             template, jobs.ToArray(), toAddresses.ToArray(), ccAddresses.ToArray(), schedule,
             OpenPreview: launch == "--preview", MassRecipients: massRecipients.Count > 0 ? massRecipients.ToArray() : null,
             TowerBallScores: scores.Count > 0 ? scores.ToArray() : null,
-            SecretSantaEventTime: fields.GetValueOrDefault("--event-time")?.Trim());
+            SecretSantaEventTime: fields.GetValueOrDefault("--event-time")?.Trim(),
+            OpenInMassMode: openInMassMode == true, ExpandSections: expandSections, AvailabilityFilter: availabilityFilter,
+            Theme: fields.GetValueOrDefault("--theme")?.Trim());
         CustomEmailDraftService.Validate(draft, requireComplete: export || launch is not null,
             requireRecipient: availability is null && !mass && (export || launch is "--outlook" or "--outlook-draft" or "send"),
             allowDirectAddresses: launch == "send");

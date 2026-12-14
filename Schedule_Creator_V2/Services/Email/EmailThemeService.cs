@@ -1,7 +1,9 @@
 ﻿
 using Schedule_Creator_V2.Models.Records;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Schedule_Creator_V2.Services.Email
@@ -9,6 +11,21 @@ namespace Schedule_Creator_V2.Services.Email
     public static class EmailThemeService
     {
         internal const string ChristmasTemplateFile = "XMas_Email_Template.html";
+        private const string LetsGlowTemplateFile = "Lets_Glow_Email_Template.html";
+        private const string TowerOfPowerTemplateFile = "Tower_of_Power_Email_Template.html";
+
+        internal sealed record ThemeOption(string Key, string Name, string TemplateFileName);
+
+        internal static IReadOnlyList<ThemeOption> CustomThemes { get; } =
+        [
+            new("default", "Default", "Email.html"),
+            new("lets-glow", "Let's Glow", LetsGlowTemplateFile),
+            new("tower-of-power", "Tower of Power", TowerOfPowerTemplateFile),
+            new("christmas", "Christmas", ChristmasTemplateFile)
+        ];
+
+        internal static ThemeOption? FindCustomTheme(string? key) =>
+            CustomThemes.FirstOrDefault(theme => theme.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
         private const string StyleMarker =
             "{{EMAIL_STYLES}}";
@@ -43,14 +60,14 @@ namespace Schedule_Creator_V2.Services.Email
                 emailType.templateFileName ?? "";
 
             if (templateName.Equals(
-                "Lets_Glow_Email_Template.html",
+                LetsGlowTemplateFile,
                 StringComparison.OrdinalIgnoreCase))
             {
                 return "LetsGlowStyles.css";
             }
 
             if (templateName.Equals(
-                "Tower_of_Power_Email_Template.html",
+                TowerOfPowerTemplateFile,
                 StringComparison.OrdinalIgnoreCase))
             {
                 return "TowerOfPowerStyles.css";

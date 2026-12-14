@@ -70,6 +70,20 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("Unknown email draft preset.");
         }
 
+        if (draft.Theme is not null)
+        {
+            if (draft.Template != TemplateName)
+            {
+                throw new ArgumentException("--theme applies to the Custom preset.");
+            }
+
+            if (EmailThemeService.FindCustomTheme(draft.Theme) is null)
+            {
+                throw new ArgumentException("Choose a theme: " +
+                    string.Join(", ", EmailThemeService.CustomThemes.Select(theme => theme.Key)) + ".");
+            }
+        }
+
         bool interview = draft.Template == InterviewOfferTemplate;
         if ((interview || draft.Template is ("Position Offer" or "Position Rejection"))
             && draft.Sections is { Length: > 0 })
@@ -77,18 +91,22 @@ internal static class CustomEmailDraftService
             throw new ArgumentException("This hiring preset uses its built-in sections.");
         }
 
-        if (draft.MassRecipients is { Length: > 0 } massRecipients)
+        if (draft.AvailabilityFilter is { } filter && !NavigationProtocol.AvailableStaffEmailFilters.Contains(filter))
         {
-            if (draft.Template is not (TemplateName or InterviewOfferTemplate or "Position Offer" or "Position Rejection")
-                || draft.OpenPreview || draft.To.Length != 0 || draft.Cc.Length != 0
+            throw new ArgumentException("Invalid composer availability filter.");
+        }
+
+        if (draft.OpenInMassMode || draft.MassRecipients is { Length: > 0 })
+        {
+            if (draft.OpenPreview || draft.To.Length != 0 || draft.Cc.Length != 0
                 || draft.ToAddresses is { Length: > 0 } || draft.CcAddresses is { Length: > 0 }
                 || draft.Greeting is not null)
             {
-                throw new ArgumentException("Mass Email recipients require an eligible preset and supply their own addresses and greetings.");
+                throw new ArgumentException("Mass Email recipients supply their own addresses and greetings.");
             }
 
             var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var recipient in massRecipients)
+            foreach (var recipient in draft.MassRecipients ?? [])
             {
                 if (recipient is null || string.IsNullOrWhiteSpace(recipient.FirstName) || recipient.FirstName.Any(char.IsControl)
                     || string.IsNullOrWhiteSpace(recipient.Email) || recipient.Email.Any(char.IsControl)

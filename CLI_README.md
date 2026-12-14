@@ -91,14 +91,18 @@ Edit operations run in argument order. To target an unassigned shift, use `=unas
 |---|---|
 | Open the composer | `SCV2 open send-email` |
 | Select a preset | `SCV2 open send-email <preset>` |
+| Expand or collapse every Email Information section | `SCV2 open send-email <preset> --collapse-all` or `SCV2 open send-email <preset> --expand-all` |
+| Choose a recipient mode | `SCV2 open send-email <preset> --recipient-mode staff` or `SCV2 open send-email <preset> --recipient-mode mass` |
 | Filter composer recipients by weekday | `SCV2 open send-email --day Friday` |
+| Preselect a Custom theme | `SCV2 open send-email custom --theme lets-glow`. The same flag applies to `email draft custom`, `email send custom`, and `email mass custom`. |
+| Open a preset with a weekday filter | `SCV2 open send-email <preset> --day Thursday --collapse-all`. Hover over the Times cell to see any truncated ranges. |
 | Find staff with no saved availability | `SCV2 open send-email --no-availability` or `SCV2 email recipients --no-availability` |
 | List weekday matches | `SCV2 email recipients --day Friday --json` |
 | List people available for the entire shift | `SCV2 email recipients --shift Friday=14:45-18:15 --json`. One saved range must cover the whole shift. |
 | Add weekday or no-availability matches to To | `--to-availability Friday` or `--to-availability none` with terminal drafts, Outlook drafts, direct sends, and mass drafts. Exact-shift filtering is available through `email recipients`. |
 | Staff To and Cc | Use `--to "Avery Chen"` or `--to-id 27` for To and `--cc "Jordan Rivera"` or `--cc-id 42` for Cc. Repeat to add recipients. |
 | Direct To and Cc addresses | `--to-email "person@example.com"` and `--cc-email "person@example.com"` with `interview-offer` or direct `email send`. |
-| Personalized Mass Email recipients | Repeat `--recipient "person@example.com" Avery` with `SCV2 email mass <preset>` or with an eligible preset in `SCV2 open send-email`. Terminal mass drafts also accept `--to-availability`. |
+| Personalized Mass Email recipients | Repeat `--recipient "person@example.com" Avery` with `SCV2 email mass <preset>` or `SCV2 open send-email <preset>`. Terminal mass drafts also accept `--to-availability`. |
 | Select shown / Clear all | Composer controls. Terminal commands select recipients through flags. |
 | Subject, heading, greeting, and body | `--subject`, `--heading`, `--greeting`, `--body`. CLI body input is plain text. Rich-text editing is available in the app. |
 | Header | `--organization`, `--header-label`, `--header-subtitle`, `--header-image` |
@@ -115,7 +119,7 @@ The legacy `SCV2 open available-staff-emails` route still opens the combined com
 
 | Preset | Additional inputs |
 |---|---|
-| `custom` | Common message fields and optional sections. Terminal drafts require `--subject` and `--body`. |
+| `custom` | Common message fields, optional sections, and `--theme <default\|lets-glow\|tower-of-power\|christmas>`. Terminal drafts require `--subject` and `--body`. |
 | `interview-offer` | Repeat `--job "<job title>"`. Run `SCV2 --help` for the available titles. |
 | `position-offer`, `position-rejection` | Common message fields. Terminal personalized mass drafts support subject, body, and heading. The position description has no dedicated CLI flags. |
 | `welcome-to-the-climbing-tower-team` | Common message fields. |
@@ -136,7 +140,7 @@ The legacy `SCV2 open available-staff-emails` route still opens the combined com
 | Save an unsent local file | `SCV2 email draft <preset> <inputs> --out ".\draft.eml"` |
 | Open an unsent draft in Outlook | `SCV2 email draft <preset> <inputs> --outlook`. Windows opens the file in the default `.eml` app. |
 | Save directly to Outlook Drafts | `SCV2 email draft <preset> <inputs> --outlook-draft` |
-| Save separate personalized files | `SCV2 email mass <preset> <inputs> --out-dir "."`. Omit `--out-dir` to open unsent drafts in Outlook. Supports `custom`, `interview-offer`, `position-offer`, and `position-rejection`. |
+| Save separate personalized files | `SCV2 email mass <preset> <inputs> --out-dir "."`. Omit `--out-dir` to open unsent drafts in Outlook. All presets are supported and use their usual required inputs. |
 | Send directly | `SCV2 email send <preset> <inputs>` |
 
 Place `--preview`, `--preview-only`, `--outlook`, or `--outlook-draft` last.

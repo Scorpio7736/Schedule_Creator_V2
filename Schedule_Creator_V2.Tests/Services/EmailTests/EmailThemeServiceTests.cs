@@ -24,6 +24,25 @@ public sealed class EmailThemeServiceTests
         Assert.Equal(scheme, EmailThemeService.GetColorScheme(Email(template)));
     }
 
+    [Theory]
+    [InlineData("Default", "DefaultEmailStyles.css")]
+    [InlineData("Let's Glow", "LetsGlowStyles.css")]
+    [InlineData("Tower of Power", "TowerOfPowerStyles.css")]
+    [InlineData("Christmas", "XMasStyles.css")]
+    public void CustomThemeOptions_RenderTheSelectedStylesheetAndKeepTheMessage(string name, string stylesheet)
+    {
+        var theme = Assert.Single(EmailThemeService.CustomThemes, option => option.Name == name);
+        var email = new EmailType("Custom", [new CustomBodyInputs("Hello", "Keep this message")],
+            templateFileName: theme.TemplateFileName);
+        string css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+            "Models", "Objects", "Emails", "Styles", stylesheet));
+
+        string html = EmailContentService.BuildHtmlBody(email);
+
+        Assert.Contains(css, html);
+        Assert.Contains("Keep this message", html);
+    }
+
     [Fact]
     public void NullArguments_AreRejected()
     {

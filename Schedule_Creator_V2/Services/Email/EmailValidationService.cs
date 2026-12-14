@@ -88,7 +88,7 @@ namespace Schedule_Creator_V2.Services.Email
             out string errorMessage)
         {
             List<TextBox> textBoxes =
-                FindVisualChildren<TextBox>(
+                FindLogicalChildren<TextBox>(
                     container)
                 .ToList();
 
@@ -139,6 +139,16 @@ namespace Schedule_Creator_V2.Services.Email
                 return true;
             }
 
+            for (var parent = LogicalTreeHelper.GetParent(firstInvalidTextBox);
+                 parent is not null && parent != container;
+                 parent = LogicalTreeHelper.GetParent(parent))
+            {
+                if (parent is Expander section)
+                {
+                    section.IsExpanded = true;
+                }
+            }
+
             firstInvalidTextBox
                 .BringIntoView();
 
@@ -173,25 +183,12 @@ namespace Schedule_Creator_V2.Services.Email
         // =========================================================
 
         private static IEnumerable<T>
-            FindVisualChildren<T>(
+            FindLogicalChildren<T>(
                 DependencyObject parent)
             where T : DependencyObject
         {
-            int childCount =
-                VisualTreeHelper
-                    .GetChildrenCount(
-                        parent);
-
-            for (int index = 0;
-                 index < childCount;
-                 index++)
+            foreach (DependencyObject child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
             {
-                DependencyObject child =
-                    VisualTreeHelper
-                        .GetChild(
-                            parent,
-                            index);
-
                 if (child is T matchingChild)
                 {
                     yield return
@@ -199,7 +196,7 @@ namespace Schedule_Creator_V2.Services.Email
                 }
 
                 foreach (T descendant in
-                         FindVisualChildren<T>(
+                         FindLogicalChildren<T>(
                              child))
                 {
                     yield return

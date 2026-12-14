@@ -106,6 +106,7 @@ public sealed class EmailCommandTests
     [InlineData("interview-offer", "Interview Offer")]
     [InlineData("position-offer", "Position Offer")]
     [InlineData("position-rejection", "Position Rejection")]
+    [InlineData("announcements", "Announcements")]
     public void GuiPrefillPreservesTemplateContentAndRecipientPairs(string preset, string template)
     {
         Assert.Equal(template, CustomEmailDraftService.GetTemplateName(preset));
@@ -140,17 +141,55 @@ public sealed class EmailCommandTests
     }
 
     [Theory]
+    [InlineData("--expand-all", true)]
+    [InlineData("--collapse-all", false)]
+    public void GuiPrefillCarriesComposerSettings(string sectionOption, bool expanded)
+    {
+        var (draft, _) = CustomEmailCommand.Parse("Custom",
+            [sectionOption, "--recipient-mode", "mass", "--day", "thursday"], allowGuiRecipients: true);
+
+        var payload = JsonSerializer.Deserialize<CustomEmailDraft>(JsonSerializer.Serialize(draft))!;
+        Assert.Equal(expanded, payload.ExpandSections);
+        Assert.True(payload.OpenInMassMode);
+        Assert.Equal("Thursday", payload.AvailabilityFilter);
+        Assert.Null(payload.MassRecipients);
+    }
+
+    [Theory]
     [InlineData("Custom", "--recipient", "alex@example.invalid")]
     [InlineData("Custom", "--recipient", "invalid", "Alex")]
     [InlineData("Custom", "--recipient", "alex@example.invalid", " ")]
     [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--recipient", "ALEX@example.invalid", "Sam")]
     [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--to", "Alex Tester")]
     [InlineData("Custom", "--recipient", "alex@example.invalid", "Alex", "--greeting", "Hello all")]
-    [InlineData("Announcements", "--recipient", "alex@example.invalid", "Alex")]
-    [InlineData("(No Request) Welcome to the Climbing Tower Team", "--recipient", "alex@example.invalid", "Alex")]
+    [InlineData("Custom", "--recipient-mode", "staff", "--recipient", "alex@example.invalid", "Alex")]
+    [InlineData("Custom", "--recipient-mode", "mass", "--to", "Alex Tester")]
+    [InlineData("Custom", "--recipient-mode", "invalid")]
+    [InlineData("Custom", "--expand-all", "--collapse-all")]
+    [InlineData("Custom", "--day", "Thursday", "--no-availability")]
     public void GuiPrefillRejectsInvalidOrConflictingRecipients(string template, params string[] options)
     {
         Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse(template, options, allowGuiRecipients: true));
+    }
+
+    [Fact]
+    public void CustomThemeSurvivesComposerPayloadRoundTrip()
+    {
+        var (draft, _) = CustomEmailCommand.Parse("Custom", ["--theme", "lets-glow", "--collapse-all"],
+            allowGuiRecipients: true);
+
+        var payload = JsonSerializer.Deserialize<CustomEmailDraft>(JsonSerializer.Serialize(draft))!;
+        Assert.Equal("lets-glow", payload.Theme);
+        Assert.False(payload.ExpandSections);
+    }
+
+    [Theory]
+    [InlineData("Custom", "unknown")]
+    [InlineData("Announcements", "christmas")]
+    public void InvalidThemeOrPresetIsRejected(string template, string theme)
+    {
+        Assert.Throws<ArgumentException>(() => CustomEmailCommand.Parse(template, ["--theme", theme],
+            allowGuiRecipients: true));
     }
 
     [Fact]
@@ -165,6 +204,7 @@ public sealed class EmailCommandTests
     [InlineData("interview-offer")]
     [InlineData("position-offer")]
     [InlineData("position-rejection")]
+    [InlineData("welcome-to-the-climbing-tower-team")]
     public async Task MassDraftCommandWritesSeparatePersonalizedUnsentMessages(string preset)
     {
         using var output = new DraftOutput();
@@ -174,14 +214,14 @@ public sealed class EmailCommandTests
             "--recipient", "jordan@example.invalid", "Jordan"];
         if (preset == "custom")
         {
-            options = [..options, "--subject", "Custom batch test", "--body", "Sample body"];
+            options = [..options, "--subject", "Custom batch test", "--body", "Sample body", "--theme", "christmas"];
         }
 
         Assert.Equal(0, await CustomEmailCommand.OpenMassDraftsAsync(options));
 
         var messages = Directory.GetFiles(output.Path, "*.eml").Select(File.ReadAllText).ToArray();
         Assert.Equal(3, messages.Length);
-        AssertDraft(messages, "alex@example.invalid", "Alex");
+        AssertDraft(messages, "alex@example.invalid", "Alex", preset == "custom" ? "#9d263c" : null);
         AssertDraft(messages, "sam@example.invalid", "Sam");
         AssertDraft(messages, "jordan@example.invalid", "Jordan");
     }
@@ -203,7 +243,7 @@ public sealed class EmailCommandTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(output.Path));
     }
 
-    private static void AssertDraft(string[] messages, string address, string firstName)
+    private static void AssertDraft(string[] messages, string address, string firstName, string? themeColor = null)
     {
         string message = Assert.Single(messages.Where(item => item.Contains($"To: {address}\r\n", StringComparison.Ordinal)));
         Assert.StartsWith("X-Unsent: 1\r\n", message);
@@ -214,6 +254,10 @@ public sealed class EmailCommandTests
         Assert.True(htmlPart.Success, "Expected a base64 HTML MIME part.");
         string html = Encoding.UTF8.GetString(Convert.FromBase64String(htmlPart.Groups["body"].Value));
         Assert.Contains($"Hello {firstName},", html);
+        if (themeColor is not null)
+        {
+            Assert.Contains(themeColor, html);
+        }
     }
 
     private sealed class DraftOutput : IDisposable

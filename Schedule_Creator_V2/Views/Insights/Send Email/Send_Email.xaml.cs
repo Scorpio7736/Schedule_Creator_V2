@@ -10,6 +10,7 @@ using System.Net.Mail;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 
 namespace Schedule_Creator_V2
 {
@@ -26,19 +27,10 @@ namespace Schedule_Creator_V2
             public string FirstName { get; set; } = "";
         }
 
-        private bool IsMassEmail => RecipientModeSelector.Visibility == Visibility.Visible &&
-            RecipientModeSelector.SelectedIndex == 1;
+        private bool IsMassEmail => RecipientModeSelector.SelectedIndex == 1;
 
         private void UpdateRecipientMode()
         {
-            bool supportsMassEmail = currentEmailType?.displayName is
-                "Custom" or "Interview Offer" or "Position Offer" or "Position Rejection";
-            RecipientModeSelector.Visibility = supportsMassEmail ? Visibility.Visible : Visibility.Collapsed;
-            if (!supportsMassEmail)
-            {
-                RecipientModeSelector.SelectedIndex = 0;
-            }
-
             StaffRecipientActions.Visibility = IsMassEmail ? Visibility.Collapsed : Visibility.Visible;
             StaffListBox.Visibility = StaffRecipientActions.Visibility;
             MassRecipientPanel.Visibility = IsMassEmail ? Visibility.Visible : Visibility.Collapsed;
@@ -125,6 +117,10 @@ namespace Schedule_Creator_V2
             string? availabilityFilter = null)
         {
             InitializeComponent();
+            EmailThemeComboBox.ItemsSource = EmailThemeService.CustomThemes;
+            EmailThemeComboBox.SelectedItem = EmailThemeService.FindCustomTheme(draft?.Theme) ?? EmailThemeService.CustomThemes[0];
+            AddHandler(Expander.ExpandedEvent, new RoutedEventHandler(EmailSectionExpansionChanged));
+            AddHandler(Expander.CollapsedEvent, new RoutedEventHandler(EmailSectionExpansionChanged));
 
             RecipientSelections =
                 LoadStaffSafely()
@@ -170,7 +166,7 @@ namespace Schedule_Creator_V2
             }
 
             AvailabilityFilter.ItemsSource = new[] { "All staff" }.Concat(NavigationProtocol.AvailableStaffEmailFilters);
-            AvailabilityFilter.SelectedItem = availabilityFilter ?? "All staff";
+            AvailabilityFilter.SelectedItem = availabilityFilter ?? draft?.AvailabilityFilter ?? "All staff";
 
             EmailSectionManagerBorder.Visibility =
                 Visibility.Collapsed;
@@ -209,12 +205,16 @@ namespace Schedule_Creator_V2
                         MassRecipients.Add(new MassEmailRecipient { Email = recipient.Email, FirstName = recipient.FirstName });
                     }
 
-                    RecipientModeSelector.SelectedIndex = 1;
                 }
 
+                RecipientModeSelector.SelectedIndex = draft.OpenInMassMode || MassRecipients.Count > 0 ? 1 : 0;
                 EmailTypeComboBox.SelectedItem = currentEmailType;
                 UpdateRecipientMode();
                 RebuildEmailEditor();
+                if (draft.ExpandSections is bool expandSections)
+                {
+                    SetAllEmailSectionsExpanded(expandSections);
+                }
             }
         }
 
@@ -244,7 +244,6 @@ namespace Schedule_Creator_V2
             {
                 currentEmailType =
                     null;
-                UpdateRecipientMode();
 
                 EmailSectionManagerBorder.Visibility =
                     Visibility.Collapsed;
@@ -252,13 +251,13 @@ namespace Schedule_Creator_V2
                 EmailInputFormService
                     .ShowNoEmailTypeSelectedMessage(
                         EmailInputFieldsPanel);
+                RefreshEmailSectionAction();
 
                 return;
             }
 
             currentEmailType =
                 selectedEmailType;
-            UpdateRecipientMode();
 
             if (EmailSectionService
                     .CanEditSections(
@@ -277,6 +276,41 @@ namespace Schedule_Creator_V2
         // EMAIL EDITOR
         // =========================================================
 
+        private void ToggleEmailSections_Click(object sender, RoutedEventArgs e) =>
+            SetAllEmailSectionsExpanded(!GetEmailSections().Any(section => section.IsExpanded));
+
+        private void EmailSectionExpansionChanged(object sender, RoutedEventArgs e) =>
+            RefreshEmailSectionAction();
+
+        private void RefreshEmailSectionAction()
+        {
+            var sections = GetEmailSections().ToArray();
+            ToggleEmailSectionsButton.IsEnabled = sections.Length > 0;
+            ToggleEmailSectionsButton.Content = sections.Any(section => section.IsExpanded)
+                ? "Collapse all" : "Expand all";
+        }
+
+        private IEnumerable<Expander> GetEmailSections()
+        {
+            if (EmailSectionManagerBorder.Visibility == Visibility.Visible)
+            {
+                yield return EmailSectionManagerExpander;
+            }
+
+            foreach (var section in EmailInputFieldsPanel.Children.OfType<Border>().Select(card => card.Child).OfType<Expander>())
+            {
+                yield return section;
+            }
+        }
+
+        private void SetAllEmailSectionsExpanded(bool isExpanded)
+        {
+            foreach (var section in GetEmailSections())
+            {
+                section.IsExpanded = isExpanded;
+            }
+        }
+
         private void RebuildEmailEditor()
         {
             if (currentEmailType is null)
@@ -287,6 +321,7 @@ namespace Schedule_Creator_V2
                 EmailInputFormService
                     .ShowNoEmailTypeSelectedMessage(
                         EmailInputFieldsPanel);
+                RefreshEmailSectionAction();
 
                 return;
             }
@@ -310,6 +345,8 @@ namespace Schedule_Creator_V2
                 canEditSections
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+            EmailThemePanel.Visibility = currentEmailType.displayName == CustomEmailDraftService.TemplateName
+                ? Visibility.Visible : Visibility.Collapsed;
 
             if (canEditSections)
             {
@@ -329,6 +366,8 @@ namespace Schedule_Creator_V2
                 RemoveEmailSectionButton.IsEnabled =
                     false;
             }
+
+            RefreshEmailSectionAction();
         }
 
 
@@ -538,8 +577,26 @@ namespace Schedule_Creator_V2
                 shownRecipients = [];
             }
 
-            AvailableTimesColumn.Visibility = isDay ? Visibility.Visible : Visibility.Collapsed;
-            StaffListBox.ItemsSource = shownRecipients;
+            var availableTimesVisibility = isDay ? Visibility.Visible : Visibility.Collapsed;
+            bool columnChanged = AvailableTimesColumn.Visibility != availableTimesVisibility;
+            bool rowsChanged = StaffListBox.ItemsSource is not List<EmailRecipientSelection> displayedRecipients ||
+                !displayedRecipients.SequenceEqual(shownRecipients);
+
+            AvailableTimesColumn.Visibility = availableTimesVisibility;
+            if (rowsChanged)
+            {
+                StaffListBox.ItemsSource = shownRecipients;
+            }
+
+            if ((rowsChanged || columnChanged) && StaffListBox.IsVisible && SystemParameters.ClientAreaAnimation)
+            {
+                StaffListBox.BeginAnimation(OpacityProperty, new DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(180))
+                {
+                    DecelerationRatio = 0.6,
+                    FillBehavior = FillBehavior.Stop
+                });
+            }
+
             UpdateRecipientSummary();
         }
 
@@ -550,29 +607,21 @@ namespace Schedule_Creator_V2
             string matches = availabilityLoadFailed ? "Availability couldn’t be loaded." : $"{shownRecipients.Count} shown.";
             string outsideFilter = shownSelected < selected ? $" {selected - shownSelected} outside this filter." : "";
             RecipientSummary.Text = $"{matches} {selected} selected.{outsideFilter}";
+            SelectShownStaffButton.IsEnabled = shownSelected < shownRecipients.Count;
+            ClearStaffSelectionButton.IsEnabled = selected > 0;
         }
 
-        private void SelectShownStaffButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        private void SelectShownStaffButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (EmailRecipientSelection recipient
-                     in shownRecipients)
+            foreach (var recipient in shownRecipients.Where(recipient => !recipient.IsCc))
             {
-                if (!recipient.IsCc)
-                {
-                    recipient.IsTo = true;
-                }
+                recipient.IsTo = true;
             }
         }
 
-
-        private void ClearStaffSelectionButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        private void ClearStaffSelectionButton_Click(object sender, RoutedEventArgs e)
         {
-            foreach (EmailRecipientSelection recipient
-                     in RecipientSelections)
+            foreach (var recipient in RecipientSelections)
             {
                 recipient.Clear();
             }
@@ -768,17 +817,15 @@ namespace Schedule_Creator_V2
         // =========================================================
 
 
-        private static string BuildRenderedHtmlBody(
-            EmailType emailType)
+        private string BuildRenderedHtmlBody(EmailType emailType)
         {
-            // Every email uses the same master HTML
-            // structure and section renderer.
-            //
-            // EmailContentService handles content.
-            // EmailThemeService handles styling.
+            if (emailType.displayName == CustomEmailDraftService.TemplateName &&
+                EmailThemeComboBox.SelectedItem is EmailThemeService.ThemeOption theme)
+            {
+                emailType = emailType with { templateFileName = theme.TemplateFileName };
+            }
 
-            return EmailContentService.BuildHtmlBody(
-                emailType);
+            return EmailContentService.BuildHtmlBody(emailType);
         }
 
 

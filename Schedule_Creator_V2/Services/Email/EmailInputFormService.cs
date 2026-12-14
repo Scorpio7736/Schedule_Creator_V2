@@ -111,8 +111,7 @@ namespace Schedule_Creator_V2.Services.Email
                      container.Children
                          .OfType<Border>())
             {
-                if (border.Child
-                    is not Panel groupPanel)
+                if (border.Child is not Expander { Content: Panel groupPanel })
                 {
                     continue;
                 }
@@ -226,22 +225,39 @@ namespace Schedule_Creator_V2.Services.Email
                         CreateBrush(
                             31,
                             41,
-                            55),
-
-                    Margin =
-                        new Thickness(
-                            0,
-                            0,
-                            0,
-                            12)
+                            55)
                 };
 
-            groupPanel.Children.Add(
-                groupHeading);
+            groupPanel.Margin = new Thickness(0, 12, 0, 0);
+
+            var requiredFlag = new Border
+            {
+                Background = CreateBrush(254, 243, 199),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(0, 2, 0, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "Inputs required",
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = CreateBrush(120, 53, 15)
+                }
+            };
+            groupHeading.Margin = new Thickness(0, 0, 8, 0);
+            var sectionHeader = new WrapPanel { Children = { groupHeading, requiredFlag } };
+
+            void UpdateRequiredFlag()
+            {
+                bool hasMissingInput = EnumerateInputElements(groupPanel).OfType<TextBox>()
+                    .Any(field => EmailValidationService.GetIsRequired(field) && string.IsNullOrWhiteSpace(field.Text));
+                requiredFlag.Visibility = hasMissingInput ? Visibility.Visible : Visibility.Collapsed;
+            }
 
             if (inputGroup is TowerBallScoreInputs scores)
             {
-                AddTowerBallScoreSelectors(groupPanel, scores, staffRoster ?? Enumerable.Empty<Staff>());
+                AddTowerBallScoreSelectors(groupPanel, scores, staffRoster ?? Enumerable.Empty<Staff>(), UpdateRequiredFlag);
             }
             else if (inputGroup is InterviewJobSelectionInputs interviewJobs)
             {
@@ -280,6 +296,9 @@ namespace Schedule_Creator_V2.Services.Email
 
             }
 
+            groupPanel.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => UpdateRequiredFlag()));
+            UpdateRequiredFlag();
+
             return new Border
             {
                 Margin =
@@ -307,8 +326,13 @@ namespace Schedule_Creator_V2.Services.Email
                 CornerRadius =
                     new CornerRadius(6),
 
-                Child =
-                    groupPanel
+                Child = new Expander
+                {
+                    Header = sectionHeader,
+                    Content = groupPanel,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    IsExpanded = true
+                }
             };
         }
 
@@ -318,7 +342,7 @@ namespace Schedule_Creator_V2.Services.Email
         // =========================================================
 
         private static void AddTowerBallScoreSelectors(
-            Panel parent, TowerBallScoreInputs inputs, IEnumerable<Staff> staffRoster)
+            Panel parent, TowerBallScoreInputs inputs, IEnumerable<Staff> staffRoster, Action onPlayersChanged)
         {
             var staffList = staffRoster.GroupBy(staff => staff.id)
                 .Select(group => group.First())
@@ -376,6 +400,7 @@ namespace Schedule_Creator_V2.Services.Email
                             : "Add Player (select staff)";
                     emptyMessage.Visibility = rows.Children.Count == 0
                         ? Visibility.Visible : Visibility.Collapsed;
+                    onPlayersChanged();
                 }
                 finally
                 {
