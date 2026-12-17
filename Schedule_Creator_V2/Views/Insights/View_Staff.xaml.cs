@@ -132,6 +132,8 @@ namespace Schedule_Creator_V2
 
         private void CloseEditor()
         {
+            // Reselect the staff member so the profile reloads even when only availability changed.
+            StaffSelector.SelectedItem = null;
             var staff = LoadDirectory();
             var selected = staff.FirstOrDefault(person => person.id == returnStaffId);
             if (selected is not null && !StaffSelector.Items.Contains(selected))

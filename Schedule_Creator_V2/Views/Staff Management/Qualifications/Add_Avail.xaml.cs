@@ -1,6 +1,5 @@
 using Schedule_Creator_V2.Models;
 using Schedule_Creator_V2.Services;
-using Schedule_Creator_V2.ExtensionMethods;
 using Schedule_Creator_V2.Navigation;
 using Schedule_Creator_V2.Services.Database;
 using System.Windows;
@@ -100,15 +99,9 @@ namespace Schedule_Creator_V2
 
         private void RemoveRow(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button btn)
+            if (sender is Button { DataContext: AvailRow row } && AvailGrid.Items.Contains(row))
             {
-                return;
-            }
-
-            int index = AvailGrid.GetRowIndexFromButton(btn);
-            if (index >= 0 && index < AvailGrid.Items.Count && AvailGrid.Items.Count > 1)
-            {
-                AvailGrid.Items.RemoveAt(index);
+                AvailGrid.Items.Remove(row);
             }
         }
 

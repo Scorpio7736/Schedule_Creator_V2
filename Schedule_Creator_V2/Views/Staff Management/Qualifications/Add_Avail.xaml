@@ -599,9 +599,16 @@
 
                     <Border Style="{StaticResource AvailabilitySectionStyle}">
                         <StackPanel>
-                            <TextBlock Text="Weekly Availability" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"/>
-                            <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#53685E"
-                                       Text="Times can be entered in 15-minute intervals." TextWrapping="Wrap"/>
+                            <DockPanel>
+                                <Button x:Name="AddAvailabilityRowButton" DockPanel.Dock="Right"
+                                        Content="Add Row" Margin="12,0,0,0" VerticalAlignment="Top"
+                                        Style="{StaticResource AddRowButtonStyle}" Click="MakeNewRow"/>
+                                <StackPanel>
+                                    <TextBlock Text="Weekly Availability" FontSize="17" FontWeight="SemiBold" Foreground="#20372E"/>
+                                    <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#53685E"
+                                               Text="Times can be entered in 15-minute intervals." TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
 
                             <!-- DataGrid -->
                             <Border Margin="0,12,0,0"
@@ -612,7 +619,7 @@
                                     CornerRadius="8"
                                     ClipToBounds="True">
 
-                                <DataGrid x:Name="AvailGrid">
+                                <DataGrid x:Name="AvailGrid" IsReadOnly="True">
 
                                     <DataGrid.Columns>
 
@@ -660,23 +667,6 @@
                                                     <ContentControl HorizontalAlignment="Stretch"
                                                                     VerticalAlignment="Center"
                                                                     Content="{Binding endTimePicker}"/>
-
-                                                </DataTemplate>
-
-                                            </DataGridTemplateColumn.CellTemplate>
-
-                                        </DataGridTemplateColumn>
-
-                                        <DataGridTemplateColumn Width="110"
-                                                                Header="Add Row">
-
-                                            <DataGridTemplateColumn.CellTemplate>
-
-                                                <DataTemplate>
-
-                                                    <Button Style="{StaticResource AddRowButtonStyle}"
-                                                            Click="MakeNewRow"
-                                                            Content="+ Add"/>
 
                                                 </DataTemplate>
 
