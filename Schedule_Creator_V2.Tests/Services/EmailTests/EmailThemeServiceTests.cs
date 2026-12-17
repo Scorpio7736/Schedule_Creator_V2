@@ -1,4 +1,6 @@
 using System.IO;
+using Schedule_Creator_V2.Models.Constants;
+using Schedule_Creator_V2.Models.Defaults;
 using Schedule_Creator_V2.Models.Records;
 using Schedule_Creator_V2.Services.Email;
 
@@ -41,6 +43,24 @@ public sealed class EmailThemeServiceTests
 
         Assert.Contains(css, html);
         Assert.Contains("Keep this message", html);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChristmasTheme_UsesSeasonalDefaultsAndPreservesCustomImages(bool customImages)
+    {
+        string header = customImages ? "https://example.com/header.jpg" : EmailImageSources.Default_HeaderImage;
+        string footer = customImages ? "https://example.com/footer.png" : EmailImageSources.Default_FooterImage;
+        var email = new EmailType("Custom",
+            [new CustomHeaderInputs("Organization", "Label", "Heading", "", header),
+             EmailInputDefaults.DefaultFooterInputs with { FooterLogoSource = footer }],
+            templateFileName: EmailThemeService.ChristmasTemplateFile);
+
+        string html = EmailContentService.BuildHtmlBody(email);
+
+        Assert.Contains(customImages ? header : EmailImageSources.XMas_HeaderImage, html);
+        Assert.Contains(customImages ? footer : EmailImageSources.XMas_FooterImage, html);
     }
 
     [Fact]

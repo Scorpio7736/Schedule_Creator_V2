@@ -1238,11 +1238,17 @@ namespace Schedule_Creator_V2.Services.Email
                 headerInputs?.HeaderSubtitle
                 ?? string.Empty;
 
+            string? configuredImage = headerInputs?.HeaderImageUrl;
             string headerImageUrl =
-                string.IsNullOrWhiteSpace(
-                    headerInputs?.HeaderImageUrl)
+                string.IsNullOrWhiteSpace(configuredImage)
                     ? EmailImageSources.Default_HeaderImage
-                    : ResolveImageSource(headerInputs.HeaderImageUrl);
+                    : ResolveImageSource(configuredImage);
+
+            if (EmailThemeService.IsChristmasTemplate(emailType)
+                && string.Equals(headerImageUrl, EmailImageSources.Default_HeaderImage, StringComparison.Ordinal))
+            {
+                headerImageUrl = EmailImageSources.XMas_HeaderImage;
+            }
 
             return $$"""
                 <tr id="headerOrganizationSection">
@@ -1513,10 +1519,14 @@ namespace Schedule_Creator_V2.Services.Email
                     "Lets_Glow_Email_Template.html",
                     StringComparison.OrdinalIgnoreCase);
 
+            string defaultFooterImage = EmailThemeService.IsChristmasTemplate(emailType)
+                ? EmailImageSources.XMas_FooterImage
+                : isLetsGlow ? EmailImageSources.LetsGlow_FooterImage : EmailImageSources.Default_FooterImage;
+
             string footerImageSource =
                 string.IsNullOrWhiteSpace(footerInputs.FooterLogoSource)
                 || string.Equals(footerInputs.FooterLogoSource, EmailImageSources.Default_FooterImage, StringComparison.Ordinal)
-                    ? isLetsGlow ? EmailImageSources.LetsGlow_FooterImage : EmailImageSources.Default_FooterImage
+                    ? defaultFooterImage
                     : ResolveImageSource(footerInputs.FooterLogoSource);
 
 
