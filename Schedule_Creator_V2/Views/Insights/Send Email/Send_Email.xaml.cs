@@ -976,6 +976,7 @@ namespace Schedule_Creator_V2
     {
         private bool isTo;
         private bool isCc;
+        private string availableTimes = "";
 
 
         // =========================================================
@@ -987,7 +988,20 @@ namespace Schedule_Creator_V2
             get;
         }
 
-        public string AvailableTimes { get; internal set; } = "";
+        public string AvailableTimes
+        {
+            get => availableTimes;
+            internal set
+            {
+                if (availableTimes == value)
+                {
+                    return;
+                }
+
+                availableTimes = value;
+                OnPropertyChanged();
+            }
+        }
 
 
         // =========================================================
