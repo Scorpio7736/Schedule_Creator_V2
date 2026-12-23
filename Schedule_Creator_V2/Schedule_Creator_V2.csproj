@@ -7,6 +7,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<ApplicationIcon>Images\Logo.ico</ApplicationIcon>
+		<AssemblyTitle>Schedule Creator V2</AssemblyTitle>
+		<Product>Schedule Creator V2</Product>
+		<Description>Schedule Creator V2</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -131,4 +134,8 @@
 	</ItemGroup>
 
 
+	<Target Name="CreatePublishedShortcut" AfterTargets="Publish"
+	        Condition="'$(OS)' == 'Windows_NT' and '$(UseAppHost)' == 'true'">
+		<Exec Command="powershell.exe -NoProfile -File &quot;$(MSBuildProjectDirectory)\Create-PublishedShortcut.ps1&quot; -PublishDirectory &quot;$(PublishDir).&quot; -ExecutableName &quot;$(AssemblyName).exe&quot;" />
+	</Target>
 </Project>
